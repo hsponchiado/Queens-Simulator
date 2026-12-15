@@ -1,0 +1,5 @@
+campus-simulator/.cache
+campus-simulator/node_modules
+*.zip
+**/*.jpg
+.git
