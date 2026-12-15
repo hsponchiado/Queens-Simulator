@@ -695,26 +695,6 @@ export function academicFronts(kit, { south, sign, doorway, railings, footprint 
     flush()
   }
   {
-    const f = south(155.13, -300.12, E + 0.071, 1.85)
-    plantRoom(f, -9.44, 20.72, -6.41, 18.76, 12.72, 2.78)
-    f.block(5.07, -1, 17.92, 9.23, 1.84, 3.71, dark)
-    f.curtain(5.07, -0.19, 17.86, 8.28, 1.92, 7, 2, alloy)
-    doorway(f, 6.02, 0.03, 5.03, 3.27, 2.19, 4)
-    f.block(5.07, 8.05, 18.37, 0.37, 2.61, 4.64, cream)
-    f.block(1.01, 8.38, 6.74, 12.92, 1.39, 6.23, dark)
-    f.curtain(1.03, 8.44, 6.57, 12.78, 1.51, 3, 3)
-    for (let i of [-3.31, -1.11, 1.11, 3.31]) f.block(1.03 + i, 8.11, 0.49, 13.32, 2.26, 1.33, pearl)
-    for (let u of [-3.33, 1.04, 5.41, 9.78, 14.15]) f.block(u, -0.51, 0.23, 8.79, 2.47, 0.36, pearl)
-    const g = south(141.17, -314.15, N + 0.072, 1.85)
-    g.block(-8.35, -1, 12.31, 8.92, 0.83, 3.77, dark)
-    g.curtain(-8.35, -0.29, 12.32, 8.24, 0.96, 5, 2, alloy)
-    g.block(-8.35, 7.93, 12.88, 0.41, 1.49, 4.57, cream)
-    f.block(6.11, 3.52, 10.27, 0.43, 4.41, 3.31, bronze)
-    sign(f, 'KINESIOLOGY & HEALTH STUDIES', 3.31, 7.19, 4.53, 6.12, true)
-    footprint(f, 5.07, 17.92, 2.37)
-    flush()
-  }
-  {
     const f = south(321.78, -358.18, E + 0.044, 2.86)
     f.block(0, -1, 7.42, 11.09, 1.31, 3.53, 0xb56845, brick)
     f.gable(0, 9.97, 8.17, 2.31, 1.56, 4.72, 0xb56845, brick)

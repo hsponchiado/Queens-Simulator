@@ -13,7 +13,7 @@ The walk starts on University Avenue in Kingston, Ontario. Head toward the clock
 | F or Fly | Take off or land on nearby open ground |
 | E / Q | Climb or descend while flying |
 | Hold Shift | Run on foot or boost in flight |
-| M or minimap | Search 85 destinations by name or number, or choose open ground |
+| M or minimap | Search 86 destinations by name or number, or choose open ground |
 | Escape or gear | Settings |
 | Time display | Choose morning, afternoon, sunset or night |
 | Speaker | Toggle wind ambience and visit chimes |
@@ -29,6 +29,14 @@ Press **F** again or choose **Land** to walk. When the ground directly below is 
 ## Scope
 
 This unofficial outdoor reconstruction covers Main Campus and nearby neighbourhoods down to Lake Ontario. It uses local metres relative to Grant Hall. The terrain comes from a smoothed 20 m elevation grid. Building heights use map tags when available and estimates elsewhere. The main tour stops have custom façades. The surrounding buildings use style profiles for their masonry, glazing, roof forms, and window layouts. Dimensions, secondary elevations, landscaping, student traffic, and lighting remain artistic approximations. Buildings have exterior collision only. Courtyards and construction changes may differ from reality. West Campus and interiors are outside the model. Use the [official visitor map](https://www.queensu.ca/visit) for navigation.
+
+## Mitchell Hall and Kinesiology from Division Street
+
+Press **M** and search for **86** to view both buildings from the sidewalk. Compare the [street view](division.jpg) with the [65 m flight view](division-flight.jpg). Stop **11** still faces Mitchell Hall’s old gym on Union Street. Stop **57** looks toward the Kinesiology entrance on Division Street.
+
+The [new façades](src/division.js) and [shared parking area](src/divisionLot.js) follow the supplied street photo and existing campus footprints. Mitchell’s east side has a three-storey glazed atrium, stepped entrance, long canopy and vertical white screens. Five limestone and glass bands wrap around Kin, with taller glass sections and a line drawing of a moving figure. The drawing, roof equipment and parking layout are approximations. The cars are stationary.
+
+The [Queen’s building directory](https://www.queensu.ca/facilities/accessibility/building-directory/school-kinesiology) identifies Kin’s east and south entrances. The supplied photos serve as visual references only. Everything renders offline.
 
 ## Phase 3 student life, services and campus facilities
 
@@ -91,6 +99,7 @@ Use Node.js 22 or newer with npm. The baked map is included.
 - `npm test` checks offline startup, input, controls, saved progress, all travel points and mobile layout in installed Chrome.
 - `node tools/review.js {41..67} && node tools/gallery.js --academic` regenerates the Phase 2 gallery in zsh or bash.
 - `node tools/review.js {68..84} && node tools/gallery.js --services` regenerates the Phase 3 gallery in zsh or bash.
+- `node tools/division.js` captures the street and flight views of Mitchell Hall and Kin at stop 86.
 - `npm run test:touch` checks touch movement and fast travel in mobile emulation.
 - `npm run test:flight` checks landing positions, keyboard and touch flight, altitude, travel and tour state.
 - `npm run test:tour` walks to all nine markers from the nearby arrival points, checks tour reset and samples rendering cadence.

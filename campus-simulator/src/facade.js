@@ -42,6 +42,9 @@ const bays = {
   vic: [2, 2, '#faf8ef'],
   vicShade: [2, 2, '#e9e9e2'],
   concreteBand: [3, 1, '#bdbaa9'],
+  atrium: [1, 1, '#56707a'],
+  kinPane: [1, 1, '#b5c1c2'],
+  shade: [1, 1, '#799a9e'],
 }
 function atlas() {
   const uv = {}
@@ -60,6 +63,9 @@ function atlas() {
       c.save()
       c.translate(X, Y)
       const modern = [
+        'atrium',
+        'kinPane',
+        'shade',
         'jade',
         'opal',
         'vic',
@@ -173,6 +179,47 @@ function atlas() {
           for (let l = 0; l < 12; l++) c.fillRect(0, 172 + Math.sin(l) * 32 + (l % 4) * 27, 8 + l * 21, 170)
         c.fillStyle = '#ebffff0e'
         c.fillRect(0, 0, 118, h)
+      }
+      if (name === 'shade') {
+        const blind = c.createLinearGradient(0, 0, 0, h)
+        blind.addColorStop(0, '#91a9aa')
+        blind.addColorStop(0.14, '#e1efe3')
+        blind.addColorStop(0.85, '#d4ece6')
+        blind.addColorStop(1, '#acc7c7')
+        c.fillStyle = blind
+        c.fillRect(0, 0, w, h)
+        c.fillStyle = '#586a772a'
+        for (let v = 0; v < h; v += 11) c.fillRect(0, v, w, 1)
+        c.fillRect(0, 0, 11, h)
+        c.fillRect(w - 17, 0, 17, h)
+      }
+      if (name === 'atrium' || name === 'kinPane') {
+        const atrium = name === 'atrium'
+        const sky = c.createLinearGradient(0, 0, w * 0.22, h)
+        const tones = atrium
+          ? ['#75a5b2', '#bad7d8', '#e3f3e8', '#98bac5', '#477185']
+          : ['#577695', '#88b3c5', '#7199ac', '#405679', '#2f475e']
+        tones.forEach((t, j) => sky.addColorStop(j / 4, t))
+        c.fillStyle = sky
+        c.fillRect(0, 0, w, h)
+        c.fillStyle = '#f5fff32e'
+        c.beginPath()
+        c.moveTo(0, 0)
+        c.lineTo(133, 0)
+        c.lineTo(55, h)
+        c.lineTo(0, h)
+        c.fill()
+        if (atrium) {
+          c.fillStyle = '#344c5c44'
+          c.fillRect(0, 35, w, 19)
+          c.fillRect(188, 0, 14, h)
+          c.fillStyle = '#faffde'
+          c.fillRect(22, 64, 134, 5)
+          c.fillStyle = '#32475255'
+          c.fillRect(0, 322, w, 54)
+          c.fillRect(12, 305, 54, 31)
+          c.fillRect(81, 289, 116, 40)
+        }
       }
       if (name === 'jade') {
         c.fillStyle = '#13353a40'

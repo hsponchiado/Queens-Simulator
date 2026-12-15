@@ -2,7 +2,7 @@
 
 This review covers all 121 distinct nonblank building names in the simulator’s [map data](src/data.json). Multiple wings under the same name count once. The 629 unnamed footprints include surrounding homes and outbuildings. They are outside this named inventory.
 
-**Phases 1–3 are complete.** The simulator now has 84 named sites with custom exteriors and 85 map stops. The JDUC has two stops. The 18 hospital and medical sites and 19 other surrounding places remain separate from the three campus phases. A checked item means a custom exterior or principal frontage exists. Secondary elevations can still be improved.
+**Phases 1–3 are complete.** The simulator now has 84 named sites with custom exteriors and 86 map stops. The JDUC has two stops, and [stop 86](division.jpg) frames Mitchell Hall and Kin together from Division Street. The 18 hospital and medical sites and 19 other surrounding places remain separate from the three campus phases. A checked item means a custom exterior or principal frontage exists. Secondary elevations can still be improved.
 
 ## Coverage checks before adding geometry
 
@@ -51,7 +51,7 @@ This review covers all 121 distinct nonblank building names in the simulator’s
 - [x] Humphrey Hall (#54)
 - [x] Jackson Hall (#55)
 - [x] Kathleen Ryan Hall (#56)
-- [x] School of Kinesiology and Health Studies (#57)
+- [x] School of Kinesiology and Health Studies (#57 and #86)
 - [x] LaSalle Building (#58)
 - [x] Louise D. Acton Building (#59)
 - [x] MacGillivray-Brown Hall (#60)
@@ -148,7 +148,7 @@ This review covers all 121 distinct nonblank building names in the simulator’s
 - [x] Kingston Hall
 - [x] Mackintosh-Corry Hall
 - [x] Miller Hall
-- [x] Mitchell Hall
+- [x] Mitchell Hall (#11 and #86)
 - [x] Ontario Hall
 - [x] Queen’s Centre / ARC
 - [x] Richardson Hall

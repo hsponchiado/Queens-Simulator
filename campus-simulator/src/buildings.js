@@ -127,6 +127,14 @@ export function buildDistricts(chunks, kit, flush) {
         const F = facade(X, y, Z, dx, dz),
           { block, plane, window } = F
         const bottom = Math.min(-3, ground(a, b) - y - 1, ground(u, v) - y - 1)
+        // The two elevations overlooking the Division Street lot share a custom model.
+        if (
+          (n === 'Mitchell Hall' && X > 106 && Z < -227) ||
+          (n === 'Kinesiology Building' && (Z > -270 || Z < -312.7 || X > 153))
+        ) {
+          plane(surface, 0, bottom, w, h - bottom, 0, color)
+          continue
+        }
         if (service) {
           serviceWall(service, F, kit, w, bottom)
           continue

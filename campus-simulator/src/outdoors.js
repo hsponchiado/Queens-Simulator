@@ -1,3 +1,4 @@
+import { divisionPaving } from './divisionLot.js'
 import { applyTurf, posts, onTrack } from './fields.js'
 import * as T from 'three'
 import { batch, tex, paint } from './mesh.js'
@@ -207,6 +208,7 @@ export function landscape(scene) {
         walk,
         w,
       )
+    divisionPaving(c)
     for (let [w, p] of roads) if (w >= 6) path(c, p, null, '#ede2ca', w + 1)
     for (let [w, p] of roads) if (w >= 6) path(c, p, null, asphalt, w)
     c.setLineDash([3.7, 5])
@@ -324,6 +326,7 @@ export function landscape(scene) {
       !forced &&
       (!isGrass(x, z) ||
         // Keep the broad museum frontage and the glass stair and entrance towers visible.
+        (x > 107 && x < 174 && z < -215 && z > -321) ||
         (x > -68 && x < -40 && z > 52 && z < 101) ||
         (x > -202 && x < -159 && z > -201 && z < -171) ||
         (x > 100 && x < 124 && z > -24 && z < 1) ||
@@ -388,6 +391,9 @@ export function landscape(scene) {
     plant(...p, true)
   for (let [x, z] of trees) plant(x, z)
   for (let i = 0; i < 3800; i++) plant(rnd() * 1110 - 585, rnd() * 960 - 540)
+  // Small trees along Kin's Division Street hedge keep the glass corner open.
+  plant(155.84, -276.74, 4.66, 0xc1b132, true)
+  plant(156.61, -283.91, 5.54, 0xadbd54, true)
   for (let { foliage, trunks } of parts.values()) {
     trunks.mesh(scene)
     const m = new T.InstancedMesh(geom, new T.MeshLambertMaterial({ flatShading: true }), foliage.length)

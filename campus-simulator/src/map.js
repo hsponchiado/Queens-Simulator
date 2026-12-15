@@ -169,7 +169,7 @@ export const extra = [
   ['Humphrey Hall', 267, -97, 250, -109, 0.209],
   ['Jackson Hall', 129, -76, 151, -65, 0.198],
   ['Kathleen Ryan Hall', 207, -31, 211, -55, 0.15],
-  ['Kinesiology and Health Studies', 177, -320, 153, -306, 0.181],
+  ['Kinesiology and Health Studies', 180, -315, 153, -310, 0.189, 153, -306],
   ['LaSalle Building', -58, 211, -67, 238, 0.109, -72, 257],
   ['Louise D. Acton Building', 251, 237, 282, 238, 0.132],
   ['MacGillivray-Brown Hall', 337, -366, 321, -354, 0.131],
@@ -198,6 +198,7 @@ export const extra = [
   ['University Club', -129, 248, -118, 266, 0.174],
   ['Yellow House', -53, 212, -48, 230, 0.116, -49, 230],
   ['Former KCVI', -270, -360, -243, -357, 0.18, -243, -350],
+  ['Mitchell Hall & Kin · Division St', 164, -241, 118, -268, 0.19, 120, -254],
 ].map(([name, x, z, tx, tz, pitch, pinX, pinZ]) => ({ name, x, z, tx, tz, pitch, pinX, pinZ }))
 // Offset pins in tight groups without changing the camera aim.
 export function mapPin(place) {

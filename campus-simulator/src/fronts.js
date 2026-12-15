@@ -1,3 +1,4 @@
+import { divisionStreet } from './division.js'
 import { serviceFronts } from './services.js'
 import { academicFronts } from './academic.js'
 import { residenceFronts } from './residences.js'
@@ -460,6 +461,7 @@ export function campusFronts(scene, kit, sign) {
   westWing(scene, kit, { sign, doorway, footprint })
   moreHalls(kit, { south, sign, doorway, railings, footprint })
   mitchell()
+  divisionStreet(scene, kit, { south, sign, doorway, footprint, railings })
   arc()
   goodwin()
   victoria()
