@@ -1,3 +1,4 @@
+import { kingstonTime } from './kingston.js'
 import { buildWest, westMap } from './west.js'
 import { westStops, westExtra, westFree } from './westPlan.js'
 import { mainFree, onWest, setWest } from './map.js'
@@ -25,11 +26,12 @@ const cfg = {
   shadows: true,
   quality: 1.25,
   visited: [],
-  time: 1,
 }
 try {
   Object.assign(cfg, JSON.parse(localStorage.getItem('queensWalkV1') || '{}'))
 } catch {}
+// Discard the saved fixed preset from older builds.
+delete cfg.time
 const visited = () => (onWest ? cfg.westVisited : cfg.visited)
 function save() {
   try {
@@ -73,7 +75,7 @@ function init(crest) {
     animateTraffic = traffic(main),
     animate = (time, x, z) => {
       animatePeople(time, x, z)
-      animatePit(time, x, z, cfg.time === 3)
+      animatePit(time, x, z, period === 3)
       animateTraffic(time, x, z)
     }
   const times = [
@@ -82,11 +84,21 @@ function init(crest) {
     ['Sunset', '6:15 PM', 0x756bd0, 0xffad6c, 0xff9347, 2.55, 0xffafba, 1.17],
     ['Night', '9:00 PM', 0x091743, 0x465880, 0xadbfff, 0.71, 0x97acff, 0.81],
   ]
+  let period, lastMinute
+  let automatic = true
+  function syncClock() {
+    const now = Date.now()
+    const minute = Math.floor(now / 60000)
+    if (minute === lastMinute) return
+    lastMinute = minute
+    const current = kingstonTime(now)
+    if (current.period !== period) light(current.period)
+    $('#time span').textContent = current.label
+  }
   function light(id) {
-    cfg.time = id
+    period = id
     changeLights(id)
     campus?.light(id)
-    save()
     const [, label, top, fog, k, p, h, l] = times[id]
     $('#time span').textContent = label
     use('#time', id === 3 ? 'moon' : 'sun')
@@ -99,7 +111,7 @@ function init(crest) {
     sun.intensity = p
     ambient.groundColor.set(id === 3 ? 0x8077ba : id === 2 ? 0xbb9abf : 0xddd9ff)
   }
-  light(cfg.time)
+  syncClock()
   // Geometry beyond the fog is invisible, so skip whole distant blocks.
   const culled = []
   main.traverse((m) => {
@@ -459,7 +471,7 @@ function init(crest) {
     dome.position.copy(camera.position)
     clouds.rotation.y = elapsed * 0.002
     sun.target.position.set(x, y, z)
-    sun.position.set(x - 79, y + [44, 77, 26, 78][cfg.time], z - 44)
+    sun.position.set(x - 79, y + [44, 77, 26, 78][period], z - 44)
     if (!onWest && Math.abs(x - lastX) + Math.abs(z - lastZ) > 6) {
       lastX = x
       lastZ = z
@@ -501,15 +513,27 @@ function init(crest) {
   }
   function pickTime() {
     const group = section('options')
+    button(
+      group,
+      'Live Kingston time',
+      () => {
+        automatic = true
+        lastMinute = undefined
+        syncClock()
+        panel.close()
+      },
+      automatic,
+    )
     for (let i = 0; i < 4; i++)
       button(
         group,
         times[i][0],
         () => {
+          automatic = false
           light(i)
           panel.close()
         },
-        cfg.time === i,
+        !automatic && period === i,
       )
   }
   function settings() {
@@ -654,7 +678,7 @@ function init(crest) {
     if (preview && !campus) {
       west.visible = false
       campus = buildWest(west)
-      campus.light(cfg.time)
+      campus.light(period)
     }
     if (preview && !westAtlas)
       westAtlas = canvas(2304, (c) => {
@@ -815,6 +839,7 @@ function init(crest) {
   function frame(now) {
     let dt = Math.min(0.07, (now - last) / 1000)
     last = now
+    if (automatic) syncClock()
     if (!panel.open) {
       elapsed += dt
       step(dt)
