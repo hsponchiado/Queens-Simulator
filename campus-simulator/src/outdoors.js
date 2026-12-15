@@ -4,6 +4,7 @@ import * as T from 'three'
 import { batch, tex, paint } from './mesh.js'
 import {
   ground,
+  heights,
   canvas,
   randGen,
   roads,
@@ -288,7 +289,7 @@ export function landscape(scene) {
     }
   })
   detail.wrapS = detail.wrapT = T.RepeatWrapping
-  const floor = new T.PlaneGeometry(1200, 1200, 240, 240)
+  const floor = new T.PlaneGeometry(1200, 1200, heights.length - 1, heights.length - 1)
   floor.rotateX(-Math.PI / 2)
   const pos = floor.attributes.position
   for (let i = 0; i < pos.count; i++) pos.setY(i, ground(pos.getX(i), pos.getZ(i)))
@@ -300,7 +301,7 @@ export function landscape(scene) {
   scene.add(field)
   const waterplane = new T.Mesh(new T.PlaneGeometry(2400, 1200), new T.MeshBasicMaterial({ color: 0x74bfd0 }))
   waterplane.rotation.x = -Math.PI / 2
-  waterplane.position.set(0, -18.5, 712)
+  waterplane.position.set(0, -16.39, 712)
   scene.add(waterplane)
   const furniture = batch()
   posts(furniture)

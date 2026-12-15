@@ -239,7 +239,13 @@ export function traffic(scene, streets = roads) {
         continue
       const scale = Math.min(1, car.distance / 8, (path.total - car.distance) / 8)
       dummy.position.set(p.x, ground(p.x, p.z), p.z)
-      dummy.rotation.set(0, -p.angle, 0)
+      let incline = 0
+      if (streets === roads) {
+        const dx = Math.cos(p.angle) * 1.4,
+          dz = Math.sin(p.angle) * 1.4
+        incline = Math.atan2(ground(p.x + dx, p.z + dz) - ground(p.x - dx, p.z - dz), 2.8)
+      }
+      dummy.rotation.set(0, -p.angle, incline, 'YXZ')
       dummy.scale.setScalar(scale)
       dummy.updateMatrix()
       meshes[car.variant].setMatrixAt(counts[car.variant]++, dummy.matrix)

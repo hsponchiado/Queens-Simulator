@@ -1,7 +1,6 @@
 """Bake local metres east and south of Grant Hall. Requires Pillow and NumPy."""
-import math, json, pathlib, urllib.request
-from PIL import Image
-import numpy as np
+import json, pathlib, urllib.request
+from terrain import terrain
 cache=pathlib.Path('.cache')
 cache.mkdir(exist_ok=True)
 def fetch(name,url):
@@ -63,17 +62,6 @@ for k,w in ways.items():
 shore=[]
 for k in [3751675,783476780,779735065,4600935,10905331]:
     shore.extend([nodes[n] for n in ways[k]['nodes'] if -740<nodes[n][0]<700 and nodes[n][1]>260])
-def tile(x,y):
-    f=fetch(f'{x}-{y}.png',f'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/15/{x}/{y}.png')
-    a=np.asarray(Image.open(f).convert('RGB'),dtype=float)
-    return a[:,:,0]*256+a[:,:,1]+a[:,:,2]/256-32768
-dem=np.block([[tile(x,y) for x in [9420,9421]] for y in [11885,11886,11887]])
-def elev(x,z):
-    lon=x/79800-76.495125;lat=44.226023-z/111120
-    i=round(((lon+180)/360*32768-9420)*256)
-    j=round(((1-math.asinh(math.tan(math.radians(lat)))/math.pi)/2*32768-11885)*256)
-    i=max(6,min(i,505))
-    return round(float(np.mean(dem[j-6:j+7,i-6:i+7]))-92,2)
-heights=[[elev(x,z) for x in range(-600,601,20)]for z in range(-600,601,20)]
+heights=terrain(shore)
 json.dump(dict(buildings=buildings,roads=roads,land=land,trees=trees,shore=shore,heights=heights),open('src/data.json','w'),separators=(',',':'))
 print(len(buildings),len(roads),len(trees),len(shore))

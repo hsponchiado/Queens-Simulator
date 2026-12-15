@@ -2,7 +2,7 @@ import { bicycle } from './bike.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { paint } from './mesh.js'
-import { ground } from './map.js'
+import { ground, onWest } from './map.js'
 const navy = 0x152b50,
   gold = 0xffb621,
   ivory = 0xfff1ce,
@@ -111,7 +111,14 @@ export function walker(scene, coat = navy, hat = red, skin = 0xd48c58) {
     phase += dist * (run ? 2.9 : 4.08)
     weight += (Number(dist > 0.0001) - weight) * 0.32
     root.position.set(x, ground(x, z), z)
-    root.rotation.y = yaw + Math.PI
+    // Pitch the bicycle between its wheel contacts on Main Campus slopes.
+    let grade = 0
+    if (riding && !onWest) {
+      const dx = Math.sin(yaw) * 0.65,
+        dz = Math.cos(yaw) * 0.65
+      grade = Math.atan2(ground(x + dx, z + dz) - ground(x - dx, z - dz), 1.3)
+    }
+    root.rotation.set(grade, yaw + Math.PI, 0, 'YXZ')
     body.position.y = 0.008 + 0.007 * Math.sin(time * 2) + weight * (0.063 * Math.abs(Math.sin(phase)) - 0.03)
     body.rotation.x = -0.12 * weight
     head.rotation.y = Math.sin(time * 0.75) * 0.087 * (1 - weight)

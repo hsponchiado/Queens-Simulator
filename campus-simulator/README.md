@@ -40,7 +40,7 @@ Press **F** again or choose **Land** to walk. When the ground directly below is 
 
 ## Scope
 
-This unofficial outdoor reconstruction covers Main Campus and nearby neighbourhoods down to Lake Ontario. It uses local metres relative to Grant Hall. The terrain comes from a smoothed 20 m elevation grid. Building heights use map tags when available and estimates elsewhere. The main tour stops have custom façades. The surrounding buildings use style profiles for their masonry, glazing, roof forms, and window layouts. Dimensions, secondary elevations, landscaping, student traffic, and lighting remain artistic approximations. Buildings have exterior collision only. Courtyards and construction changes may differ from reality. Interiors are outside the model. Use the [official visitor map](https://www.queensu.ca/visit) for navigation.
+This unofficial outdoor reconstruction covers Main Campus and nearby neighbourhoods down to Lake Ontario. It uses local metres relative to Grant Hall. The terrain comes from a smoothed 5 m elevation grid on Main Campus. Building heights use map tags when available and estimates elsewhere. The main tour stops have custom façades. The surrounding buildings use style profiles for their masonry, glazing, roof forms, and window layouts. Dimensions, secondary elevations, landscaping, student traffic, and lighting remain artistic approximations. Buildings have exterior collision only. Courtyards and construction changes may differ from reality. Interiors are outside the model. Use the [official visitor map](https://www.queensu.ca/visit) for navigation.
 
 ## Campus activity and landscaping
 
@@ -126,7 +126,7 @@ To refresh the map, run `python3 tools/bake.py` with Pillow and NumPy installed 
 
 ## Credits
 
-Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The derived database in [src/data.json](src/data.json) is provided under ODbL 1.0. Elevation from [Mapzen terrain tiles](https://registry.opendata.aws/terrain-tiles/) in Terrarium format via AWS Open Data. Terrain [source attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The derived database in [src/data.json](src/data.json) is provided under ODbL 1.0. Main Campus elevation contains information licensed under the [Open Government Licence – Ontario](https://www.ontario.ca/page/open-government-licence-ontario). Source: [Ontario Digital Terrain Model (LiDAR-derived)](https://ws.geoservices.lrc.gov.on.ca/arcgis5/rest/services/Elevation/Ontario_DTM_LidarDerived/ImageServer). The terrain bake in `tools/terrain.py` uses a 6 m Gaussian smoothing radius (standard deviation), a local vertical origin of 90.30 m and a flat lake surface at 73.94 m.
 
 The [Queen’s building directory](https://www.queensu.ca/facilities/accessibility/building-directory) and [University Avenue history](https://www.queensu.ca/encyclopedia/u/university-avenue) informed the layout. Visual references included [Grant Hall in Maclean’s](https://macleans.ca/education/how-canadian-universities-are-evaluating-students-during-the-coronavirus-pandemic/) and [Ontario Hall from Queen’s Alumni](https://www.queensu.ca/alumni/events/fine-arts-55th-anniversary-weekend). All scene geometry and graphics were generated for this walk.
 

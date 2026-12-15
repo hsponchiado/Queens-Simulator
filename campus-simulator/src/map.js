@@ -41,15 +41,19 @@ export const mix = (a, b, t) => a + (b - a) * t
 export const randGen = (s) => () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296
 export function ground(x, z) {
   if (onWest) return westGround(x, z)
-  const u = clamp((x + 600) / 20, 0, 59.999),
-    v = clamp((z + 600) / 20, 0, 59.999),
-    i = u | 0,
-    j = v | 0
-  return mix(
-    mix(heights[j][i], heights[j][i + 1], u - i),
-    mix(heights[j + 1][i], heights[j + 1][i + 1], u - i),
-    v - j,
-  )
+  // Follow the exact diagonal of each pair of triangles in the terrain mesh.
+  const cells = heights.length - 1
+  const u = clamp(((x + 600) * cells) / 1200, 0, cells)
+  const v = clamp(((z + 600) * cells) / 1200, 0, cells)
+  const i = Math.min(cells - 1, Math.floor(u)),
+    j = Math.min(cells - 1, Math.floor(v))
+  const a = u - i,
+    b = v - j
+  const north = heights[j],
+    south = heights[j + 1]
+  return a + b <= 1
+    ? north[i] * (1 - a - b) + north[i + 1] * a + south[i] * b
+    : south[i + 1] * (a + b - 1) + north[i + 1] * (1 - b) + south[i] * (1 - a)
 }
 export function inside(x, z, p) {
   let hit = false
