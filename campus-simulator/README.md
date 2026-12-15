@@ -11,7 +11,7 @@ The walk starts on University Avenue in Kingston, Ontario. Head toward the clock
 | Drag | Look around |
 | Scroll | Change camera distance |
 | Hold Shift | Run |
-| M or minimap | Jump to one of 15 destinations or choose open ground |
+| M or minimap | Jump to one of 16 destinations or choose open ground |
 | Escape or gear | Settings |
 | Time display | Choose morning, afternoon, sunset or night |
 | Speaker | Toggle wind ambience and visit chimes |
@@ -25,6 +25,12 @@ This unofficial outdoor reconstruction covers Main Campus and nearby neighbourho
 ## Architecture
 
 [Compare four landmarks in the simulator](landmarks.jpg). The principal entrances and rooflines were modelled using public photographs as visual references. Some examples are [Goodes Hall](https://smith.queensu.ca/brand/downloads-templates/photo-downloads.php), [Stauffer Library](https://www.queensu.ca/history/undergraduate), [Douglas Library](https://commons.wikimedia.org/wiki/File:Douglas_Library_at_Dusk,_Queen%27s_University,_Kingston,_Canada.jpg), [Mitchell Hall](https://www.queensu.ca/alumnireview/articles/2013-11-09/a-new-campus-hub-of-innovation), [Theological Hall](https://www.queensu.ca/encyclopedia/t/theological-hall), [Summerhill](https://www.queensu.ca/alumni/events/summerhill-sendoff), [Victoria Hall](https://commons.wikimedia.org/wiki/File:Vic_Hall_11.jpg), [the JDUC](https://www.architecturalrecord.com/articles/18036-mjma-and-hdr-rejuvenate-queens-universitys-john-deutsch-centre-in-ontario) and [other residences](https://www.queensu.ca/residences/buildings). No photos are embedded in the 3D models.
+
+[See the updated buildings and fields](updates.jpg). Press **M** to jump to the ARC, Mitchell Hall, Biosciences Complex, Victoria Hall, Goodwin Hall or either field. Field arrivals start above the turf and ease down to walking height when you move, turn or zoom.
+
+The models in `src/fronts.js` use [Goodwin Hall](https://www.queensu.ca/encyclopedia/g/goodwin-hall), [BioSci’s Barrie Street entrance](https://www.classfind.com/queens/room/BIO1101), [Victoria Hall](https://www.queensu.ca/encyclopedia/v/victoria-hall) and the [Queen’s Centre](https://www.queensu.ca/encyclopedia/q/queens-centre) as references. The model brings the ARC’s indoor sign into view above the courtyard doors. The turf, athletics lettering and goal structures in `src/fields.js` are drawn from [Queen’s field photos](https://rec.gogaelsgo.com/sports/2013/7/29/Fac-Serv_0729130949.aspx) and the [Gaels mark](https://gogaelsgo.com/sports/2008/10/2/faq-brand.aspx?path=alumni). Logo sizes and placement are approximate, including the midfield Q at Tindall. The university retains its rights in the marks.
+
+Run `node tools/review.js 9 14 15 10 5 11 6` and `node tools/gallery.js --updates` after a build to regenerate these views.
 
 The procedural window atlas and oriented façade tools live in `src/facade.js`. Building profiles and repeated elements are in `src/buildings.js`. Custom structures are in `src/landmarks.js` and `src/architecture.js`, with vines and hedges in `src/planting.js`. Run `node tools/review.js 1 2 3 4` after a build and then `node tools/gallery.js` to refresh the comparison.
 

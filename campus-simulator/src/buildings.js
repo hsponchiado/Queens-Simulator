@@ -11,10 +11,10 @@ const types = {
   concrete: ['concrete', 0xb7afa4, 'black', 3.6, 2.91, 0.62],
   fins: ['concrete', 0xbfae9f, 'black', 3.15, 2.15, 0.73],
   ribbon: ['panel', 0xd1c3b2, 'ribbon', 5, 4.98, 0.39],
-  biology: ['panel', 0xe0d1bf, 'aqua', 3.28, 2.47, 0.71],
+  biology: ['panel', 0xe2d3bd, 'jade', 3.28, 2.47, 0.71],
   iron: ['panel', 0x58616c, 'glass', 3.25, 3.2, 0.79],
   civic: ['panel', 0xd5d4c9, 'glass', 4.2, 3.32, 0.79],
-  residence: ['stone', 0xdfd1b9, 'dorm', 3.7, 1.58, 0.52],
+  residence: ['stone', 0xd5cab7, 'dorm', 3.7, 1.58, 0.52],
   panels: ['panel', 0xd7d0c7, 'blinds', 3.5, 2.52, 0.65],
   granite: ['stone', 0xe4ddd6, 'black', 3.95, 1.31, 1],
   sandstone: ['panel', 0xe8c794, 'aqua', 4.42, 1.83, 0.87],
@@ -29,9 +29,11 @@ const types = {
 function profile(n, x, z, h, rnd) {
   if (!n) return [['clapboard', 'georgian', 'ashlar', 'georgian'][Math.floor(rnd() * 4)], h]
   if (n === 'Goodes Hall') return x > -208 && x < -180 ? ['brick', 12.7] : ['modern', 12.4]
+  if (n === 'Goodwin Hall') return ['ribbon', 25.6]
   if (n === 'Mitchell Hall') return ['iron', 16.8]
   if (n.includes('Deutsch')) return z > -261 ? ['college', 14.9] : ['civic', 17]
-  if (n.includes('Recreation Centre')) return z < -365 ? ['gym', 19] : ['iron', x < 50 ? 10.7 : 15]
+  if (n.includes('Recreation Centre'))
+    return z < -365 ? ['gym', 19] : x > 55 ? ['grey', 11.8] : ['iron', x < 40 ? 10.7 : 12.6]
   if (n === 'Stauffer Library') return ['grey', 17.1]
   if (n === 'Douglas Library') return ['college', 17.8]
   if (n === 'Summerhill') return ['ashlar', 9.85]
@@ -79,7 +81,7 @@ export function buildDistricts(chunks, kit, flush) {
         if (type === 'clapboard') color = [0xe1dbc4, 0xd7e0d9, 0xbfc9d6, 0xedd5ae][(rnd() * 4) | 0]
       }
       const levels =
-        n === 'Victoria Hall'
+        type === 'residence'
           ? 7
           : n === 'Summerhill' || (n === 'Goodes Hall' && type === 'brick')
             ? 2
@@ -120,6 +122,65 @@ export function buildDistricts(chunks, kit, flush) {
           axis = [dx, dz]
           longest = w
         }
+        if (n === 'Victoria Hall') {
+          // Continuous stone across the splayed wings, with paired bedroom sashes.
+          if (w < 1.5 || (Z > 77 && Z < 80 && X > -284 && X < -271)) continue
+          block(0, h - 0.26, w, 0.3, 0.19, 0.21, trim)
+          block(0, h - 0.39, w, 0.13, 0.08, 0.11, bronze)
+          if (w > 4) {
+            F.curtain(0, -0.66, w - 0.14, 3.97, 0.015, Math.round(w / 3.4), 1, 0xd8d4c9)
+            block(0, 3.32, w, 0.27, 0.43, 0.46, trim)
+            block(0, -1.38, w, 1.84, 0.2, 0.24, sill)
+          }
+          const bays = Math.max(1, Math.round(w / 3.66))
+          for (let j = 0; j < bays; j++) {
+            const u = w * ((j + 0.5) / bays - 0.5)
+            const span = Math.min(1.72, (w / bays) * 0.67)
+            for (let l = 1; l < 7; l++) {
+              const v = l * f + 0.89
+              plane(solid, u, v - 0.05, span + 0.16, 1.94, 0.041, 0x776e61)
+              window((j + 5 * l + i) % 4 === 2 ? 'vicShade' : 'vic', u, v, span, 1.8, 0.091)
+              block(u, v - 0.14, span + 0.26, 0.14, 0.235, 0.24, trim)
+              block(u, v + 1.8, span + 0.16, 0.11, 0.13, 0.14, 0xe4dbca)
+              if ((j + l * 7 + i) % 5 === 1) {
+                block(u + 0.27, v - 0.37, 0.63, 0.37, 0.36, 0.35, 0xe9e3d9)
+                window('vent', u + 0.27, v - 0.32, 0.53, 0.27, 0.38)
+              }
+            }
+          }
+          continue
+        }
+        if (n === 'Goodwin Hall') {
+          if (w < 2 || (X > 235 && Z > -205)) continue
+          plane(solid, 0, -2, w, h + 2, 0.02, 0xe0dacd)
+          block(0, h - 0.32, w + 0.17, 0.36, 0.25, 0.29, bronze)
+          if (w < 5.8) continue
+          for (let l = 0; l < 7; l++) {
+            const v = l * 3.46 + 0.95
+            const count = Math.ceil(w / 3.72)
+            plane(solid, 0, v - 0.13, w, 1.73, 0.06, dark)
+            for (let j = 0; j < count; j++) {
+              window(
+                'concreteBand',
+                w * ((j + 0.5) / count - 0.5),
+                v,
+                w / count,
+                1.46,
+                0.108,
+                (j + l) % 3 ? 0xffffff : 0xdad9d6,
+              )
+              plane(solid, w * (j / count - 0.5), v + 1.6, 0.033, 1.73, 0.052, sill)
+            }
+            block(0, v - 0.18, w + 0.22, 0.19, 0.36, 0.41, trim)
+            block(0, v + 1.47, w + 0.22, 0.17, 0.51, 0.57, cream)
+            if (l >= 4) {
+              block(0, v + 0.64, w + 0.46, 0.14, 0.91, 0.93, 0xdedcce)
+              for (let j = 0; j < count; j++)
+                block(w * (j / count - 0.5), v + 0.66, 0.095, 0.94, 0.79, 0.76, sill)
+            }
+          }
+          continue
+        }
         // Primary facades have their own openings and depth, including the entrances.
         if (
           (n === 'Douglas Library' && (X < -5 || Z < -179)) ||
@@ -135,7 +196,8 @@ export function buildDistricts(chunks, kit, flush) {
           (n === 'Dunning Hall' && X > -61 && Z < -140) ||
           (n === 'Ellis Hall' && X > -66 && Z > -54) ||
           (n === 'Richardson Hall' && X > -60) ||
-          (n.includes('Recreation Centre') && Z > -329) ||
+          (n.includes('Biosciences') && ((X > 330 && Z > -25 && Z < 8) || (X < 289 && Z > -19 && Z < 1))) ||
+          (n.includes('Recreation Centre') && Z > -350) ||
           (n === 'Gordon Hall' && Z < -170)
         )
           continue
@@ -145,13 +207,11 @@ export function buildDistricts(chunks, kit, flush) {
         const strip = type === 'ribbon' || type === 'concrete'
         const count = w < 1.28 ? 0 : Math.max(1, Math.round(w / bay))
         if (!count) continue
-        if (type === 'concrete' || type === 'panels' || type === 'romanesque' || n === 'Victoria Hall') {
+        if (type === 'concrete' || type === 'panels' || type === 'romanesque') {
           for (let l = 1; l < levels; l++)
             course(f * l - 0.2, type === 'concrete' ? 0.72 : 0.22, type === 'concrete' ? 0x918679 : trim)
         }
         if (type === 'romanesque' || type === 'college') course(h - 0.57, 0.14, trim)
-        if (n === 'Victoria Hall' && w > 4.8)
-          F.curtain(0, 0.07, w - 0.2, 3.26, 0.01, Math.ceil(w / 3.5), 1, 0xc6c3b8)
         const step = w / count
         for (let j = 0; j < count; j++) {
           let c = -w / 2 + (j + 0.5) * step,
@@ -176,7 +236,6 @@ export function buildDistricts(chunks, kit, flush) {
           }
           if (type === 'sandstone' && j % 3 === 0) ww *= 0.57
           for (let l = 0; l < levels; l++) {
-            if (n === 'Victoria Hall' && w > 4.8 && !l) continue
             if (type === 'gym' && l > 0) continue
             const entry =
               l === 0 &&

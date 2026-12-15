@@ -53,7 +53,13 @@ export function addBlock(p) {
       blocks.get(k).push(p)
     }
 }
-for (const [, , p] of buildings) addBlock(p)
+// Recess the ARC lobby between the two wings to open the pedestrian forecourt.
+for (const [name, , p] of buildings) {
+  if (name.includes('Recreation Centre') && p.some(([x, z]) => x === 44.47 && z === -324.41)) {
+    p.splice(7, 4, [52.2, -338.4], [41.54, -339.28])
+  }
+  addBlock(p)
+}
 addBlock(box(-12, 27, 3, 7))
 export const blocked = (x, z, r = 0.34) =>
   blocks.get(key(Math.floor(x / 25), Math.floor(z / 25)))?.some((p) => near(x, z, p, r)) || false
@@ -101,18 +107,19 @@ export const stops = [
     -209,
     'Head west along Union Street to the home of the Smith School of Business.',
   ],
-  ['Victoria Hall', -226, 36, -261, 42, 'Cross to the residence side of campus, south of Tindall Field.'],
-  ['Nixon Field', -28, 100, 5, 108, 'Visit the rugby field just south of Kingston Hall.'],
+  ['Victoria Hall', -268, 113, -274, 78.55, 'Cross to the residence side of campus, south of Tindall Field.'],
+  ['Nixon Field', 7, 129, 6.4, 111.22, 'Visit the rugby field just south of Kingston Hall.'],
   ['Theological Hall', 127, 94, 129, 52, 'Find the stone towers overlooking the east end of Nixon Field.'],
   ['Summerhill', 213, 52, 213, 17, 'Walk across the lawn toward the historic house east of Grant Hall.'],
 ].map(([name, x, z, tx, tz, tip], id) => ({ name, x, z, tx, tz, tip, id }))
 export const extra = [
-  ['Queen’s Centre', -8, -319, 25, -326],
-  ['Mitchell Hall', 72, -186, 78, -222],
-  ['Tindall Field', -222, -15, -224, -66],
+  ['ARC · Queen’s Centre', 45.45, -323.8, 46.9, -338.8],
+  ['Mitchell Hall', 78, -186, 78.7, -222],
+  ['Tindall Field', -222.5, -80.2, -240.94, -75.62],
   ['Kingston Hall', 24, 87, 24, 52],
   ['Lake Ontario', -70, 393, -70, 480],
-  ['Biosciences Complex', 367, -43, 339, -46],
+  ['Biosciences Complex', 368, -4, 339, -12.6],
+  ['Goodwin Hall', 208, -168, 225, -203],
 ].map(([name, x, z, tx, tz]) => ({ name, x, z, tx, tz }))
 export function canvas(size, paint, h = size) {
   const c = document.createElement('canvas')

@@ -93,6 +93,8 @@ function init() {
     pitch,
     face,
     zoom = 6.1,
+    overlook = 0,
+    descending = false,
     goal = stops.find((s) => !cfg.visited.includes(s.id)),
     elapsed = 0
   function jump(s) {
@@ -101,7 +103,17 @@ function init() {
     if (!free(x, z)) throw new Error('Arrival point blocked at ' + s.name)
     yaw = Math.atan2(s.tx - x, s.tz - z)
     face = yaw
-    pitch = [0.074, 0.125, 0.143, 0.15, 0.165, 0.15, 0.014, 0.151, 0.042][s.id] ?? 0.075
+    overlook = s.name === 'Tindall Field' || s.name === 'Nixon Field' ? 1 : 0
+    descending = false
+    pitch =
+      [0.074, 0.125, 0.143, 0.15, 0.165, 0.203, 0.014, 0.151, 0.042][s.id] ??
+      {
+        'ARC · Queen’s Centre': 0.124,
+        'Goodwin Hall': 0.2,
+        'Biosciences Complex': 0.18,
+        'Mitchell Hall': 0.164,
+      }[s.name] ??
+      0.075
     if (s.id !== undefined) goal = s
   }
   jump(stops[0])
@@ -248,6 +260,7 @@ function init() {
   }
   view.onlostpointercapture = () => (drag = null)
   view.onwheel = (e) => {
+    descending = true
     zoom = clamp(zoom + e.deltaY * 0.004, 2.8, 10)
   }
   const stick = $('#joy')
@@ -313,21 +326,26 @@ function init() {
     const ux = Math.sin(yaw),
       uz = Math.cos(yaw),
       y = ground(x, z)
-    let radius = zoom
-    for (let i = 0.2; i < zoom; i += 0.18)
+    // Frame the turf on arrival. Ease back to the player's camera on the first input.
+    if (dist || drag !== null || down('ArrowLeft') || down('ArrowRight')) descending = true
+    if (descending) overlook = Math.max(0, overlook - dt * 0.84)
+    const blend = overlook * overlook * (3 - 2 * overlook)
+    const viewPitch = pitch - 0.78 * blend
+    let radius = zoom + 12 * blend
+    for (let i = 0.2; i < radius; i += 0.18)
       if (blocked(x - ux * i, z - uz * i, 0.22)) {
         radius = Math.max(0.2, i - 0.25)
         break
       }
     player.root.visible = radius > 1.25
-    let offset = radius * Math.cos(pitch)
+    let offset = radius * Math.cos(viewPitch)
     const cy = Math.max(
       ground(x - ux * offset, z - uz * offset) + 0.47,
-      y + 1.37 + radius * 0.15 - radius * Math.sin(pitch),
+      y + 1.37 + radius * 0.15 - radius * Math.sin(viewPitch) + 9 * blend,
     )
     camera.position.set(x - ux * offset, cy, z - uz * offset)
     camera.rotation.order = 'YXZ'
-    camera.rotation.set(pitch, Math.PI + yaw, 0)
+    camera.rotation.set(viewPitch, Math.PI + yaw, 0)
     camera.fov = (innerHeight > innerWidth ? 74 : 58) + (run && dist ? 4 : 0)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()

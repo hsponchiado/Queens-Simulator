@@ -1,3 +1,4 @@
+import { campusFronts } from './fronts.js'
 import { ground, addBlock, box } from './map.js'
 import { trim, sill, grey, cream, red, dark, tile, bronze } from './facade.js'
 import { batch, paint } from './mesh.js'
@@ -465,39 +466,6 @@ export function landmarks(scene, kit) {
   summerhill()
   kingston()
   flush()
-  function mitchell() {
-    const y = ground(73, -220),
-      f = facade(73.96, y, -219.14, 0.998, 0.06)
-    // The old Physical Education Centre is retained between the glazed additions.
-    f.block(0, -2, 33.6, 16.84, 0.18, 4.4, grey, wall)
-    f.block(0, -1.27, 33.66, 1.96, 0.28, 3, 0x989189, wall)
-    f.block(0, 14.28, 34.13, 0.56, 0.42, 3.3, bronze)
-    for (let i = -2; i <= 2; i++) {
-      const u = i * 6.35
-      f.window('loft', u, 6.2, 3.53, 7.24, 0.27)
-      f.block(u, 6.08, 3.87, 0.19, 0.49, 0.41, trim)
-      if (i) for (let k of [-1, 0, 1]) f.window('sash', u + k * 1.08, 1.31, 1.02, 2.38, 0.3)
-      f.block(u + 2.91, 0.31, 0.41, 14.12, 0.33, 0.44, sill)
-    }
-    portal(f, 0, 0.09, 0.4, 3.27)
-    f.gable(0, 4.94, 6.16, 1.58, 0.91, 2.02, grey)
-    sign(f, 'MITCHELL HALL', 4.24, 5.13, 0.93)
-    roof(74, y + 14.8, -225.4, 34.1, 13, 4.09, tile, 1)
-    for (let s of [-1, 1]) {
-      const [X, , Z] = f.pt(s * 16.41, 0, 0.59)
-      wall.rod(X, y - 1.55, Z, 1.47, 17.26, grey)
-      rod(X, y + 15.58, Z, 1.59, 2.03, sill, 0.18)
-      for (let h of [1.04, 10.29, 14.32]) rod(X, y + h, Z, 1.55, 0.31, trim)
-      const g = facade(s === 1 ? 98.44 : 51.47, y, s === 1 ? -222.69 : -227.04, 0.998, 0.059)
-      const w = s === 1 ? 17.39 : 12.19
-      g.block(0, -1.4, w, 18.19, 0.51, 5.27, 0x314958, panels)
-      g.curtain(0, -0.62, w, 17.51, 0.6, Math.round(w / 2.5), 3, 0x3d626d)
-      g.block(0, 16.84, w + 0.49, 0.26, 1.21, 4.26, dark)
-      g.window('portal', 0, -0.24, 4.18, 3.75, 0.95)
-      g.block(0, 3.53, 7, 0.22, 2.61, 2.1, 0x866249)
-    }
-    addBlock(box(74, -220, 32, 3))
-  }
   function jduc() {
     const y = ground(-4, -232),
       f = facade(-3.42, y, -229.04, 0.997, 0.075)
@@ -519,59 +487,6 @@ export function landmarks(scene, kit) {
       e.window('sash', u, 0.71, 2.36, 2.61, 0.84)
       e.block(u - 2.31, -0.35, 0.87, 15.76, 1.39, 1, grey, wall)
     }
-  }
-  function queensCentre() {
-    const y = ground(28, -325),
-      f = facade(26.4, y, -325.04, 0.999, 0.046)
-    f.block(0, -1.5, 31.3, 12.26, 0.09, 4.5, bronze)
-    f.curtain(0, -0.22, 31.33, 10.44, 0.14, 9, 2)
-    for (let h of [4.21, 10.21]) f.block(0, h, 32.5, 0.68, 0.82, 1.3, 0x545962)
-    f.block(0, -0.67, 31.84, 1.3, 0.41, 0.76, sill, wall)
-    for (let i of [-1, 0, 1]) f.window('portal', i * 2.47, -0.27, 2.49, 4.13, 0.66)
-    f.block(0, 3.91, 12.5, 1.61, 2.39, 2.54, dark)
-    sign(f, 'QUEEN’S  •  ARC', 3.99, 11.59, 2.44, 0, true)
-    for (let s of [-1, 1]) f.block(s * 6.15, -0.33, 0.48, 4.48, 2.38, 1.1, bronze)
-    const g = facade(85.97, y, -323.2, 0.997, 0.081)
-    g.block(0, -1.2, 72, 16.32, 0.98, 4.4, 0x656068, panels)
-    for (let i = 0; i < 3; i++) {
-      const u = (i - 1) * 22
-      g.curtain(u, 1.17, 19, 9.07, 1.1, 6, 2)
-      g.block(u, 10.29, 19.55, 0.44, 1.32, 1.06, trim)
-    }
-    const bridge = south(45.46, -323.58, y)
-    bridge.block(0, -1.1, 10.14, 10.27, 0.13, 2, 0x74757a, panels)
-    bridge.curtain(0, 1, 10.21, 8.31, 0.24, 4, 2)
-  }
-  function bio() {
-    const y = ground(340, -45),
-      f = facade(339.9, y, -47, -0.042, -0.999)
-    f.block(0, -1.8, 32.23, 20.27, 1.38, 5.5, 0xe4cbae, panels)
-    for (let j of [-1, 0, 1]) {
-      const u = j * 9.94
-      f.curtain(u, -0.51, 8.95, 18.29, 1.48, 3, 4, 0x99aeaa)
-      f.block(u - 4.69, -1, 0.65, 19.32, 2.31, 1.25, cream)
-      if (j) for (let k of [4.32, 8.77, 13.23]) f.block(u, k, 9.44, 0.48, 2.4, 1.34, trim)
-    }
-    f.block(0, 17.7, 33.52, 0.69, 2.51, 4.22, trim)
-    f.window('portal', 0, 0.04, 4.25, 3.57, 1.92)
-    f.block(0, 3.58, 9.38, 0.34, 4.51, 3.31, cream)
-    f.block(8.61, -0.46, 5.48, 18.6, 3.15, 2.31, 0x95b7b6)
-    f.curtain(8.61, -0.15, 5.45, 18.13, 3.24, 2, 5, 0xc6d0c3)
-    for (let h of [4.38, 8.73, 13.19, 17.74]) f.block(8.61, h, 5.79, 0.35, 3.61, 2.51, trim)
-    f.stairs(0, -0.38, 6.8, 0.63, 1.94, 5)
-    sign(f, 'BIOSCIENCES COMPLEX', 3.96, 9.2, 2.51)
-    addBlock(box(340, -47, 4.45, 32))
-  }
-  function victoria() {
-    const y = ground(-262, 48),
-      f = facade(-261.94, y, 48.61, -0.117, -0.993)
-    f.block(0, -1.36, 12, 7.42, 2.3, 5.45, 0xc8b79f, wall)
-    f.block(0, 5.93, 12.47, 0.41, 2.68, 5.47, trim)
-    f.window('portal', 0, 0.71, 5.6, 4.12, 2.51)
-    f.stairs(0, -0.24, 7.33, 0.95, 2.65)
-    sign(f, 'VICTORIA HALL', 4.87, 7.42, 2.54)
-    for (let s of [-1, 1]) f.block(s * 3.61, 0.41, 0.41, 4.22, 2.83, 0.61, trim)
-    addBlock(box(-261, 48.6, 3, 12))
   }
   function avenue() {
     const rich = east(-56.64, -91.08)
@@ -624,11 +539,8 @@ export function landmarks(scene, kit) {
     g.stairs(0, -0.18, 6.91, 2.33, 0.96, 12)
     sign(g, 'GORDON HALL', 7.26, 6, 0.91)
   }
-  mitchell()
   jduc()
-  queensCentre()
-  bio()
-  victoria()
+  campusFronts(scene, kit, sign)
   avenue()
   flush()
 }

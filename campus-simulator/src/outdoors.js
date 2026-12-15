@@ -1,3 +1,4 @@
+import { applyTurf, posts, onTrack } from './fields.js'
 import * as T from 'three'
 import { batch, tex, paint } from './mesh.js'
 import {
@@ -39,7 +40,7 @@ export function landscape(scene) {
     }
     for (let [k, p] of land) {
       path(c, p, k === 'lot' ? '#aaa39f' : k === 'plaza' ? walk : '#70af60')
-      if (k === 'pitch') {
+      if (k === 'pitch' && Math.abs(p[0][0] + 16.37) > 1 && Math.abs(p[0][0] + 199.8) > 1) {
         path(c, p, null, '#f5efd6', 0.45)
         const xs = p.map((t) => t[0]),
           zs = p.map((t) => t[1]),
@@ -113,7 +114,12 @@ export function landscape(scene) {
       [74, -222, 74, -205, 6],
       [23, -326, 24, -318, 11],
       [100, -225, 100, -205, 5],
-      [340, -47, 347, -47, 8],
+      [338, -8, 349, -9, 14],
+      [284, -8, 272, -7, 8],
+      [-277, 78, -273, 98, 7],
+      [241, -199, 240, -190, 10],
+      [47, -339, 44, -318, 12],
+      [48, -220, 103, -216, 11],
       [-59, -164, -43, -164, 6],
       [-59, -91, -44, -91, 6],
       [-63, -33, -46, -33, 7],
@@ -145,7 +151,7 @@ export function landscape(scene) {
   const pixels = c.getImageData(0, 0, size, size).data
   const pitches = land.filter(([kind]) => kind === 'pitch')
   function isGrass(x, z) {
-    if (pitches.some(([, ring]) => inside(x, z, ring))) return false
+    if (onTrack(x, z) || pitches.some(([, ring]) => inside(x, z, ring))) return false
     const i = 4 * (Math.floor(res * (z + 600)) * size + Math.floor(res * (x + 600)))
     return pixels[i + 1] > pixels[i] && pixels[i + 2] < 148 && pixels[i] > 125
   }
@@ -169,15 +175,7 @@ export function landscape(scene) {
   for (let i = 0; i < pos.count; i++) pos.setY(i, ground(pos.getX(i), pos.getZ(i)))
   floor.computeVertexNormals()
   const mat = new T.MeshLambertMaterial({ map: tex(map) })
-  mat.onBeforeCompile = (s) => {
-    s.uniforms.detail = { value: detail }
-    s.fragmentShader =
-      'uniform sampler2D detail;\n' +
-      s.fragmentShader.replace(
-        '#include <map_fragment>',
-        '#include <map_fragment>\n diffuseColor.rgb*=texture2D(detail,vMapUv*142.).rgb*1.15;',
-      )
-  }
+  applyTurf(mat, detail)
   const field = new T.Mesh(floor, mat)
   field.receiveShadow = true
   scene.add(field)
@@ -186,10 +184,7 @@ export function landscape(scene) {
   waterplane.position.set(0, -18.5, 712)
   scene.add(waterplane)
   const furniture = batch()
-  for (let x of [-10, 89]) {
-    for (let z of [105, 111]) furniture.rod(x, ground(x, z) - 0.2, z, 0.16, 10, 0xfff2cf)
-    furniture.cube(x, ground(x, 108) + 3, 108, 0.23, 0.26, 6.3, 0xfff2cf)
-  }
+  posts(furniture)
   for (let [x, z] of [
     [-25, 5],
     [-25, 18],

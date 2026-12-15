@@ -36,6 +36,12 @@ const bays = {
   white: [2, 5, '#f2eee6', 'round'],
   gothic: [2, 4, '#ccbfa5', 'point'],
   vent: [1, 20, '#777f82'],
+  gymnasium: [3, 4, '#352f2b', 'segment'],
+  jade: [2, 3, '#c6d8d3'],
+  opal: [2, 3, '#8b8e84'],
+  vic: [2, 2, '#faf8ef'],
+  vicShade: [2, 2, '#e9e9e2'],
+  concreteBand: [3, 1, '#bdbaa9'],
 }
 function atlas() {
   const uv = {}
@@ -54,6 +60,11 @@ function atlas() {
       c.save()
       c.translate(X, Y)
       const modern = [
+        'jade',
+        'opal',
+        'vic',
+        'vicShade',
+        'concreteBand',
         'sky',
         'sky2',
         'fire',
@@ -72,6 +83,9 @@ function atlas() {
           c.quadraticCurveTo(m, h * 0.65, m, 139)
           c.quadraticCurveTo(m, 60 + m, w / 2, m)
           c.quadraticCurveTo(w - m, 60 + m, w - m, 139)
+        } else if (shape === 'segment') {
+          c.lineTo(m, 42 + m)
+          c.quadraticCurveTo(w / 2, -32 + m, w - m, 42 + m)
         } else if (shape) c.arc(w / 2, w / 2, w / 2 - m, Math.PI, Math.PI * 2)
         else {
           c.lineTo(m, m)
@@ -120,8 +134,18 @@ function atlas() {
       c.fillStyle = g
       c.fillRect(0, 0, w, h)
       if (modern || name === 'blinds') {
-        if (name === 'fire' || name === 'sky' || name === 'sky2' || name === 'pine' || name === 'glass') {
+        if (
+          ['jade', 'opal', 'vic', 'vicShade', 'concreteBand', 'fire', 'sky'].includes(name) ||
+          name === 'sky2' ||
+          name === 'pine' ||
+          name === 'glass'
+        ) {
           const tones = {
+            jade: ['#387676', '#629993', '#113738'],
+            opal: ['#a0987a', '#e0d7aa', '#849797'],
+            vic: ['#344954', '#658092', '#303e4c'],
+            vicShade: ['#878882', '#c0beb3', '#404f58'],
+            concreteBand: ['#131619', '#454645', '#23292e'],
             fire: ['#415159', '#987f64', '#4f5250'],
             sky: ['#5c8f9d', '#94bac2', '#638890'],
             sky2: ['#467d86', '#699aab', '#4c7680'],
@@ -149,6 +173,43 @@ function atlas() {
           for (let l = 0; l < 12; l++) c.fillRect(0, 172 + Math.sin(l) * 32 + (l % 4) * 27, 8 + l * 21, 170)
         c.fillStyle = '#ebffff0e'
         c.fillRect(0, 0, 118, h)
+      }
+      if (name === 'jade') {
+        c.fillStyle = '#13353a40'
+        c.fillRect(0, 0, w, 30)
+        c.fillRect(0, 0, 13, h)
+        c.fillStyle = '#17333261'
+        c.beginPath()
+        c.moveTo(0, 290)
+        for (let j = 0; j < 84; j++)
+          c.lineTo(j * 3, 240 + Math.sin(j * 4.4) * 14 + Math.sin(j * 0.31) * 13 + Math.cos(j * 0.12) * 38)
+        c.lineTo(w, h)
+        c.lineTo(0, h)
+        c.fill()
+        c.fillStyle = '#fff3cba0'
+        c.fillRect(29, 55, 54, 3)
+        c.fillRect(161, 55, 41, 3)
+        c.fillStyle = '#dbffff24'
+        c.fillRect(0, 89, w, 14)
+        c.fillRect(173, 0, 6, h)
+      }
+      if (name === 'gymnasium') {
+        const gold = c.createLinearGradient(0, 0, 0, h)
+        ;['#29333b', '#746957', '#ffd68c', '#4b4239', '#344750'].forEach((col, i) =>
+          gold.addColorStop(i / 4, col),
+        )
+        c.fillStyle = gold
+        c.fillRect(0, 0, w, h)
+        c.fillStyle = '#fff1bf'
+        c.fillRect(36, 134, 98, 6)
+        c.fillRect(165, 134, 51, 6)
+      }
+      if (name.startsWith('vic')) {
+        c.fillStyle = '#e8dfccad'
+        c.fillRect(0, 0, w, name === 'vic' ? 39 : 168)
+        c.fillStyle = '#23333c60'
+        c.fillRect(0, 0, 19, h)
+        c.fillRect(130, 0, 9, h)
       }
       const dx = (w - 2 * m) / nx,
         dy = (h - 2 * m) / ny
