@@ -466,28 +466,6 @@ export function landmarks(scene, kit) {
   summerhill()
   kingston()
   flush()
-  function jduc() {
-    const y = ground(-4, -232),
-      f = facade(-3.42, y, -229.04, 0.997, 0.075)
-    f.block(0, -1.3, 22, 18.4, 0.51, 3.36, dark)
-    f.curtain(0, -0.18, 21.85, 17.34, 0.58, 8, 4)
-    for (let j = 0; j <= 6; j++) f.block(-9.7 + j * 3.44, 4.25, 0.51, 13.26, 2.69, 2.48, 0xe3e2df)
-    f.block(0.54, 17.32, 21.29, 0.31, 2.74, 3.28, 0xf1f0ed)
-    f.block(0, 4.01, 23, 0.33, 3.16, 4.26, sill)
-    const g = facade(-13.96, y, -244.47, 0.076, -0.997)
-    g.block(0, -1, 28.51, 18.13, 0.53, 4.26, bronze)
-    g.curtain(0, -0.11, 28.51, 17.26, 0.59, 10, 4)
-    g.block(0, 3.96, 29, 0.31, 2.92, 4.13, 0x8d7e6c)
-    sign(g, 'JOHN DEUTSCH UNIVERSITY CENTRE', 4.33, 11, 1.21)
-    const e = facade(19.97, y, -228.06, 0.997, 0.075)
-    e.block(0, -2, 25.8, 17.24, 0.73, 4, grey, wall)
-    for (let j = -2; j <= 2; j++) {
-      const u = j * 4.9
-      e.window('lancet', u, 4.2, 2.68, 8.91, 0.86)
-      e.window('sash', u, 0.71, 2.36, 2.61, 0.84)
-      e.block(u - 2.31, -0.35, 0.87, 15.76, 1.39, 1, grey, wall)
-    }
-  }
   function avenue() {
     const rich = east(-56.64, -91.08)
     rich.block(0, -2, 33.89, 14.15, 0.11, 2, cream, wall)
@@ -513,33 +491,7 @@ export function landmarks(scene, kit) {
     dun.block(0, 4.62, 6.37, 0.35, 1.68, 1.8, sill)
     dun.stairs(0, -0.18, 7.36, 1.68, 0.84)
     sign(dun, 'DUNNING HALL', 13.72, 6.48, 0.59)
-    const ellis = east(-64.53, -32.29)
-    ellis.block(0, -1.43, 43.17, 12.46, 0.12, 2, cream, wall)
-    ellis.block(0, 10.99, 9.94, 3.6, 0.36, 4.68, cream, wall)
-    for (let j = -5; j <= 5; j++) {
-      ellis.window('casement', j * 3.83, 6.99, 2.17, 2.78, 0.26)
-      if (Math.abs(j) > 1) ellis.window('ribbon', j * 3.83, 2.28, 3.24, 2.72, 7.11)
-    }
-    for (let s of [-1, 1]) {
-      ellis.block(s * 14.66, -0.84, 13.57, 6.31, 7.04, 8, grey, wall)
-      ellis.block(s * 14.66, 5.34, 14.01, 0.42, 7.48, 9.12, bronze)
-      ellis.window('sash', s * 1.44, 11.95, 1.61, 1.91, 0.49)
-    }
-    ellis.curtain(0, 1.37, 15.72, 4.16, 0.29, 6, 1)
-    ellis.window('portal', 0, 1.48, 4, 3.59, 0.52)
-    ellis.stairs(0, -0.13, 8.21, 1.62, 0.6)
-    const g = north(53.75, -173.49)
-    g.block(0, -1.5, 44.72, 15.73, 0.07, 3.13, grey, wall)
-    roof(53, ground(53, -173) + 14.27, -164, 45.42, 18.92, 4.67)
-    for (let j = -5; j <= 5; j++)
-      for (let l = 0; l < 3; l++)
-        if (j || l === 2) g.window('casement', j * 3.91, 1.84 + l * 4.11, 2.3, 2.77, 0.29)
-    for (let k of [-17, 0, 17]) g.gable(k, 14.12, k ? 6.42 : 12, k ? 3.36 : 5.81, 0.32, 11.64, grey)
-    portal(g, 0, 2.15, 0.53, 3.8)
-    g.stairs(0, -0.18, 6.91, 2.33, 0.96, 12)
-    sign(g, 'GORDON HALL', 7.26, 6, 0.91)
   }
-  jduc()
   campusFronts(scene, kit, sign)
   avenue()
   flush()

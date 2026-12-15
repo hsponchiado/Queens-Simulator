@@ -1,6 +1,7 @@
 import { ground, addBlock } from './map.js'
 import { trim, grey, cream, sill, dark, bronze, tile } from './facade.js'
 import { paint, batch } from './mesh.js'
+import { moreHalls } from './halls.js'
 import { gaels } from './fields.js'
 
 export function campusFronts(scene, kit, sign) {
@@ -449,6 +450,7 @@ export function campusFronts(scene, kit, sign) {
     }
     flush()
   }
+  moreHalls(kit, { south, sign, doorway, railings, footprint })
   mitchell()
   arc()
   goodwin()

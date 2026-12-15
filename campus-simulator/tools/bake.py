@@ -39,10 +39,11 @@ def add(ids,t):
 for e in elements:
     t=e.get('tags',{})
     if e['type']=='relation' and 'building'in t:
-        # Goodwin is a named constituent of the Integrated Learning Centre relation.
-        goodwin=ways.get(5145393,{})
+        # Named buildings in the Integrated Learning Centre share an outer relation.
+        named={tuple(w['nodes']):w['tags'] for m in e['members'] if m['role']=='outer'
+               and (w:=ways.get(m['ref'])) and w.get('tags',{}).get('name')}
         for ids in rings(e['members']):
-            add(ids,goodwin['tags'] if ids==goodwin.get('nodes') else t)
+            add(ids,named.get(tuple(ids),t) if e['id']==13668799 else t)
         used.update(m['ref'] for m in e['members'] if m['role']=='outer')
     elif e['type']=='node' and t.get('natural')=='tree': trees.append(nodes[e['id']])
 for k,w in ways.items():

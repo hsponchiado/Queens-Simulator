@@ -60,7 +60,7 @@ try {
   await shot('mobilemap')
   await click('#dismiss')
   assert.deepEqual(errors, [])
-  console.log('Offline controls, movement, tour, persistence, 16 destinations, mobile layout passed.')
+  console.log('Offline controls, movement, tour, persistence, 27 destinations, mobile layout passed.')
 } finally {
   console.log(errors)
   await browser.close()

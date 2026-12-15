@@ -10,19 +10,34 @@ The walk starts on University Avenue in Kingston, Ontario. Head toward the clock
 | Left and right arrows | Turn |
 | Drag | Look around |
 | Scroll | Change camera distance |
-| Hold Shift | Run |
-| M or minimap | Jump to one of 16 destinations or choose open ground |
+| F or Fly | Take off or land on nearby open ground |
+| E / Q | Climb or descend while flying |
+| Hold Shift | Run on foot or boost in flight |
+| M or minimap | Jump to one of 27 destinations or choose open ground |
 | Escape or gear | Settings |
 | Time display | Choose morning, afternoon, sunset or night |
 | Speaker | Toggle wind ambience and visit chimes |
 
 Touch devices have a joystick, drag to look, and a Run toggle. Tour progress and preferences are stored in browser local storage where available.
 
+## Flight mode
+
+Press **F** or choose **Fly**. Use the movement controls and drag to look around. You can also change altitude by scrolling or holding the on-screen arrows. Flight speed is 32 metres per second and rises to 72 with Shift or Boost. The altitude indicator shows metres above local terrain. The camera rises automatically near tall roofs. The header names a nearby map destination when one is within 85 metres.
+
+Press **F** again or choose **Land** to walk. When the ground directly below is blocked or underwater, the simulator finds a nearby clear spot. Choosing a map destination also brings you back to walking. Flyovers leave walking tour progress unchanged.
+
 ## Scope
 
 This unofficial outdoor reconstruction covers Main Campus and nearby neighbourhoods down to Lake Ontario. It uses local metres relative to Grant Hall. The terrain comes from a smoothed 20 m elevation grid. Building heights use map tags when available and estimates elsewhere. The main tour stops have custom façades. The surrounding buildings use style profiles for their masonry, glazing, roof forms, and window layouts. Dimensions, secondary elevations, landscaping, student traffic, and lighting remain artistic approximations. Buildings have exterior collision only. Courtyards and construction changes may differ from reality. West Campus and interiors are outside the model. Use the [official visitor map](https://www.queensu.ca/visit) for navigation.
 
 ## Architecture
+
+[See the eleven new building views and flight mode](halls.jpg). The new stops are numbered 17–27 on the map. The main models are in `src/halls.js`, with flight and landing in `src/flight.js`. Roof heights, secondary wings and decorative details are approximations.
+
+The [Queen’s interactive map at Gordon Hall](https://map.queensu.ca/?id=1955#!ct/62352?m/571372?s/) helped place the Union Street buildings. The [facilities directory](https://www.queensu.ca/facilities/accessibility/building-directory/gordon-hall) informed the entrance and stair layout. The newer JDUC exterior follows [the renovation photographs](https://www.architecturalrecord.com/articles/18036-mjma-and-hdr-rejuvenate-queens-universitys-john-deutsch-centre-in-ontario). The Queen’s Encyclopedia provides visual references for [Jeffery](https://www.queensu.ca/encyclopedia/j/jeffery-hall), [Ban Righ](https://www.queensu.ca/encyclopedia/b/ban-righ-hall), [Stirling](https://www.queensu.ca/encyclopedia/s/stirling-hall), [Chernoff](https://www.queensu.ca/encyclopedia/c/chernoff-hall), [Ellis](https://www.queensu.ca/encyclopedia/e/ellis-hall), [Mackintosh-Corry](https://www.queensu.ca/encyclopedia/m/mackintosh-corry-hall), [Walter Light](https://www.queensu.ca/encyclopedia/w/walter-light-hall), [Beamish-Munro](https://www.queensu.ca/encyclopedia/b/beamish-munro-hall), [Miller](https://www.queensu.ca/encyclopedia/m/miller-hall) and [Gordon](https://www.queensu.ca/encyclopedia/g/gordon-hall).
+
+To regenerate the gallery after building, run `npm run test:flight`, `node tools/review.js 16 17 18 19 20 21 22 23 24 25 26` and `node tools/gallery.js --halls`.
+
 
 [Compare four landmarks in the simulator](landmarks.jpg). The principal entrances and rooflines were modelled using public photographs as visual references. Some examples are [Goodes Hall](https://smith.queensu.ca/brand/downloads-templates/photo-downloads.php), [Stauffer Library](https://www.queensu.ca/history/undergraduate), [Douglas Library](https://commons.wikimedia.org/wiki/File:Douglas_Library_at_Dusk,_Queen%27s_University,_Kingston,_Canada.jpg), [Mitchell Hall](https://www.queensu.ca/alumnireview/articles/2013-11-09/a-new-campus-hub-of-innovation), [Theological Hall](https://www.queensu.ca/encyclopedia/t/theological-hall), [Summerhill](https://www.queensu.ca/alumni/events/summerhill-sendoff), [Victoria Hall](https://commons.wikimedia.org/wiki/File:Vic_Hall_11.jpg), [the JDUC](https://www.architecturalrecord.com/articles/18036-mjma-and-hdr-rejuvenate-queens-universitys-john-deutsch-centre-in-ontario) and [other residences](https://www.queensu.ca/residences/buildings). No photos are embedded in the 3D models.
 
@@ -43,6 +58,7 @@ Use Node.js 22 or newer with npm. The baked map is included.
 - `npm run build` generates the standalone page.
 - `npm test` checks offline startup, input, controls, saved progress, all travel points and mobile layout in installed Chrome.
 - `npm run test:touch` checks touch movement and fast travel in mobile emulation.
+- `npm run test:flight` checks landing positions, keyboard and touch flight, altitude, travel and tour state.
 - `npm run test:tour` walks to all nine markers from the nearby arrival points, checks tour reset and samples rendering cadence.
 
 To refresh the map, run `python3 tools/bake.py` with Pillow and NumPy installed and rebuild. Source downloads are cached under `.cache`. If you update the geometry, check the handcrafted landmarks and rerun the tests. The controls and rendering loop are in `src/game.js`.

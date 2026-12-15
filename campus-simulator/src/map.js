@@ -120,7 +120,18 @@ export const extra = [
   ['Lake Ontario', -70, 393, -70, 480],
   ['Biosciences Complex', 368, -4, 339, -12.6],
   ['Goodwin Hall', 208, -168, 225, -203],
-].map(([name, x, z, tx, tz]) => ({ name, x, z, tx, tz }))
+  ['Jeffery Hall', -36, 17, -66, 10, 0.147],
+  ['Ban Righ Hall', -63, 98, -83, 131, 0.16],
+  ['Stirling Hall', -180, 102, -205, 136, 0.115],
+  ['Chernoff Hall', -282, 116, -292, 153, 0.171],
+  ['Ellis Hall', -36, -27, -64, -31, 0.123],
+  ['Mackintosh-Corry Hall', -137, 48, -148, 15, 0.205],
+  ['JDUC', -22, -193, 0, -231, 0.17],
+  ['Walter Light Hall', 256, -163, 270, -201, 0.183],
+  ['Beamish-Munro Hall', 150, -204, 182, -224, 0.131],
+  ['Miller Hall', 172, -198, 199, -159, 0.186],
+  ['Gordon Hall', 49, -212, 58, -173, 0.165],
+].map(([name, x, z, tx, tz, pitch]) => ({ name, x, z, tx, tz, pitch }))
 export function canvas(size, paint, h = size) {
   const c = document.createElement('canvas')
   c.width = size

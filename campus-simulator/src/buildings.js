@@ -45,7 +45,14 @@ function profile(n, x, z, h, rnd) {
   if (n === 'Richardson Hall') return ['college', 11.9]
   if (n === 'Ellis Hall') return ['grey', 10.9]
   if (n === 'Jeffery Hall') return ['fins', 13.4]
-  if (n === 'Stirling Hall') return ['lab', 12.7]
+  if (n === 'Stirling Hall') return ['grey', 4.85]
+  if (n === 'Gordon Hall') return ['ashlar', 15.8]
+  if (n === 'Walter Light Hall') return ['ribbon', 10.3]
+  if (n === 'Beamish-Munro Hall') return ['modern', 14.2]
+  if (n === 'Miller Hall') return ['grey', 17.6]
+  if (n === 'Chernoff Hall') return ['civic', 18.7]
+  if (n === 'Chernoff Auditorium') return ['civic', 12.8]
+  if (n === 'Ban Righ Hall') return ['grey', 15.5]
   if (n.includes('Mackintosh') || n === 'Watson Hall') return ['concrete', h]
   if (n.includes('Biosciences')) return ['biology', 18.4]
   if (/Chernoff|Integrated Learning|Medicine|Cancer Research/.test(n)) return ['civic', Math.max(15, h)]
@@ -192,9 +199,18 @@ export function buildDistricts(chunks, kit, flush) {
           (n === 'Stauffer Library' &&
             ((Z > -242 && X > -119) || (X > -67 && Z > -251) || (Z < -249 && X > -62 && Z > -312))) ||
           (n === 'Mitchell Hall' && Z > -228) ||
-          (n.includes('Deutsch') && Z > -234) ||
+          (n.includes('Deutsch') && (Z > -234 || (X < -11 && Z > -271))) ||
+          n === 'Jeffery Hall' ||
+          (n === 'Miller Hall' && Z < -152) ||
+          (n === 'Mackintosh-Corry Hall' && Z > 5) ||
+          (n === 'Walter Light Hall' && Z > -209) ||
+          (n === 'Beamish-Munro Hall' && (X < 187 || Z > -212)) ||
+          (n === 'Ban Righ Hall' && (Z < 135 || X > -64)) ||
+          (n === 'Chernoff Hall' && Z < 157) ||
+          (n === 'Chernoff Auditorium' && Z < 166) ||
+          n === 'Stirling Hall' ||
           (n === 'Dunning Hall' && X > -61 && Z < -140) ||
-          (n === 'Ellis Hall' && X > -66 && Z > -54) ||
+          (n === 'Ellis Hall' && X > -66) ||
           (n === 'Richardson Hall' && X > -60) ||
           (n.includes('Biosciences') && ((X > 330 && Z > -25 && Z < 8) || (X < 289 && Z > -19 && Z < 1))) ||
           (n.includes('Recreation Centre') && Z > -350) ||
@@ -294,10 +310,6 @@ export function buildDistricts(chunks, kit, flush) {
           for (let a of [l, r]) solid.face([P(a, 0, b), P(a, 0, t), P(a, H, (t + b) / 2)], color)
         }
       }
-      if (n === 'Stirling Hall') {
-        solid.rod(-207, top, 157, 21.6, 2.4, 0xc1b6a8, 21.6, 40)
-        solid.rod(-207, top + 2.35, 157, 22.5, 0.47, trim, 22.5, 40)
-      }
       if (n === 'David C. Smith House' || n === 'Brant House') {
         const X = n === 'Brant House' ? -367 : -264,
           Z = n === 'Brant House' ? 266 : 260
@@ -307,16 +319,6 @@ export function buildDistricts(chunks, kit, flush) {
         f.block(0, base, w, h - base, 1.4, w, dark)
         f.curtain(0, base, w, h - base, 1.42, 4)
         facade(X + 2, y, Z + 1, 0, -1).curtain(0, base, 7.2, h - base, 0.02, 4)
-      }
-      if (n === 'Ban Righ Hall') {
-        roof(-90, top + 0.05, 141, 58, 18, 5.8)
-        roof(-108, top + 0.08, 151, 21, 39, 5.77)
-        wall.cube(-60, y + 8.3, 152, 11, 19, 11, grey)
-        const f = facade(-54.42, y, 152, 0, -1)
-        f.window('gothic', 0, 1, 3, 5)
-        f.window('wood', 0, 0.23, 2.85, 4.42, 0.15)
-        for (let j of [-1, 1]) for (let l of [3, 8.2, 13]) f.window('sash', j * 3.5, l, 1.42, 2.42)
-        f.block(0, 17.5, 11.7, 0.42, 0.3, 0.77, trim)
       }
     }
     flush()

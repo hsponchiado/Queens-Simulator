@@ -1,3 +1,4 @@
+import { flightControls, landing } from './flight.js'
 import { life } from './life.js'
 import * as T from 'three'
 import { architecture } from './architecture.js'
@@ -97,7 +98,26 @@ function init() {
     descending = false,
     goal = stops.find((s) => !cfg.visited.includes(s.id)),
     elapsed = 0
+  const flight = flightControls(toggleFlight)
+  function toggleFlight() {
+    if (panel.open) return
+    if (flight.active) {
+      const [lx, lz] = landing(x, z)
+      if (Math.hypot(lx - x, lz - z) > 1) toast('Landed on nearby open ground')
+      x = lx
+      z = lz
+      face = yaw
+      pitch = 0.055
+    } else {
+      pitch = -0.62
+      overlook = 0
+    }
+    flight.set(!flight.active)
+    lastX = Infinity
+    $('#fly').blur()
+  }
   function jump(s) {
+    if (flight.active) flight.set(false)
     x = s.x
     z = s.z
     if (!free(x, z)) throw new Error('Arrival point blocked at ' + s.name)
@@ -113,6 +133,7 @@ function init() {
         'Biosciences Complex': 0.18,
         'Mitchell Hall': 0.164,
       }[s.name] ??
+      s.pitch ??
       0.075
     if (s.id !== undefined) goal = s
   }
@@ -145,7 +166,7 @@ function init() {
     c.restore()
   }
   function mini() {
-    let scale = 3.1,
+    let scale = flight.active ? 1.36 : 3.1,
       w = (440 / scale) * 1.92
     radar.drawImage(atlas, (600 + x) * 1.92 - w / 2, (600 + z) * 1.92 - w / 2, w, w, 0, 0, 440, 440)
     radar.fillStyle = '#ffffff25'
@@ -242,6 +263,7 @@ function init() {
   }
   function reset() {
     keys.clear()
+    flight.reset()
     drag = null
     joy = null
     touchX = touchY = 0
@@ -255,11 +277,12 @@ function init() {
   view.onpointermove = (e) => {
     if (drag === e.pointerId) {
       yaw += e.movementX * 0.005
-      pitch = clamp(pitch + e.movementY * 0.004, -0.94, 0.85)
+      pitch = clamp(pitch + e.movementY * 0.004, flight.active ? -1.53 : -0.94, flight.active ? 0.08 : 0.85)
     }
   }
   view.onlostpointercapture = () => (drag = null)
   view.onwheel = (e) => {
+    if (flight.active) return flight.wheel(e.deltaY)
     descending = true
     zoom = clamp(zoom + e.deltaY * 0.004, 2.8, 10)
   }
@@ -295,6 +318,11 @@ function init() {
       return
     }
     if (panel.open || e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.code === 'KeyF') {
+      if (!e.repeat) toggleFlight()
+      return
+    }
+    if (flight.active && e.code === 'Space') e.preventDefault()
     if (e.key === 'Escape') {
       e.preventDefault()
       settings()
@@ -309,20 +337,25 @@ function init() {
     let r = down('KeyD') - down('KeyA') + touchX
     yaw += (down('ArrowLeft') - down('ArrowRight')) * dt * 2
     const run = running || keys.has('ShiftLeft') || keys.has('ShiftRight')
-    const speed = ((run ? 8.2 : 3.55) * dt) / Math.max(1, Math.hypot(f, r))
+    const speed = ((flight.active ? (run ? 72 : 32) : run ? 8.2 : 3.55) * dt) / Math.max(1, Math.hypot(f, r))
     const dx = (Math.sin(yaw) * f - Math.cos(yaw) * r) * speed,
       dz = (Math.cos(yaw) * f + Math.sin(yaw) * r) * speed
     const ox = x,
       oz = z
-    if (free(x + dx, z)) x += dx
-    if (free(x, z + dz)) z += dz
+    if (flight.active) {
+      x = clamp(x + dx, -509, 420)
+      z = clamp(z + dz, -453, 499)
+    } else {
+      if (free(x + dx, z)) x += dx
+      if (free(x, z + dz)) z += dz
+    }
     let dist = Math.hypot(x - ox, z - oz)
-    if (dist > 0.0001) {
+    if (!flight.active && dist > 0.0001) {
       let turn = Math.atan2(dx, dz) - face
       face += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 13)
       checkTour()
     }
-    player.move(x, z, face, dist, elapsed, run)
+    if (!flight.active) player.move(x, z, face, dist, elapsed, run)
     const ux = Math.sin(yaw),
       uz = Math.cos(yaw),
       y = ground(x, z)
@@ -331,7 +364,7 @@ function init() {
     if (descending) overlook = Math.max(0, overlook - dt * 0.84)
     const blend = overlook * overlook * (3 - 2 * overlook)
     const viewPitch = pitch - 0.78 * blend
-    let radius = zoom + 12 * blend
+    let radius = flight.active ? 0 : zoom + 12 * blend
     for (let i = 0.2; i < radius; i += 0.18)
       if (blocked(x - ux * i, z - uz * i, 0.22)) {
         radius = Math.max(0.2, i - 0.25)
@@ -343,7 +376,8 @@ function init() {
       ground(x - ux * offset, z - uz * offset) + 0.47,
       y + 1.37 + radius * 0.15 - radius * Math.sin(viewPitch) + 9 * blend,
     )
-    camera.position.set(x - ux * offset, cy, z - uz * offset)
+    camera.position.set(x - ux * offset, flight.active ? flight.update(x, z, dt, down) : cy, z - uz * offset)
+    scene.fog.density = flight.active ? 0.0039 : 0.0059
     camera.rotation.order = 'YXZ'
     camera.rotation.set(viewPitch, Math.PI + yaw, 0)
     camera.fov = (innerHeight > innerWidth ? 74 : 58) + (run && dist ? 4 : 0)
@@ -356,7 +390,8 @@ function init() {
     if (Math.abs(x - lastX) + Math.abs(z - lastZ) > 6) {
       lastX = x
       lastZ = z
-      for (let { m, u, v, r } of culled) m.visible = (u - x) ** 2 + (v - z) ** 2 < r * r
+      for (let { m, u, v, r } of culled)
+        m.visible = (u - x) ** 2 + (v - z) ** 2 < (r + (flight.active ? 120 : 0)) ** 2
     }
     animate(elapsed, x, z)
     mini()
@@ -452,7 +487,7 @@ function init() {
     }
     section(
       '',
-      '<p>Walk with WASD or use the touch joystick. Drag to turn, scroll to zoom and hold Shift to run. Press M for the map. Escape opens or closes settings.</p>',
+      '<p>Walk with WASD or use the touch joystick. Press F or tap Fly to take off and land. In flight, use E to rise, Q to descend and Shift to boost. You can also scroll or hold the altitude arrows. Map travel returns you to walking. Drag to turn, scroll to zoom and hold Shift to run. Press M for the map. Escape opens or closes settings.</p>',
     )
     button(contents, 'Return to University Avenue', () => travel(stops[0]))
     section(
@@ -551,15 +586,15 @@ function init() {
         const u = s.tx,
           v = s.tz
         c.beginPath()
-        c.arc(u, v, 18, 0, Math.PI * 2)
+        c.arc(u, v, 15.3, 0, Math.PI * 2)
         c.fillStyle = goal === s ? '#f9b531' : cfg.visited.includes(i) ? '#257956' : '#1a304d'
         c.fill()
         c.lineWidth = 3
         c.strokeStyle = 'white'
         c.stroke()
         c.fillStyle = goal === s ? '#132641' : 'white'
-        c.font = 'bold 20px DM'
-        c.fillText(i + 1, u, v + 7)
+        c.font = 'bold 16px DM'
+        c.fillText(i + 1, u, v + 6)
       }
       arrow(c, x, z, 17)
     })
@@ -570,7 +605,15 @@ function init() {
         m = Math.min(r.width, r.height)
       let u = (((e.clientX - r.left - (r.width - m) / 2) * 1200) / m - 653) / 1.18,
         v = (((e.clientY - r.top - (r.height - m) / 2) * 1200) / m - 593) / 1.18
-      let s = points.find((s) => Math.hypot(u - s.tx, v - s.tz) < 23)
+      let s,
+        best = 19
+      for (const candidate of points) {
+        const d = Math.hypot(u - candidate.tx, v - candidate.tz)
+        if (d < best) {
+          s = candidate
+          best = d
+        }
+      }
       if (s) travel(s)
       else if (free(u, v)) {
         travel({ name: 'Custom location', x: u, z: v, tx: u, tz: v - 10 })

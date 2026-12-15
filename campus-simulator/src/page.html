@@ -34,15 +34,21 @@
 <div><h1>Queen’s University</h1><div class="where">Kingston, Ontario</div></div>
 </div>
 <nav>
+<button id="fly" class="pill" aria-pressed="false" title="Fly over campus (F)"><svg viewBox="0 0 24 24"><path d="M12 2 2 20l10-5 10 5Z M12 15V9"/></svg><span>Fly</span><kbd>F</kbd></button>
 <button class="pill" id="time" aria-label="Change time of day"><svg><use href="#sun"/></svg><span>2:30 PM</span></button>
 <button class="circle" id="sound" aria-label="Enable sound" title="Toggle sound"><svg><use href="#mute"/></svg></button>
 <button class="circle" id="settings" title="Settings" aria-label="Settings"><svg><use href="#gear"/></svg></button>
 </nav>
 </header>
+<div id="climb" class="pill" hidden>
+<button id="up" aria-label="Fly higher" title="Fly higher (E)"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
+<output id="altitude"></output>
+<button id="down" aria-label="Fly lower" title="Fly lower (Q)"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
+</div>
 <div id="marker" hidden><div><svg><use href="#pin"/></svg><b></b><span></span></div><i></i></div>
 <div id="toast" role="status"></div>
 <button id="mini" aria-label="Open campus map" title="Campus map (M)"><canvas id="radar" width="440" height="440"></canvas><span>N</span><kbd>M</kbd><svg><use href="#map"/></svg></button>
-<div id="hints" class="pill"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span><span><svg><use href="#mouse"/></svg> Drag to look</span><span><kbd>Shift</kbd> Run</span><span><kbd>M</kbd> Map</span></div>
+<div id="hints" class="pill"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span><span><svg><use href="#mouse"/></svg> Drag to look</span><span><kbd>Shift</kbd> <b id="speedHint">Run</b></span><span id="heightHint"><kbd>E</kbd><kbd>Q</kbd> Height</span><span><kbd>M</kbd> Map</span></div>
 <button id="tour" class="pill"><svg><use href="#flag"/></svg><b>Campus tour</b><span>0 / 9</span><svg><use href="#arrow"/></svg></button>
 <div id="joy"><div></div></div><button id="run" class="circle">Run</button>
 <a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
