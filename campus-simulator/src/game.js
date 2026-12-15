@@ -4,6 +4,7 @@ import { mainFree, onWest, setWest } from './map.js'
 import crestUrl from './queens-crest.png'
 import { parking, traffic } from './traffic.js'
 import { flightControls, landing } from './flight.js'
+import { vicPit } from './vicPit.js'
 import { life } from './life.js'
 import * as T from 'three'
 import { architecture } from './architecture.js'
@@ -68,9 +69,11 @@ function init(crest) {
   landscape(main)
   const player = walker(scene),
     animatePeople = life(main),
+    animatePit = vicPit(main),
     animateTraffic = traffic(main),
     animate = (time, x, z) => {
       animatePeople(time, x, z)
+      animatePit(time, x, z, cfg.time === 3)
       animateTraffic(time, x, z)
     }
   const times = [
