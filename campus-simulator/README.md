@@ -30,6 +30,12 @@ Press **F** again or choose **Land** to walk. When the ground directly below is 
 
 This unofficial outdoor reconstruction covers Main Campus and nearby neighbourhoods down to Lake Ontario. It uses local metres relative to Grant Hall. The terrain comes from a smoothed 20 m elevation grid. Building heights use map tags when available and estimates elsewhere. The main tour stops have custom façades. The surrounding buildings use style profiles for their masonry, glazing, roof forms, and window layouts. Dimensions, secondary elevations, landscaping, student traffic, and lighting remain artistic approximations. Buildings have exterior collision only. Courtyards and construction changes may differ from reality. West Campus and interiors are outside the model. Use the [official visitor map](https://www.queensu.ca/visit) for navigation.
 
+## Campus activity and landscaping
+
+[Preview campus activity](campus-life.jpg). Parking bays and stationary cars populate all 46 mapped lot areas, using available surface space around buildings and sports fields. The existing Division Street lot is retained. Moving traffic follows the road polylines in two lanes, yields near the player and other cars, and fades at the ends of its routes. This is ambient traffic with simplified movement.
+
+More students walk along verified open path segments across campus. Grass combines fine blade texture, irregular colour patches and subtle mowing bands. The field logos and line markings remain in place.
+
 ## Mitchell Hall and Kinesiology from Division Street
 
 Press **M** and search for **86** to view both buildings from the sidewalk. Compare the [street view](division.jpg) with the [65 m flight view](division-flight.jpg). Stop **11** still faces Mitchell Hall’s old gym on Union Street. Stop **57** looks toward the Kinesiology entrance on Division Street.

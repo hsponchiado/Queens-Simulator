@@ -125,7 +125,7 @@ const cars = [
 ]
 
 // Low-poly vehicles share a single geometry batch. Local u follows the long axis.
-function parkedCar(solid, f, colour, tall) {
+export function parkedCar(solid, f, colour, tall) {
   const rubber = 0x242832,
     alloy = 0xb2bfc7,
     base = tall ? 0.99 : 0.88,

@@ -18,12 +18,12 @@ export function life(scene) {
     [-45, -185, -44, -38, 0.37],
   ]
   for (let [width, line] of roads)
-    if (width <= 3) {
+    if (width <= 5) {
       for (let i = 1; i < line.length; i++) {
         let [x, z] = line[i - 1],
           [a, b] = line[i],
           len = Math.hypot(x - a, z - b)
-        if (len < 32 || rnd() < 0.63 || Math.abs(x) > 400 || Math.abs(z) > 410) continue
+        if (len < 13 || rnd() < 0.16 || Math.abs(x) > 400 || Math.abs(z) > 410) continue
         let ok = true
         for (let j = 0; j < 1; j += 0.02)
           if (!free(mix(x, a, j), mix(z, b, j))) {
@@ -33,7 +33,13 @@ export function life(scene) {
         if (ok) routes.push([x, z, a, b, rnd()])
       }
     }
-  const people = routes.map(([x, z, a, b, t]) => ({
+  const crowded = routes.flatMap((r) =>
+    Array.from(
+      { length: Math.max(2, Math.min(7, Math.floor(Math.hypot(r[2] - r[0], r[3] - r[1]) / 13))) },
+      (_, i) => [...r.slice(0, 4), (r[4] + i * 0.34) % 2],
+    ),
+  )
+  const people = crowded.map(([x, z, a, b, t]) => ({
     x,
     z,
     a,
@@ -86,7 +92,7 @@ export function life(scene) {
         X = mix(p.x, p.a, v),
         Z = mix(p.z, p.b, v)
       let dist = Math.hypot(X - x, Z - z)
-      if (dist > 135 || dist < 1.2) continue
+      if (dist > 210 || dist < 1.2) continue
       let f = Math.sin(time * p.speed * 4.25)
       root.position.set(X, ground(X, Z) + 0.044 * Math.abs(f), Z)
       root.rotation.y = Math.atan2(p.a - p.x, p.b - p.z) + (u > 1 ? Math.PI : 0)

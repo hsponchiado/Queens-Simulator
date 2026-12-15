@@ -237,16 +237,17 @@ export function landscape(scene) {
     return pixels[i + 1] > pixels[i] && pixels[i + 2] < 148 && pixels[i] > 125
   }
   const detail = paint(512, (c) => {
-    for (let i = 0; i < 512; i++) {
-      for (let j = 0; j < 512; j++) {
-        let v = 220 + Math.floor(rnd() * 35)
-        c.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
-        c.fillRect(i, j, 1, 1)
-      }
-    }
-    for (let i = 0; i < 700; i++) {
-      c.fillStyle = '#523c281c'
-      c.fillRect(rnd() * 512, rnd() * 512, rnd() * 6, 1)
+    c.fillStyle = '#8d9768'
+    c.fillRect(0, 0, 512, 512)
+    for (let i = 0; i < 29000; i++) {
+      const x = rnd() * 512,
+        y = rnd() * 512
+      c.strokeStyle = ['#b9c28c', '#68794e', '#9aab67', '#d3c18d', '#78894f'][i % 5]
+      c.lineWidth = 0.6 + rnd() * 0.9
+      c.beginPath()
+      c.moveTo(x, y)
+      c.quadraticCurveTo(x + 2, y - 2, x - 2 + rnd() * 5, y - 2 - rnd() * 8)
+      c.stroke()
     }
   })
   detail.wrapS = detail.wrapT = T.RepeatWrapping

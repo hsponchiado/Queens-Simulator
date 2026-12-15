@@ -1,3 +1,4 @@
+import { parking, traffic } from './traffic.js'
 import { flightControls, landing } from './flight.js'
 import { life } from './life.js'
 import * as T from 'three'
@@ -45,9 +46,15 @@ function init() {
   addEventListener('resize', resize)
   resize()
   const changeLights = architecture(scene)
+  parking(scene)
   landscape(scene)
   const player = walker(scene),
-    animate = life(scene)
+    animatePeople = life(scene),
+    animateTraffic = traffic(scene),
+    animate = (time, x, z) => {
+      animatePeople(time, x, z)
+      animateTraffic(time, x, z)
+    }
   const times = [
     ['Morning', '8:00 AM', 0x67b1ee, 0xffe3b7, 0xffdeaa, 1.95, 0xfff6ee, 1.77],
     ['Afternoon', '2:30 PM', 0x2789e1, 0xfff2d2, 0xffeed4, 2.14, 0xf3f8ff, 1.59],

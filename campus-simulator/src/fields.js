@@ -159,7 +159,15 @@ export function applyTurf(mat, detail) {
       declarations +
       shader.fragmentShader.replace(
         '#include <map_fragment>',
-        surface + 'diffuseColor.rgb*=texture2D(detail,vMapUv*142.).rgb*1.15;',
+        surface +
+          `
+float lawn=smoothstep(.018,.095,diffuseColor.g-diffuseColor.r)*smoothstep(.04,.15,diffuseColor.g-diffuseColor.b);
+vec3 grain=texture2D(detail,groundXZ*.37).rgb;
+float patches=sin(groundXZ.x*.14+sin(groundXZ.y*.21))*sin(groundXZ.y*.12+cos(groundXZ.x*.19));
+float mowing=sin((groundXZ.x+groundXZ.y*.32)*.46);
+diffuseColor.rgb*=mix(vec3(.97),grain*1.27,lawn);
+diffuseColor.rgb*=1.+lawn*(patches*.12+mowing*.045);
+`,
       )
   }
 }
