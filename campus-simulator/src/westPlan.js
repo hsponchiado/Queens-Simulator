@@ -1,0 +1,268 @@
+// Local metres, north up. Approximate footprints traced against the supplied site plan.
+export const westStops = [
+  [
+    'Jean Royce Hall · Phase I',
+    -78,
+    240,
+    -78,
+    206,
+    'Follow the courtyard walk to the red-brick residence houses.',
+    0.131,
+  ],
+  [
+    'Jean Royce Hall · Phase II',
+    -144,
+    105,
+    -144,
+    81,
+    'Cross Hargreaves Way to the second residence cluster.',
+    0.14,
+  ],
+  [
+    'Richardson Stadium',
+    -12,
+    -184,
+    -39,
+    -184,
+    'Enter through the east midfield tunnel and step onto the turf.',
+    0.08,
+  ],
+  [
+    'Duncan McArthur Hall',
+    33,
+    230,
+    33,
+    198,
+    'Explore the Faculty of Education complex facing Union Street.',
+    0.14,
+  ],
+  ['John Orr Tower', 49, -8, 49, -47, 'Look for the high-rise beside the practice field.', 0.42],
+  ['Practice field', -78, 35, -78, 3, 'Follow the tree line north toward the stadium.', 0.01],
+].map(([name, x, z, tx, tz, tip, pitch], id) => ({ name, x, z, tx, tz, tip, pitch, id }))
+export const westExtra = [
+  { name: 'Richardson Stadium · Midfield', x: -70, z: -168, tx: -90, tz: -184, pitch: 0.01 },
+  {
+    name: 'Richardson Stadium · South end zone',
+    x: -104,
+    z: -123,
+    tx: -114,
+    tz: -197,
+    pinX: -90,
+    pinZ: -123,
+    pitch: 0,
+  },
+]
+export const westRoads = [
+  [
+    12,
+    [
+      [194, -420],
+      [194, 0],
+      [194, 241],
+      [194, 380],
+    ],
+  ],
+  [
+    12,
+    [
+      [-320, 344],
+      [-76, 308],
+      [194, 241],
+      [350, 202],
+    ],
+  ],
+  [
+    9,
+    [
+      [-49, 301],
+      [-55, 251],
+      [-119, 251],
+      [-128, 241],
+      [-128, 137],
+      [-91, 108],
+      [68, 23],
+      [95, -8],
+      [95, -239],
+      [80, -277],
+      [41, -292],
+      [-179, -292],
+      [-179, -78],
+      [-213, 33],
+      [-199, 41],
+      [-111, 41],
+      [-91, 67],
+      [-91, 108],
+    ],
+  ],
+  [
+    8,
+    [
+      [95, -47],
+      [194, -47],
+    ],
+  ],
+  [
+    7,
+    [
+      [95, -104],
+      [-6, -104],
+      [-6, -90],
+      [-179, -90],
+    ],
+  ],
+  [
+    7,
+    [
+      [-55, 251],
+      [116, 239],
+      [156, 224],
+      [194, 224],
+    ],
+  ],
+  [
+    4,
+    [
+      [-78, 204],
+      [-78, 241],
+      [34, 241],
+      [34, 198],
+    ],
+  ],
+  [
+    4,
+    [
+      [-144, 81],
+      [-144, 119],
+      [-115, 119],
+      [-115, 233],
+      [-78, 233],
+    ],
+  ],
+  [
+    4,
+    [
+      [-115, 119],
+      [-32, 119],
+      [-32, 111],
+      [76, 111],
+      [138, 111],
+      [171, 111],
+      [171, 217],
+      [34, 217],
+    ],
+  ],
+  [
+    4,
+    [
+      [49, -39],
+      [49, 8],
+      [138, 111],
+    ],
+  ],
+  [
+    4,
+    [
+      [49, 8],
+      [-26, 8],
+      [-26, -89],
+      [-26, -184],
+      [-26, -274],
+      [84, -274],
+    ],
+  ],
+  [
+    4,
+    [
+      [-4, -184],
+      [-26, -184],
+      [-90, -184],
+    ],
+  ],
+  [
+    4,
+    [
+      [-115, 119],
+      [-126, 34],
+      [-126, -87],
+      [-26, -87],
+    ],
+  ],
+  [
+    4,
+    [
+      [-26, 8],
+      [-26, 111],
+    ],
+  ],
+  [
+    4,
+    [
+      [76, 111],
+      [76, 217],
+    ],
+  ],
+  [
+    4,
+    [
+      [188, -302],
+      [188, 219],
+      [157, 236],
+      [-74, 293],
+    ],
+  ],
+]
+export const lots = [
+  [34, -190, 76, 148],
+  [139, 40, 72, 84],
+  [18, 84, 66, 36],
+  [-180, 165, 66, 83],
+  [16, 265, 84, 25],
+]
+export const pitches = [
+  [-90, -184, 76, 146],
+  [-78, -23, 65, 96],
+]
+// x, z, width, depth, height, style
+export const halls = []
+for (const [x, z] of [
+  [-98, 143],
+  [-58, 143],
+  [-98, 176],
+  [-58, 176],
+  [-98, 198],
+  [-58, 198],
+  [-98, 215],
+  [-58, 215],
+  [-160, 58],
+  [-128, 58],
+  [-160, 82],
+  [-128, 82],
+]) {
+  halls.push(
+    [x, z, 24, 14, 12.8, 'house'],
+    [x + Math.sign(x < -110 ? -144 - x : -78 - x) * 9, z + 7, 6, 4, 13.6, 'stair'],
+  )
+}
+halls.push(
+  [-78, 168, 16, 68, 7, 'link'],
+  [-78, 204, 16, 8, 8, 'lobby'],
+  [-144, 69, 8, 34, 7, 'link'],
+  [-144, 84, 8, 6, 8, 'lobby'],
+  [-17, 168, 58, 47, 8, 'commons'],
+  [28, 165, 63, 78, 13, 'education'],
+  [37, 185, 74, 38, 11, 'education'],
+  [113, 154, 59, 82, 14, 'education'],
+  [71, 167, 26, 9, 7, 'link'],
+  [49, -50, 22, 22, 52, 'tower'],
+)
+export const stands = []
+for (const side of [-1, 1]) {
+  for (const dz of side === 1 ? [-37, 37] : [0])
+    stands.push([-90 + side * 46, -184 + dz, 15, dz ? 66 : 140, 7, 'stand'])
+  stands.push([-90, -184 + side * 81, 76, 13, 6, 'stand'])
+}
+export const footprints = [...halls, ...stands]
+export const obstacles = [...footprints]
+export const westBlocked = (x, z, r = 0.34) =>
+  obstacles.some(([a, b, w, d]) => Math.abs(x - a) < w / 2 + r && Math.abs(z - b) < d / 2 + r)
+export const westFree = (x, z) => Math.abs(x) < 230 && Math.abs(z) < 313 && !westBlocked(x, z)

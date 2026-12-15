@@ -786,3 +786,8 @@ dialog.wide {
 #bike[aria-pressed=true] svg{transform:none}
 @media(max-width:580px){#fly{right:200px}}
 .airborne #bike{display:none}
+.campuses {display:flex;gap:4px;background:#08192d;border:1px solid #ffffff26;padding:4px;border-radius:16px;width:min(100%,380px)}
+.campuses .action {flex:1;min-width:0;background:transparent;border:0;padding:9px 2px;font-size:14px;border-radius:12px}
+.campuses .action:hover {background:#365476}
+.campuses .active,.campuses .active:hover {color:#102642;background:var(--gold)}
+.campuses+p,.campuses+div p {margin:8px 0 12px;font-size:14px}

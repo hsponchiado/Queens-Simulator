@@ -24,7 +24,7 @@ const division = (x, z) => x > 118 && x < 165 && z > -270 && z < -207
 const pitches = land.filter(([k]) => k === 'pitch').map(([, p]) => p)
 const surfaceFree = (x, z) =>
   !blocked(x, z, 0.45) && !inside(x, z, water) && !pitches.some((p) => inside(x, z, p))
-function frame(solid, x = 0, z = 0, angle = 0, y = 0) {
+export function frame(solid, x = 0, z = 0, angle = 0, y = 0) {
   const pt = (u, v, d) => [
     x + Math.cos(angle) * u - Math.sin(angle) * d,
     y + v,
@@ -166,14 +166,14 @@ export function parking(scene) {
     skipped,
   )
 }
-export function traffic(scene) {
+export function traffic(scene, streets = roads) {
   const variants = colors.map((k, i) => {
     const b = batch()
     parkedCar(b, frame(b), k, i % 3 === 0)
     const temp = new T.Group()
     return b.mesh(temp)
   })
-  const paths = roads
+  const paths = streets
     .filter(([w, p]) => w >= 6 && p.length > 2)
     .map(([w, p]) => {
       const length = [0]
@@ -231,7 +231,12 @@ export function traffic(scene) {
       if (!nearPlayer && !conflict)
         car.distance = (car.distance + direction * 7.8 * dt + path.total) % path.total
       occupied.push(p)
-      if (Math.hypot(p.x - x, p.z - z) > 260 || onTrack(p.x, p.z, 2.6) || !free(p.x, p.z)) continue
+      if (
+        Math.hypot(p.x - x, p.z - z) > 260 ||
+        (streets === roads && onTrack(p.x, p.z, 2.6)) ||
+        !free(p.x, p.z)
+      )
+        continue
       const scale = Math.min(1, car.distance / 8, (path.total - car.distance) / 8)
       dummy.position.set(p.x, ground(p.x, p.z), p.z)
       dummy.rotation.set(0, -p.angle, 0)

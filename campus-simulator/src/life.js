@@ -3,21 +3,24 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { randGen, ground, roads, free, mix } from './map.js'
 
 // A small set of shared shapes for students following walkable sections of paths.
-export function life(scene) {
+export function life(scene, paths = roads, canWalk = free) {
   const rnd = randGen(186)
-  const routes = [
-    [-28.48, -9, -28.82, 51, 0.115],
-    [-30.25, 55, -30.11, -25, 0.33],
-    [-43.5, -18, -44.1, 62, 0.28],
-    [-44.6, 67, -44.6, -40, 0.63],
-    [-25, -22, 26, -22, 0.16],
-    [-28.9, -40, -28.8, -145, 0.49],
-    [-28.8, -183, -28.74, -39, 0.4],
-    [-27, 27, -14, 27, 0.3],
-    [-29.7, 63, -30.8, 165, 0.4],
-    [-45, -185, -44, -38, 0.37],
-  ]
-  for (let [width, line] of roads)
+  const routes =
+    paths === roads
+      ? [
+          [-28.48, -9, -28.82, 51, 0.115],
+          [-30.25, 55, -30.11, -25, 0.33],
+          [-43.5, -18, -44.1, 62, 0.28],
+          [-44.6, 67, -44.6, -40, 0.63],
+          [-25, -22, 26, -22, 0.16],
+          [-28.9, -40, -28.8, -145, 0.49],
+          [-28.8, -183, -28.74, -39, 0.4],
+          [-27, 27, -14, 27, 0.3],
+          [-29.7, 63, -30.8, 165, 0.4],
+          [-45, -185, -44, -38, 0.37],
+        ]
+      : []
+  for (let [width, line] of paths)
     if (width <= 5) {
       for (let i = 1; i < line.length; i++) {
         let [x, z] = line[i - 1],
@@ -26,7 +29,7 @@ export function life(scene) {
         if (len < 13 || rnd() < 0.16 || Math.abs(x) > 400 || Math.abs(z) > 410) continue
         let ok = true
         for (let j = 0; j < 1; j += 0.02)
-          if (!free(mix(x, a, j), mix(z, b, j))) {
+          if (!canWalk(mix(x, a, j), mix(z, b, j))) {
             ok = false
             break
           }

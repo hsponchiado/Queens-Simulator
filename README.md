@@ -1,6 +1,6 @@
 # Queen’s University Campus Simulator
 
-Explore Queen’s University in Kingston, Ontario, on foot or in flight. The simulator includes 84 custom building exteriors and 86 map destinations.
+Explore Queen’s University in Kingston, Ontario, on foot or by bike. Switch between Main Campus (86 destinations) and West Campus (8 destinations) on the map.
 
 ![Mitchell Hall and Kinesiology](campus-simulator/division.jpg)
 

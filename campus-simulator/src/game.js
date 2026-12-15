@@ -1,3 +1,6 @@
+import { buildWest, westMap } from './west.js'
+import { westStops, westExtra, westFree } from './westPlan.js'
+import { mainFree, onWest, setWest } from './map.js'
 import crestUrl from './queens-crest.png'
 import { parking, traffic } from './traffic.js'
 import { flightControls, landing } from './flight.js'
@@ -5,7 +8,7 @@ import { life } from './life.js'
 import * as T from 'three'
 import { architecture } from './architecture.js'
 import { landscape, sky } from './outdoors.js'
-import { stops, extra, ground, blocked, free, clamp, canvas, drawMap, mapPin } from './map.js'
+import { stops as mainStops, extra, ground, blocked, free, clamp, canvas, drawMap, mapPin } from './map.js'
 import { walker } from './walker.js'
 const $ = (s) => document.querySelector(s)
 const use = (s, id) => $(s + ' use').setAttribute('href', '#' + id)
@@ -13,10 +16,20 @@ const loading = $('#loading'),
   view = $('#view'),
   panel = $('#panel'),
   contents = $('#contents')
-const cfg = { hints: true, markers: true, shadows: true, quality: 1.25, visited: [], time: 1 }
+let stops = mainStops
+const cfg = {
+  westVisited: [],
+  hints: true,
+  markers: true,
+  shadows: true,
+  quality: 1.25,
+  visited: [],
+  time: 1,
+}
 try {
   Object.assign(cfg, JSON.parse(localStorage.getItem('queensWalkV1') || '{}'))
 } catch {}
+const visited = () => (onWest ? cfg.westVisited : cfg.visited)
 function save() {
   try {
     localStorage.setItem('queensWalkV1', JSON.stringify(cfg))
@@ -46,12 +59,16 @@ function init(crest) {
   }
   addEventListener('resize', resize)
   resize()
-  const changeLights = architecture(scene, crest)
-  parking(scene)
-  landscape(scene)
+  const main = new T.Group(),
+    west = new T.Group()
+  scene.add(main, west)
+  let campus
+  const changeLights = architecture(main, crest)
+  parking(main)
+  landscape(main)
   const player = walker(scene),
-    animatePeople = life(scene),
-    animateTraffic = traffic(scene),
+    animatePeople = life(main),
+    animateTraffic = traffic(main),
     animate = (time, x, z) => {
       animatePeople(time, x, z)
       animateTraffic(time, x, z)
@@ -65,6 +82,7 @@ function init(crest) {
   function light(id) {
     cfg.time = id
     changeLights(id)
+    campus?.light(id)
     save()
     const [, label, top, fog, k, p, h, l] = times[id]
     $('#time span').textContent = label
@@ -81,8 +99,8 @@ function init(crest) {
   light(cfg.time)
   // Geometry beyond the fog is invisible, so skip whole distant blocks.
   const culled = []
-  scene.traverse((m) => {
-    if (!m.isMesh || m === dome || m.parent !== scene || !m.frustumCulled) return
+  main.traverse((m) => {
+    if (!m.isMesh || m === dome || m.parent !== main || !m.frustumCulled) return
     if (!m.boundingSphere && m.isInstancedMesh) m.computeBoundingSphere()
     if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere()
     const sphere = m.boundingSphere || m.geometry.boundingSphere
@@ -104,7 +122,7 @@ function init(crest) {
     zoom = 6.1,
     overlook = 0,
     descending = false,
-    goal = stops.find((s) => !cfg.visited.includes(s.id)),
+    goal = stops.find((s) => !visited().includes(s.id)),
     elapsed = 0
   const flight = LOCAL_FLIGHT ? flightControls(toggleFlight) : { active: false, reset() {} }
   let riding = false
@@ -147,9 +165,10 @@ function init(crest) {
     if (!free(x, z)) throw new Error('Arrival point blocked at ' + s.name)
     yaw = Math.atan2(s.tx - x, s.tz - z)
     face = yaw
-    overlook = s.name === 'Tindall Field' || s.name === 'Nixon Field' ? 1 : 0
+    overlook = s.name === 'Tindall Field' || s.name === 'Nixon Field' || s.name.endsWith('Midfield') ? 1 : 0
     descending = false
     pitch =
+      s.pitch ??
       [0.074, 0.125, 0.143, 0.15, 0.21, 0.203, 0.014, 0.151, 0.042][s.id] ??
       {
         'ARC · Queen’s Centre': 0.124,
@@ -157,17 +176,31 @@ function init(crest) {
         'Biosciences Complex': 0.18,
         'Mitchell Hall': 0.164,
       }[s.name] ??
-      s.pitch ??
       0.075
     if (s.id !== undefined) goal = s
   }
   jump(stops[0])
-  if (cfg.visited.includes(0)) goal = stops.find((s) => !cfg.visited.includes(s.id))
-  const atlas = canvas(2304, (c) => {
+  if (visited().includes(0)) goal = stops.find((s) => !visited().includes(s.id))
+  const mainAtlas = canvas(2304, (c) => {
     c.scale(1.92, 1.92)
     c.translate(600, 600)
     drawMap(c)
   })
+  let westAtlas,
+    atlas = mainAtlas
+  function switchCampus(next) {
+    if (next === onWest) return
+    setWest(next)
+
+    main.visible = !next
+    west.visible = next
+    stops = next ? westStops : mainStops
+    atlas = next ? westAtlas : mainAtlas
+    goal = null
+    lastX = Infinity
+    $('.where').textContent = next ? 'West Campus' : 'Kingston, Ontario'
+    updateHud()
+  }
   const radar = $('#radar').getContext('2d')
   function arrow(c, u, v, r) {
     c.save()
@@ -211,7 +244,7 @@ function init(crest) {
       let l = Math.min(1, 192 / t)
       radar.beginPath()
       radar.arc(220 + a * l, 220 + b * l, s === goal ? 16 : 10, 0, 7)
-      radar.fillStyle = s === goal ? '#ffbc35' : cfg.visited.includes(s.id) ? '#368355' : 'white'
+      radar.fillStyle = s === goal ? '#ffbc35' : visited().includes(s.id) ? '#368355' : 'white'
       radar.fill()
       radar.lineWidth = 5
       radar.strokeStyle = '#233858'
@@ -242,7 +275,13 @@ function init(crest) {
       return
     }
     const dist = Math.hypot(s.tx - x, s.tz - z)
-    project.set(s.tx, ground(s.tx, s.tz) + Math.min(9, 4 + dist * 0.08), s.tz).project(camera)
+    project
+      .set(
+        s.tx,
+        ground(s.tx, s.tz) + (s.name === 'Richardson Stadium' ? 9 : Math.min(9, 4 + dist * 0.08)),
+        s.tz,
+      )
+      .project(camera)
     mark.hidden =
       project.z > 1 || project.z < 0 || Math.abs(project.x) > 0.88 || Math.abs(project.y) > 0.74 || dist > 220
     mark.style.left = (project.x + 1) * 50 + '%'
@@ -252,22 +291,22 @@ function init(crest) {
   }
   function updateHud() {
     $('#hints').hidden = !cfg.hints
-    $('#tour span').textContent = cfg.visited.length + ' / ' + stops.length
+    $('#tour span').textContent = visited().length + ' / ' + stops.length
   }
   updateHud()
   function checkTour() {
     for (let s of stops) {
-      if (Math.hypot(s.tx - x, s.tz - z) > 12 || cfg.visited.includes(s.id)) continue
-      cfg.visited.push(s.id)
+      if (Math.hypot(s.tx - x, s.tz - z) > 12 || visited().includes(s.id)) continue
+      visited().push(s.id)
       save()
       updateHud()
       chime()
-      if (goal === s || !goal || cfg.visited.length === stops.length)
-        goal = stops.find((t) => !cfg.visited.includes(t.id))
+      if (goal === s || !goal || visited().length === stops.length)
+        goal = stops.find((t) => !visited().includes(t.id))
       toast(
         goal
-          ? s.name + ' visited · ' + cfg.visited.length + ' of ' + stops.length
-          : 'Tour complete! All nine landmarks visited.',
+          ? s.name + ' visited · ' + visited().length + ' of ' + stops.length
+          : 'Tour complete! All landmarks visited.',
       )
     }
   }
@@ -374,8 +413,8 @@ function init(crest) {
     const ox = x,
       oz = z
     if (flight.active) {
-      x = clamp(x + dx, -509, 420)
-      z = clamp(z + dz, -453, 499)
+      x = clamp(x + dx, onWest ? -229 : -509, onWest ? 229 : 420)
+      z = clamp(z + dz, onWest ? -312 : -453, onWest ? 312 : 499)
     } else {
       if (free(x + dx, z)) x += dx
       if (free(x, z + dz)) z += dz
@@ -418,13 +457,14 @@ function init(crest) {
     clouds.rotation.y = elapsed * 0.002
     sun.target.position.set(x, y, z)
     sun.position.set(x - 79, y + [44, 77, 26, 78][cfg.time], z - 44)
-    if (Math.abs(x - lastX) + Math.abs(z - lastZ) > 6) {
+    if (!onWest && Math.abs(x - lastX) + Math.abs(z - lastZ) > 6) {
       lastX = x
       lastZ = z
       for (let { m, u, v, r } of culled)
         m.visible = (u - x) ** 2 + (v - z) ** 2 < (r + (flight.active ? 120 : 0)) ** 2
     }
-    animate(elapsed, x, z)
+    if (onWest) campus.animate(elapsed, x, z)
+    else animate(elapsed, x, z)
     mini()
     marker()
   }
@@ -510,7 +550,7 @@ function init(crest) {
         if (id === 'shadows') {
           renderer.shadowMap.enabled = cfg.shadows
           sun.castShadow = cfg.shadows
-          scene.traverse((m) => {
+          main.traverse((m) => {
             if (m.material) m.material.needsUpdate = true
           })
         }
@@ -530,7 +570,7 @@ function init(crest) {
   }
   function tour(selected = goal || stops[0]) {
     open('Campus tour')
-    const count = cfg.visited.length
+    const count = visited().length
     section(
       '',
       '<p>' +
@@ -549,7 +589,7 @@ function init(crest) {
       el.className = 'place'
       el.innerHTML =
         '<i>' +
-        (cfg.visited.includes(s.id) ? '✓' : s.id + 1) +
+        (visited().includes(s.id) ? '✓' : s.id + 1) +
         '</i>' +
         s.name +
         '<small>' +
@@ -580,7 +620,7 @@ function init(crest) {
     if (count)
       button(bottom, 'Reset tour', (e) => {
         if (e.currentTarget.textContent === 'Confirm reset') {
-          cfg.visited = []
+          visited().length = 0
           save()
           goal = stops[0]
           updateHud()
@@ -588,27 +628,68 @@ function init(crest) {
         } else e.currentTarget.textContent = 'Confirm reset'
       })
   }
-  function openMap() {
+  function openMap(selected = onWest) {
+    const preview = typeof selected === 'boolean' ? selected : onWest
     open('Campus map', true)
-    section('', '<p>Choose a place to travel nearby. North is up. The blue arrow shows your position.</p>')
+    const tabs = section('campuses')
+    tabs.setAttribute('role', 'group')
+    tabs.setAttribute('aria-label', 'Campus')
+    for (const isWest of [false, true]) {
+      const tab = button(
+        tabs,
+        isWest ? 'West Campus' : 'Main Campus',
+        () => {
+          openMap(isWest)
+          $('.campuses .active').focus()
+        },
+        preview === isWest,
+      )
+      tab.setAttribute('aria-pressed', String(preview === isWest))
+    }
+    section('', '<p>Choose a pin or open ground to travel. North is up.</p>')
+    // Register trees and vehicles before validating a custom map click.
+    if (preview && !campus) {
+      west.visible = false
+      campus = buildWest(west)
+      campus.light(cfg.time)
+    }
+    if (preview && !westAtlas)
+      westAtlas = canvas(2304, (c) => {
+        c.scale(1.92, 1.92)
+        c.translate(600, 600)
+        westMap(c)
+      })
+    const zoomMap = preview ? 1.82 : 1.18,
+      cx = preview ? 600 : 653,
+      cz = preview ? 600 : 593
+    const go = (s) => {
+      switchCampus(preview)
+      travel(s)
+    }
     const box = section(
       'mapview',
       '<div id="mapholder"></div><div id="places"><input type="search" id="findPlace" placeholder="Find a place or number" aria-label="Find a place or number"><span id="noPlace" hidden>No matching places</span></div>',
     )
-    const points = [...stops, ...extra]
+    const points = preview ? [...westStops, ...westExtra] : [...mainStops, ...extra]
     const big = canvas(1200, (c) => {
-      c.translate(653, 593)
-      c.scale(1.18, 1.18)
-      c.drawImage(atlas, -600, -600, 1200, 1200)
+      c.translate(cx, cz)
+      c.scale(zoomMap, zoomMap)
+      c.drawImage(preview ? westAtlas : mainAtlas, -600, -600, 1200, 1200)
       c.textAlign = 'center'
       c.font = 'bold 17px DM'
       c.fillStyle = '#4c504e'
-      for (let [name, a, b, angle] of [
-        ['UNION STREET', -300, -202, 0],
-        ['UNIVERSITY AVE', -33, 119, -1.57],
-        ['STUART STREET', 155, 214, 0],
-        ['LAKE ONTARIO', -282, 488, 0],
-      ]) {
+      for (let [name, a, b, angle] of preview
+        ? [
+            ['UNION ST', 112, 266, -0.246],
+            ['HARGREAVES WAY', 100, -171, -1.57],
+            ['STADIUM LN', -183, -170, -1.57],
+          ]
+        : [
+            ['UNION STREET', -300, -202, 0],
+            ['UNIVERSITY AVE', -33, 119, -1.57],
+            ['STUART STREET', 155, 214, 0],
+            ['LAKE ONTARIO', -282, 488, 0],
+          ]) {
         c.save()
         c.translate(a, b)
         c.rotate(angle)
@@ -621,27 +702,32 @@ function init(crest) {
       for (let [i, s] of points.entries()) {
         const [u, v] = mapPin(s)
         c.beginPath()
-        c.arc(u, v, 15.3, 0, Math.PI * 2)
-        c.fillStyle = goal === s ? '#f9b531' : cfg.visited.includes(i) ? '#257956' : '#1a304d'
+        c.arc(u, v, preview ? 11 : 15.3, 0, Math.PI * 2)
+        c.fillStyle =
+          goal === s
+            ? '#f9b531'
+            : cfg[preview ? 'westVisited' : 'visited'].includes(i)
+              ? '#257956'
+              : '#1a304d'
         c.fill()
         c.lineWidth = 3
         c.strokeStyle = 'white'
         c.stroke()
         c.fillStyle = goal === s ? '#132641' : 'white'
-        c.font = 'bold 16px DM'
-        c.fillText(i + 1, u, v + 6)
+        c.font = preview ? 'bold 12px DM' : 'bold 16px DM'
+        c.fillText(i + 1, u, v + (preview ? 4 : 6))
       }
-      arrow(c, x, z, 17)
+      if (preview === onWest) arrow(c, x, z, preview ? 11 : 17)
     })
     big.id = 'big'
     box.querySelector('#mapholder').append(big)
     big.onclick = (e) => {
       let r = big.getBoundingClientRect(),
         m = Math.min(r.width, r.height)
-      let u = (((e.clientX - r.left - (r.width - m) / 2) * 1200) / m - 653) / 1.18,
-        v = (((e.clientY - r.top - (r.height - m) / 2) * 1200) / m - 593) / 1.18
+      let u = (((e.clientX - r.left - (r.width - m) / 2) * 1200) / m - cx) / zoomMap,
+        v = (((e.clientY - r.top - (r.height - m) / 2) * 1200) / m - cz) / zoomMap
       let s,
-        best = 19
+        best = preview ? 14 : 19
       for (const candidate of points) {
         const [px, pz] = mapPin(candidate)
         const d = Math.hypot(u - px, v - pz)
@@ -650,16 +736,16 @@ function init(crest) {
           best = d
         }
       }
-      if (s) travel(s)
-      else if (free(u, v)) {
-        travel({ name: 'Custom location', x: u, z: v, tx: u, tz: v - 10 })
+      if (s) go(s)
+      else if ((preview ? westFree : mainFree)(u, v)) {
+        go({ name: 'Custom location', x: u, z: v, tx: u, tz: v - 10 })
       } else {
         const p = contents.querySelector('p')
         p.textContent = 'Choose open ground on campus or select a numbered place.'
       }
     }
     for (let [i, s] of points.entries()) {
-      const row = button($('#places'), '', () => travel(s))
+      const row = button($('#places'), '', () => go(s))
       row.className = 'place' + (goal === s ? ' active' : '')
       row.innerHTML = '<i>' + (i + 1) + '</i>' + s.name
     }

@@ -1,3 +1,5 @@
+import { onWest } from './map.js'
+import { westStops, westExtra, footprints } from './westPlan.js'
 import { stack } from './services.js'
 import { academicSpec } from './academic.js'
 import { residenceSpec } from './residences.js'
@@ -27,9 +29,16 @@ roofs.push({
   z1: stack.z + 4,
   top: ground(stack.x, stack.z) + stack.h + 3,
 })
+const westRoofs = footprints.map(([x, z, w, d, top]) => ({
+  x0: x - w / 2,
+  x1: x + w / 2,
+  z0: z - d / 2,
+  z1: z + d / 2,
+  top: top + 4,
+}))
 export function clearance(x, z) {
   let y = ground(x, z) + 16
-  for (let roof of roofs) {
+  for (let roof of onWest ? westRoofs : roofs) {
     const d = Math.max(0, roof.x0 - x, x - roof.x1, roof.z0 - z, z - roof.z1)
     if (d < 70) y = Math.max(y, roof.top + 3 - Math.max(0, d - 5) * 0.85)
   }
@@ -86,7 +95,7 @@ export function flightControls(toggle) {
     set(on) {
       active = on
       rise = 0
-      if (!on) where.textContent = 'Kingston, Ontario'
+      if (!on) where.textContent = onWest ? 'West Campus' : 'Kingston, Ontario'
       el('#hud').classList.toggle('airborne', on)
       el('#climb').hidden = !on
       button.setAttribute('aria-pressed', String(on))
@@ -104,7 +113,7 @@ export function flightControls(toggle) {
       const y = Math.max(ground(x, z) + height, clearance(x, z))
       let closest,
         limit = 85 ** 2
-      for (const place of destinations) {
+      for (const place of onWest ? [...westStops, ...westExtra] : destinations) {
         const d = (place.tx - x) ** 2 + (place.tz - z) ** 2
         if (d < limit) {
           limit = d

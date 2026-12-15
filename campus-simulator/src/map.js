@@ -1,3 +1,8 @@
+import { westBlocked, westFree } from './westPlan.js'
+export let onWest = false
+export function setWest(value) {
+  onWest = value
+}
 import data from './data.json' with { type: 'json' }
 export const { trees, shore, heights } = data
 // The short segment past the JDUC rear doors is part of Athlete’s Walk.
@@ -35,6 +40,7 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 export const mix = (a, b, t) => a + (b - a) * t
 export const randGen = (s) => () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296
 export function ground(x, z) {
+  if (onWest) return 0
   const u = clamp((x + 600) / 20, 0, 59.999),
     v = clamp((z + 600) / 20, 0, 59.999),
     i = u | 0,
@@ -92,10 +98,12 @@ for (const [name, , p] of buildings) {
   addBlock(p)
 }
 addBlock(box(-12, 27, 3, 7))
-export const blocked = (x, z, r = 0.34) =>
+export const blocked = (x, z, r = 0.34) => (onWest ? westBlocked(x, z, r) : mainBlocked(x, z, r))
+const mainBlocked = (x, z, r = 0.34) =>
   blocks.get(key(Math.floor(x / 25), Math.floor(z / 25)))?.some((p) => near(x, z, p, r)) || false
-export const free = (x, z) =>
-  x > -510 && x < 421 && z > -454 && z < 500 && !blocked(x, z) && !(z > 275 && inside(x, z, water))
+export const free = (x, z) => (onWest ? westFree(x, z) : mainFree(x, z))
+export const mainFree = (x, z) =>
+  x > -510 && x < 421 && z > -454 && z < 500 && !mainBlocked(x, z) && !(z > 275 && inside(x, z, water))
 // each destination has an arrival point and a point of interest
 export const stops = [
   [

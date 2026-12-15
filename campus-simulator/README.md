@@ -12,12 +12,18 @@ The walk starts on University Avenue in Kingston, Ontario. Head toward the clock
 | Scroll | Change camera distance |
 | E or Bike | Mount or dismount the bike |
 | Hold Shift | Run on foot or sprint on the bike |
-| M or minimap | Search 86 destinations by name or number, or choose open ground |
+| M or minimap | Switch campuses and search destinations by name or number, or choose open ground |
 | Escape or gear | Settings |
 | Time display | Choose morning, afternoon, sunset or night |
 | Speaker | Toggle wind ambience and visit chimes |
 
 Touch devices have a joystick, drag to look, and a Run toggle. Tour progress and preferences are stored in browser local storage where available.
+
+## West Campus
+
+Open the map with **M** or tap the minimap. Select **West Campus** to browse eight destinations, then choose a pin, a search result or open ground to travel. Use **Main Campus** to return to the original 86 destinations. The two tours save progress separately.
+
+West Campus uses a flat, approximate site plan based on reference images. Explore both phases of [Jean Royce Hall](https://www.queensu.ca/residences/buildings/jean-royce), Duncan McArthur Hall, John Orr Tower, the practice field and Richardson Stadium. Walk through the east gate or select the midfield or south end zone views. Run `node tools/test-west.js` after building to check travel between campuses.
 
 ## Cycling
 
@@ -34,7 +40,7 @@ Press **F** again or choose **Land** to walk. When the ground directly below is 
 
 ## Scope
 
-This unofficial outdoor reconstruction covers Main Campus and nearby neighbourhoods down to Lake Ontario. It uses local metres relative to Grant Hall. The terrain comes from a smoothed 20 m elevation grid. Building heights use map tags when available and estimates elsewhere. The main tour stops have custom façades. The surrounding buildings use style profiles for their masonry, glazing, roof forms, and window layouts. Dimensions, secondary elevations, landscaping, student traffic, and lighting remain artistic approximations. Buildings have exterior collision only. Courtyards and construction changes may differ from reality. West Campus and interiors are outside the model. Use the [official visitor map](https://www.queensu.ca/visit) for navigation.
+This unofficial outdoor reconstruction covers Main Campus and nearby neighbourhoods down to Lake Ontario. It uses local metres relative to Grant Hall. The terrain comes from a smoothed 20 m elevation grid. Building heights use map tags when available and estimates elsewhere. The main tour stops have custom façades. The surrounding buildings use style profiles for their masonry, glazing, roof forms, and window layouts. Dimensions, secondary elevations, landscaping, student traffic, and lighting remain artistic approximations. Buildings have exterior collision only. Courtyards and construction changes may differ from reality. Interiors are outside the model. Use the [official visitor map](https://www.queensu.ca/visit) for navigation.
 
 ## Campus activity and landscaping
 
