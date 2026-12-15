@@ -1,0 +1,21 @@
+{
+  "name": "limestone-walk",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node tools/build.js --serve",
+    "build": "node tools/build.js",
+    "test": "node tools/test.js",
+    "test:tour": "node tools/tour-check.js",
+    "test:touch": "node tools/test-touch.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "1.56.1",
+    "prettier": "3.6.2"
+  }
+}

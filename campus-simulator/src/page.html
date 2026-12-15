@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Queen’s University · Campus Walk</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12223c">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v2.5M12 20.5V23M1 12h2.5m17 0H23M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><path d="m9.8 2-.6 2.3-2.5 1.4-2.3-.6-2.2 3.8 1.7 1.8v2.6l-1.7 1.8 2.2 3.8 2.3-.6 2.5 1.4.6 2.3h4.4l.6-2.3 2.5-1.4 2.3.6 2.2-3.8-1.7-1.8v-2.6l1.7-1.8-2.2-3.8-2.3.6-2.5-1.4-.6-2.3Z"/><circle cx="12" cy="12" r="3.4"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM16 9l6 6m-6 0 6-6"/></symbol>
+<symbol id="volume" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM15 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+<symbol id="mouse" viewBox="0 0 24 24"><rect x="5" y="1" width="14" height="22" rx="7"/><path d="M12 5v4"/></symbol>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M4 22V3c6-5 10 5 16 0v12c-6 5-10-5-16 0"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+<symbol id="map" viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6 3V5"/></symbol>
+</svg>
+<canvas id="view" aria-label="Walk around Queen’s University in 3D"></canvas>
+<div id="hud">
+<header>
+<div class="brand">
+<svg viewBox="0 0 60 70" class="shield" aria-hidden="true">
+<defs><clipPath id="cut"><path d="M4 6H56V35Q56 53 30 65Q4 53 4 35Z"/></clipPath></defs>
+<g clip-path="url(#cut)"><path fill="#112c56" d="M0 0h60v70H0z"/><path fill="#bf2236" d="M0 48 60 32v38H0Z"/><path fill="#ffc442" d="M0 49 60 33v7L0 56Z"/><path fill="#142d54" d="M0 63 60 47v23H0Z"/></g>
+<path d="M4 6H56V35Q56 53 30 65Q4 53 4 35Z" fill="none" stroke="#ffdb7c" stroke-width="2.7"/>
+<text x="30" y="36" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="33" fill="#fff5d9">Q</text>
+</svg>
+<div><h1>Queen’s University</h1><div class="where">Kingston, Ontario</div></div>
+</div>
+<nav>
+<button class="pill" id="time" aria-label="Change time of day"><svg><use href="#sun"/></svg><span>2:30 PM</span></button>
+<button class="circle" id="sound" aria-label="Enable sound" title="Toggle sound"><svg><use href="#mute"/></svg></button>
+<button class="circle" id="settings" title="Settings" aria-label="Settings"><svg><use href="#gear"/></svg></button>
+</nav>
+</header>
+<div id="marker" hidden><div><svg><use href="#pin"/></svg><b></b><span></span></div><i></i></div>
+<div id="toast" role="status"></div>
+<button id="mini" aria-label="Open campus map" title="Campus map (M)"><canvas id="radar" width="440" height="440"></canvas><span>N</span><kbd>M</kbd><svg><use href="#map"/></svg></button>
+<div id="hints" class="pill"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span><span><svg><use href="#mouse"/></svg> Drag to look</span><span><kbd>Shift</kbd> Run</span><span><kbd>M</kbd> Map</span></div>
+<button id="tour" class="pill"><svg><use href="#flag"/></svg><b>Campus tour</b><span>0 / 9</span><svg><use href="#arrow"/></svg></button>
+<div id="joy"><div></div></div><button id="run" class="circle">Run</button>
+<a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+</div>
+<dialog id="panel">
+<div class="top"><h2></h2><button class="circle" id="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+<div id="contents"></div>
+</dialog>
+<div id="loading"><h2>Queen’s University</h2><p>Building the campus…</p></div>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

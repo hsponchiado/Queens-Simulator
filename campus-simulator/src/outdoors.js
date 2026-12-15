@@ -1,0 +1,330 @@
+import * as T from 'three'
+import { batch, tex, paint } from './mesh.js'
+import {
+  ground,
+  canvas,
+  randGen,
+  roads,
+  land,
+  buildings,
+  trees,
+  water,
+  inside,
+  path,
+  stops,
+  extra,
+  blocked,
+  addBlock,
+  box,
+} from './map.js'
+const rnd = randGen(235)
+export function landscape(scene) {
+  const size = 4096,
+    res = size / 1200
+  const grass = '#a5bf60',
+    walk = '#e7d5bb',
+    asphalt = '#949092'
+  const map = canvas(size, (c) => {
+    c.scale(res, res)
+    c.translate(600, 600)
+    c.lineJoin = 'round'
+    c.lineCap = 'round'
+    c.fillStyle = grass
+    c.fillRect(-600, -600, 1200, 1200)
+    for (let i = 0; i < 24000; i++) {
+      c.fillStyle = ['#f2d74118', '#48803c19', '#e3cc811c'][i % 3]
+      c.beginPath()
+      c.ellipse(rnd() * 1200 - 600, rnd() * 1200 - 600, 4 + rnd() * 13, 3 + rnd() * 11, 0, 0, 7)
+      c.fill()
+    }
+    for (let [k, p] of land) {
+      path(c, p, k === 'lot' ? '#aaa39f' : k === 'plaza' ? walk : '#70af60')
+      if (k === 'pitch') {
+        path(c, p, null, '#f5efd6', 0.45)
+        const xs = p.map((t) => t[0]),
+          zs = p.map((t) => t[1]),
+          x = Math.min(...xs),
+          z = Math.min(...zs),
+          w = Math.max(...xs) - x,
+          d = Math.max(...zs) - z
+        c.save()
+        c.clip()
+        for (let i = 0; i < 10; i += 2) {
+          c.fillStyle = '#c4df783f'
+          c.fillRect(x + (w * i) / 10, z, w / 10, d)
+        }
+        path(
+          c,
+          [
+            [x + w / 2, z],
+            [x + w / 2, z + d],
+          ],
+          null,
+          '#ecedcb',
+          0.35,
+        )
+        c.strokeStyle = '#fff6db'
+        c.lineWidth = 0.4
+        c.strokeRect(x + 6, z + 5, w - 12, d - 10)
+        c.restore()
+      }
+    }
+    for (let [w, p] of roads) if (w < 6) path(c, p, null, '#bba785', w + 0.62)
+    for (let [w, p] of roads) if (w < 6) path(c, p, null, walk, w)
+    path(
+      c,
+      [
+        [-29, 27],
+        [-11, 27],
+      ],
+      null,
+      walk,
+      9.8,
+    )
+    path(
+      c,
+      [
+        [-30, -61],
+        [-12, -61],
+      ],
+      null,
+      walk,
+      8,
+    )
+    for (let [w, p] of roads) if (w >= 6) path(c, p, null, '#ede2ca', w + 1)
+    for (let [w, p] of roads) if (w >= 6) path(c, p, null, asphalt, w)
+    c.setLineDash([3.7, 5])
+    for (let [w, p] of roads) if (w >= 7) path(c, p, null, '#ffdc84', 0.29)
+    c.setLineDash([])
+    for (let z of [-21.9, 27, -62, -185, -230])
+      for (let j = 0; j < 8; j++) {
+        c.fillStyle = '#fcf2da'
+        c.fillRect(-40.9 + j * 1.1, z - 1.95, 0.6, 3.9)
+      }
+    for (let [, , p] of buildings) for (let w of [5, 2.5, 1]) path(c, p, null, '#44362524', w)
+    path(c, water, '#62b7c9', '#ebd38b', 3)
+  })
+  const c = map.getContext('2d')
+  const pixels = c.getImageData(0, 0, size, size).data
+  const pitches = land.filter(([kind]) => kind === 'pitch')
+  function isGrass(x, z) {
+    if (pitches.some(([, ring]) => inside(x, z, ring))) return false
+    const i = 4 * (Math.floor(res * (z + 600)) * size + Math.floor(res * (x + 600)))
+    return pixels[i + 1] > pixels[i] && pixels[i + 2] < 148 && pixels[i] > 125
+  }
+  const detail = paint(512, (c) => {
+    for (let i = 0; i < 512; i++) {
+      for (let j = 0; j < 512; j++) {
+        let v = 220 + Math.floor(rnd() * 35)
+        c.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
+        c.fillRect(i, j, 1, 1)
+      }
+    }
+    for (let i = 0; i < 700; i++) {
+      c.fillStyle = '#523c281c'
+      c.fillRect(rnd() * 512, rnd() * 512, rnd() * 6, 1)
+    }
+  })
+  detail.wrapS = detail.wrapT = T.RepeatWrapping
+  const floor = new T.PlaneGeometry(1200, 1200, 360, 360)
+  floor.rotateX(-Math.PI / 2)
+  const pos = floor.attributes.position
+  for (let i = 0; i < pos.count; i++) pos.setY(i, ground(pos.getX(i), pos.getZ(i)))
+  floor.computeVertexNormals()
+  const mat = new T.MeshLambertMaterial({ map: tex(map) })
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.detail = { value: detail }
+    s.fragmentShader =
+      'uniform sampler2D detail;\n' +
+      s.fragmentShader.replace(
+        '#include <map_fragment>',
+        '#include <map_fragment>\n diffuseColor.rgb*=texture2D(detail,vMapUv*142.).rgb*1.15;',
+      )
+  }
+  const field = new T.Mesh(floor, mat)
+  field.receiveShadow = true
+  scene.add(field)
+  const waterplane = new T.Mesh(new T.PlaneGeometry(2400, 1200), new T.MeshBasicMaterial({ color: 0x74bfd0 }))
+  waterplane.rotation.x = -Math.PI / 2
+  waterplane.position.set(0, -18.5, 712)
+  scene.add(waterplane)
+  const furniture = batch()
+  for (let x of [-10, 89]) {
+    for (let z of [105, 111]) furniture.rod(x, ground(x, z) - 0.2, z, 0.16, 10, 0xfff2cf)
+    furniture.cube(x, ground(x, 108) + 3, 108, 0.23, 0.26, 6.3, 0xfff2cf)
+  }
+  for (let [x, z] of [
+    [-25, 5],
+    [-25, 18],
+    [-25, -9],
+    [-48, -16],
+    [-24, -42],
+    [-23, -85],
+    [-28, -130],
+    [-48, 56],
+    [-25, 89],
+    [102, 59],
+    [191, 41],
+    [-75, -214],
+  ]) {
+    const y = ground(x, z)
+    for (let j = -2; j <= 2; j++) {
+      furniture.cube(x + 0.13 * j, y + 0.5, z, 0.113, 0.09, 2.48, 0xa4582d)
+      if (j > 0) furniture.cube(x + 0.33, y + 0.58 + 0.2 * j, z, 0.095, 0.168, 2.48, 0xb65a29)
+    }
+    for (let u of [-0.95, 0.95]) {
+      furniture.cube(x, y + 0.26, z + u, 0.59, 0.48, 0.087, 0x283340)
+      furniture.cube(x + 0.33, y + 0.66, z + u, 0.087, 0.79, 0.085, 0x283340)
+    }
+    addBlock(box(x, z, 0.62, 2.44))
+  }
+  furniture.mesh(scene)
+  c.scale(res, res)
+  c.translate(600, 600)
+  function shadow(x, z, r) {
+    let g = c.createRadialGradient(x, z, 0, x, z, r)
+    g.addColorStop(0, '#37253770')
+    g.addColorStop(1, '#40272a00')
+    c.fillStyle = g
+    c.fillRect(x - r, z - r, 2 * r, 2 * r)
+  }
+  const planted = [],
+    parts = new Map(),
+    geom = new T.DodecahedronGeometry(1, 0),
+    dummy = new T.Object3D()
+  const palette = [0xffb31d, 0xe75c20, 0xbac632, 0xcb3925, 0xf28918, 0xffcc38, 0x83ac3e, 0x519453, 0xef7036]
+  function cluster(x, z) {
+    const key = Math.floor(x / 130) + 100 * Math.floor(z / 130)
+    if (!parts.has(key)) parts.set(key, { foliage: [], trunks: batch() })
+    return parts.get(key)
+  }
+  function plant(x, z, h = 6 + rnd() * 7, color = palette[(rnd() * palette.length) | 0], forced = false) {
+    if (
+      !forced &&
+      (!isGrass(x, z) ||
+        blocked(x, z, 2) ||
+        planted.some(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < 32) ||
+        stops.concat(extra).some((s) => Math.hypot(s.x - x, s.z - z) < 4) ||
+        (x > -52 && x < 7 && z > -40 && z < 53))
+    )
+      return
+    let { foliage, trunks } = cluster(x, z),
+      y = ground(x, z)
+    planted.push([x, z])
+    addBlock(box(x, z, h * 0.046, h * 0.046))
+    shadow(x, z, h * 0.42)
+    trunks.rod(x, y - 0.2, z, h * 0.036, h * 0.74, 0x65402c, h * 0.009, 7)
+    for (let j = 0; j < 3; j++) {
+      const a = j * 2.1 + rnd(),
+        u = Math.cos(a) * h * 0.14,
+        v = Math.sin(a) * h * 0.14
+      for (let k of [0, 1]) {
+        const t = (s, l) => [x + l * u + s * k, y + h * (0.26 + l * 0.33), z + l * v + s * (1 - k)]
+        trunks.quad(t(-0.21, 0), t(0.21, 0), t(0.09, 1), t(-0.09, 1), 0x523128)
+      }
+    }
+    const count = h > 9 ? 12 : 8
+    for (let j = 0; j < count; j++) {
+      const a = j * 2.399,
+        dist = j ? h * (0.11 + rnd() * 0.107) : 0,
+        r = h * (0.154 + rnd() * 0.095)
+      dummy.position.set(
+        x + Math.sin(a) * dist,
+        y + h * (j ? 0.52 + rnd() * 0.28 : 0.86),
+        z + Math.cos(a) * dist,
+      )
+      dummy.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3)
+      dummy.scale.set(r, r * (1 + rnd() * 0.38), r)
+      dummy.updateMatrix()
+      foliage.push([
+        dummy.matrix.clone(),
+        new T.Color(color)
+          .offsetHSL((rnd() - 0.5) * 0.034, 0.01, (rnd() - 0.5) * 0.11)
+          .multiplyScalar(j ? 0.74 + rnd() * 0.36 : 1.08),
+      ])
+    }
+  }
+  for (let p of [
+    [-13, -15, 10, 0xffa709],
+    [-16, 0, 6, 0xc0c133],
+    [-46, -3, 15, 0xcf4020],
+    [-45, 28, 12, 0xf79516],
+    [-22, 43, 13, 0xe04420],
+    [-18, -31, 13, 0xc8431a],
+    [-34, -11, 12, 0xe85617],
+    [-22, -47, 12, 0xf5ad16],
+    [-49, -30, 12, 0xffb116],
+  ])
+    plant(...p, true)
+  for (let [x, z] of trees) plant(x, z)
+  for (let i = 0; i < 3800; i++) plant(rnd() * 1110 - 585, rnd() * 960 - 540)
+  for (let { foliage, trunks } of parts.values()) {
+    trunks.mesh(scene)
+    const m = new T.InstancedMesh(geom, new T.MeshLambertMaterial({ flatShading: true }), foliage.length)
+    foliage.forEach(([mat, col], i) => {
+      m.setMatrixAt(i, mat)
+      m.setColorAt(i, col)
+    })
+    m.castShadow = m.receiveShadow = true
+    scene.add(m)
+  }
+  // Little copper and yellow leaves on the paths
+  const b = batch()
+  for (let [x, z] of planted)
+    if (Math.abs(x) < 333 && Math.abs(z) < 390) {
+      for (let j = 0; j < 26; j++) {
+        const a = rnd() * 6.28,
+          d = rnd() * 6,
+          u = x + Math.cos(a) * d,
+          v = z + Math.sin(a) * d,
+          y = ground(u, v) + 0.026,
+          r = 0.04 + rnd() * 0.09
+        b.quad(
+          [u - r, y, v],
+          [u, y + 0.03, v - r * 0.45],
+          [u + r * 0.65, y, v + 0.01],
+          [u + r * 0.2, y, v + r * 0.7],
+          palette[(rnd() * 6) | 0],
+        )
+      }
+    }
+  b.mesh(scene).castShadow = false
+}
+export function sky(scene) {
+  const material = new T.ShaderMaterial({
+    uniforms: { zenith: { value: new T.Color(0x3589db) }, horizon: { value: new T.Color(0xfff4d1) } },
+    side: T.BackSide,
+    depthWrite: false,
+    vertexShader:
+      'varying vec3 v; void main(){ v=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `uniform vec3 zenith,horizon; varying vec3 v;
+    void main(){float h=max(normalize(v).y,0.);gl_FragColor=vec4(mix(horizon,zenith,1.-exp(-4.2*h)),1.);
+    #include <colorspace_fragment>
+    }`,
+  })
+  const sky = new T.Mesh(new T.SphereGeometry(680, 36, 24), material)
+  sky.renderOrder = -10
+  scene.add(sky)
+  const group = new T.Group(),
+    cloud = new T.DodecahedronGeometry(1, 1),
+    cm = new T.MeshLambertMaterial({ color: 0xfff8ec, fog: false })
+  const clouds = new T.InstancedMesh(cloud, cm, 180),
+    temp = new T.Object3D()
+  for (let i = 0; i < 180; i++) {
+    const a = ((i / 10) | 0) * 0.35,
+      d = 440 + rnd() * 23,
+      w = ((i % 10) - 5) * 10,
+      h = 8 + rnd() * 18
+    temp.position.set(
+      Math.sin(a) * d + w * Math.cos(a),
+      75 + Math.sin(((i / 10) | 0) * 43) * 44 + h * 0.5,
+      Math.cos(a) * d - w * Math.sin(a),
+    )
+    temp.scale.set(18 + rnd() * 19, h * 0.7, 23)
+    temp.updateMatrix()
+    clouds.setMatrixAt(i, temp.matrix)
+  }
+  group.add(clouds)
+  sky.add(group)
+  return { sky, group, material }
+}

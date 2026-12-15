@@ -1,0 +1,631 @@
+import { life } from './life.js'
+import * as T from 'three'
+import { architecture } from './architecture.js'
+import { landscape, sky } from './outdoors.js'
+import { stops, extra, ground, blocked, free, clamp, canvas, drawMap } from './map.js'
+import { walker } from './walker.js'
+const $ = (s) => document.querySelector(s)
+const use = (s, id) => $(s + ' use').setAttribute('href', '#' + id)
+const loading = $('#loading'),
+  view = $('#view'),
+  panel = $('#panel'),
+  contents = $('#contents')
+const cfg = { hints: true, markers: true, shadows: true, quality: 1.25, visited: [], time: 1 }
+try {
+  Object.assign(cfg, JSON.parse(localStorage.getItem('queensWalkV1') || '{}'))
+} catch {}
+function save() {
+  try {
+    localStorage.setItem('queensWalkV1', JSON.stringify(cfg))
+  } catch {}
+}
+function init() {
+  const renderer = new T.WebGLRenderer({ canvas: view, antialias: true, powerPreference: 'high-performance' })
+  renderer.shadowMap.enabled = cfg.shadows
+  renderer.shadowMap.type = T.PCFSoftShadowMap
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(58, 1, 0.05, 780)
+  const { sky: dome, group: clouds, material: skyMat } = sky(scene)
+  const sun = new T.DirectionalLight(0xffedc9, 2.1),
+    ambient = new T.HemisphereLight(0xfff5ef, 0xdad6ff, 1.55)
+  scene.add(ambient, sun, sun.target)
+  sun.castShadow = cfg.shadows
+  sun.shadow.mapSize.set(2048, 2048)
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 0.5, far: 245 })
+  sun.shadow.bias = -0.00018
+  sun.shadow.normalBias = 0.045
+  scene.fog = new T.FogExp2(0xffefd3, 0.0059)
+  function resize() {
+    renderer.setPixelRatio(Math.min(devicePixelRatio, cfg.quality, 2100 / innerWidth))
+    renderer.setSize(innerWidth, innerHeight, false)
+    camera.aspect = innerWidth / innerHeight
+    camera.updateProjectionMatrix()
+  }
+  addEventListener('resize', resize)
+  resize()
+  const changeLights = architecture(scene)
+  landscape(scene)
+  const player = walker(scene),
+    animate = life(scene)
+  const times = [
+    ['Morning', '8:00 AM', 0x67b1ee, 0xffe3b7, 0xffdeaa, 1.95, 0xfff6ee, 1.77],
+    ['Afternoon', '2:30 PM', 0x2789e1, 0xfff2d2, 0xffeed4, 2.14, 0xf3f8ff, 1.59],
+    ['Sunset', '6:15 PM', 0x756bd0, 0xffad6c, 0xff9347, 2.55, 0xffafba, 1.17],
+    ['Night', '9:00 PM', 0x091743, 0x465880, 0xadbfff, 0.71, 0x97acff, 0.81],
+  ]
+  function light(id) {
+    cfg.time = id
+    changeLights(id)
+    save()
+    const [, label, top, fog, k, p, h, l] = times[id]
+    $('#time span').textContent = label
+    use('#time', id === 3 ? 'moon' : 'sun')
+    skyMat.uniforms.zenith.value.set(top)
+    skyMat.uniforms.horizon.value.set(fog)
+    scene.fog.color.set(fog)
+    ambient.color.set(h)
+    ambient.intensity = l
+    sun.color.set(k)
+    sun.intensity = p
+    ambient.groundColor.set(id === 3 ? 0x8077ba : id === 2 ? 0xbb9abf : 0xddd9ff)
+  }
+  light(cfg.time)
+  // Geometry beyond the fog is invisible, so skip whole distant blocks.
+  const culled = []
+  scene.traverse((m) => {
+    if (!m.isMesh || m === dome || m.parent !== scene || !m.frustumCulled) return
+    if (!m.boundingSphere && m.isInstancedMesh) m.computeBoundingSphere()
+    if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere()
+    const sphere = m.boundingSphere || m.geometry.boundingSphere
+    if (sphere.radius > 500) return
+    culled.push({
+      m,
+      u: sphere.center.x + m.position.x,
+      v: sphere.center.z + m.position.z,
+      r: 380 + sphere.radius,
+    })
+  })
+  let lastX = Infinity,
+    lastZ = Infinity
+  let x,
+    z,
+    yaw,
+    pitch,
+    face,
+    zoom = 6.1,
+    goal = stops.find((s) => !cfg.visited.includes(s.id)),
+    elapsed = 0
+  function jump(s) {
+    x = s.x
+    z = s.z
+    if (!free(x, z)) throw new Error('Arrival point blocked at ' + s.name)
+    yaw = Math.atan2(s.tx - x, s.tz - z)
+    face = yaw
+    pitch = s === stops[0] ? 0.074 : -0.015
+    if (s.id !== undefined) goal = s
+  }
+  jump(stops[0])
+  if (cfg.visited.includes(0)) goal = stops.find((s) => !cfg.visited.includes(s.id))
+  const atlas = canvas(2304, (c) => {
+    c.scale(1.92, 1.92)
+    c.translate(600, 600)
+    drawMap(c)
+  })
+  const radar = $('#radar').getContext('2d')
+  function arrow(c, u, v, r) {
+    c.save()
+    c.translate(u, v)
+    c.rotate(Math.PI - yaw)
+    c.beginPath()
+    c.moveTo(0, -r)
+    c.lineTo(0.68 * r, 0.76 * r)
+    c.lineTo(0, 0.45 * r)
+    c.lineTo(-0.68 * r, 0.76 * r)
+    c.closePath()
+    c.lineJoin = 'round'
+    c.strokeStyle = '#ffffff'
+    c.lineWidth = r * 0.26
+    c.shadowColor = '#2229'
+    c.shadowBlur = r * 0.35
+    c.stroke()
+    c.fillStyle = '#163b75'
+    c.fill()
+    c.restore()
+  }
+  function mini() {
+    let scale = 3.1,
+      w = (440 / scale) * 1.92
+    radar.drawImage(atlas, (600 + x) * 1.92 - w / 2, (600 + z) * 1.92 - w / 2, w, w, 0, 0, 440, 440)
+    radar.fillStyle = '#ffffff25'
+    radar.fillRect(0, 0, 440, 440)
+    radar.beginPath()
+    radar.moveTo(220, 220)
+    radar.arc(220, 220, 163, Math.PI / 2 - yaw - 0.69, Math.PI / 2 - yaw + 0.69)
+    const g = radar.createRadialGradient(220, 220, 10, 220, 220, 163)
+    g.addColorStop(0, '#28509e88')
+    g.addColorStop(1, '#28509e00')
+    radar.fillStyle = g
+    radar.fill()
+    for (let s of stops) {
+      let a = (s.tx - x) * scale,
+        b = (s.tz - z) * scale,
+        t = Math.hypot(a, b)
+      if (t > 192 && s !== goal) continue
+      let l = Math.min(1, 192 / t)
+      radar.beginPath()
+      radar.arc(220 + a * l, 220 + b * l, s === goal ? 16 : 10, 0, 7)
+      radar.fillStyle = s === goal ? '#ffbc35' : cfg.visited.includes(s.id) ? '#368355' : 'white'
+      radar.fill()
+      radar.lineWidth = 5
+      radar.strokeStyle = '#233858'
+      radar.stroke()
+    }
+    arrow(radar, 220, 220, 37)
+  }
+  const keys = new Set()
+  let touchX = 0,
+    touchY = 0,
+    running = false,
+    drag = null,
+    joy = null,
+    toastTimer,
+    audio
+  function toast(t) {
+    $('#toast').textContent = t
+    $('#toast').classList.add('on')
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(() => $('#toast').classList.remove('on'), 2600)
+  }
+  const mark = $('#marker'),
+    project = new T.Vector3()
+  function marker() {
+    const s = goal
+    if (!s || !cfg.markers) {
+      mark.hidden = true
+      return
+    }
+    const dist = Math.hypot(s.tx - x, s.tz - z)
+    project.set(s.tx, ground(s.tx, s.tz) + Math.min(9, 4 + dist * 0.08), s.tz).project(camera)
+    mark.hidden =
+      project.z > 1 || project.z < 0 || Math.abs(project.x) > 0.88 || Math.abs(project.y) > 0.74 || dist > 220
+    mark.style.left = (project.x + 1) * 50 + '%'
+    mark.style.top = (1 - project.y) * 50 + '%'
+    if ($('#marker b').textContent !== s.name) $('#marker b').textContent = s.name
+    $('#marker span').textContent = Math.round(dist) + ' m'
+  }
+  function updateHud() {
+    $('#hints').hidden = !cfg.hints
+    $('#tour span').textContent = cfg.visited.length + ' / ' + stops.length
+  }
+  updateHud()
+  function checkTour() {
+    for (let s of stops) {
+      if (Math.hypot(s.tx - x, s.tz - z) > 12 || cfg.visited.includes(s.id)) continue
+      cfg.visited.push(s.id)
+      save()
+      updateHud()
+      chime()
+      if (goal === s || !goal || cfg.visited.length === stops.length)
+        goal = stops.find((t) => !cfg.visited.includes(t.id))
+      toast(
+        goal
+          ? s.name + ' visited · ' + cfg.visited.length + ' of ' + stops.length
+          : 'Tour complete! All nine landmarks visited.',
+      )
+    }
+  }
+  function chime() {
+    if (audio?.state !== 'running') return
+    for (let i = 0; i < 3; i++) {
+      const o = audio.createOscillator(),
+        g = audio.createGain(),
+        t = audio.currentTime + i * 0.13
+      o.frequency.value = [523, 659, 784][i]
+      o.connect(g).connect(audio.destination)
+      g.gain.setValueAtTime(0.055, t)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.75)
+      o.start(t)
+      o.stop(t + 0.76)
+    }
+  }
+  function reset() {
+    keys.clear()
+    drag = null
+    joy = null
+    touchX = touchY = 0
+    $('#joy div').style.transform = ''
+  }
+  addEventListener('blur', reset)
+  view.onpointerdown = (e) => {
+    drag = e.pointerId
+    view.setPointerCapture(e.pointerId)
+  }
+  view.onpointermove = (e) => {
+    if (drag === e.pointerId) {
+      yaw += e.movementX * 0.005
+      pitch = clamp(pitch + e.movementY * 0.004, -0.94, 0.85)
+    }
+  }
+  view.onlostpointercapture = () => (drag = null)
+  view.onwheel = (e) => {
+    zoom = clamp(zoom + e.deltaY * 0.004, 2.8, 10)
+  }
+  const stick = $('#joy')
+  function moveStick(e) {
+    if (e.pointerId !== joy) return
+    const rect = stick.getBoundingClientRect()
+    let a = e.clientX - rect.x - rect.width / 2,
+      b = e.clientY - rect.y - rect.height / 2,
+      k = Math.max(32, Math.hypot(a, b))
+    touchX = a / k
+    touchY = -b / k
+    $('#joy div').style.transform = 'translate(' + touchX * 28 + 'px,' + -touchY * 28 + 'px)'
+  }
+  stick.onpointerdown = (e) => {
+    joy = e.pointerId
+    stick.setPointerCapture(joy)
+    moveStick(e)
+  }
+  stick.onpointermove = moveStick
+  stick.onlostpointercapture = () => {
+    joy = null
+    touchX = touchY = 0
+    $('#joy div').style.transform = ''
+  }
+  $('#run').onclick = () => {
+    running = !running
+    $('#run').classList.toggle('active', running)
+  }
+  addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() === 'm' && !e.repeat && !e.metaKey && !e.ctrlKey) {
+      panel.open ? panel.close() : openMap()
+      return
+    }
+    if (panel.open || e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      settings()
+      return
+    }
+    keys.add(e.code)
+  })
+  addEventListener('keyup', (e) => keys.delete(e.code))
+  function step(dt) {
+    const down = (k) => Number(keys.has(k))
+    let f = down('KeyW') + down('ArrowUp') - down('KeyS') - down('ArrowDown') + touchY
+    let r = down('KeyD') - down('KeyA') + touchX
+    yaw += (down('ArrowLeft') - down('ArrowRight')) * dt * 2
+    const run = running || keys.has('ShiftLeft') || keys.has('ShiftRight')
+    const speed = ((run ? 8.2 : 3.55) * dt) / Math.max(1, Math.hypot(f, r))
+    const dx = (Math.sin(yaw) * f - Math.cos(yaw) * r) * speed,
+      dz = (Math.cos(yaw) * f + Math.sin(yaw) * r) * speed
+    const ox = x,
+      oz = z
+    if (free(x + dx, z)) x += dx
+    if (free(x, z + dz)) z += dz
+    let dist = Math.hypot(x - ox, z - oz)
+    if (dist > 0.0001) {
+      let turn = Math.atan2(dx, dz) - face
+      face += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 13)
+      checkTour()
+    }
+    player.move(x, z, face, dist, elapsed, run)
+    const ux = Math.sin(yaw),
+      uz = Math.cos(yaw),
+      y = ground(x, z)
+    let radius = zoom
+    for (let i = 0.2; i < zoom; i += 0.18)
+      if (blocked(x - ux * i, z - uz * i, 0.22)) {
+        radius = Math.max(0.2, i - 0.25)
+        break
+      }
+    player.root.visible = radius > 1.25
+    let offset = radius * Math.cos(pitch)
+    const cy = Math.max(
+      ground(x - ux * offset, z - uz * offset) + 0.47,
+      y + 1.37 + radius * 0.15 - radius * Math.sin(pitch),
+    )
+    camera.position.set(x - ux * offset, cy, z - uz * offset)
+    camera.rotation.order = 'YXZ'
+    camera.rotation.set(pitch, Math.PI + yaw, 0)
+    camera.fov = (innerHeight > innerWidth ? 74 : 58) + (run && dist ? 4 : 0)
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+    dome.position.copy(camera.position)
+    clouds.rotation.y = elapsed * 0.002
+    sun.target.position.set(x, y, z)
+    sun.position.set(x - 79, y + [44, 77, 26, 78][cfg.time], z - 44)
+    if (Math.abs(x - lastX) + Math.abs(z - lastZ) > 6) {
+      lastX = x
+      lastZ = z
+      for (let { m, u, v, r } of culled) m.visible = (u - x) ** 2 + (v - z) ** 2 < r * r
+    }
+    animate(elapsed, x, z)
+    mini()
+    marker()
+  }
+  function open(title, wide = false) {
+    reset()
+    panel.classList.toggle('wide', wide)
+    $('.top h2').textContent = title
+    contents.replaceChildren()
+    if (!panel.open) panel.showModal()
+  }
+  function button(parent, label, fn, state = false) {
+    const b = document.createElement('button')
+    b.className = 'action' + (state ? ' active' : '')
+    b.textContent = label
+    b.onclick = fn
+    parent.append(b)
+    return b
+  }
+  function section(cls = '', html = '') {
+    const el = document.createElement('div')
+    el.className = cls
+    el.innerHTML = html
+    contents.append(el)
+    return el
+  }
+  function travel(s) {
+    jump(s)
+    panel.close()
+    if (s.id === undefined) goal = null
+    if (!cfg.markers || s.id === undefined) toast(s.name)
+  }
+  function pickTime() {
+    const group = section('options')
+    for (let i = 0; i < 4; i++)
+      button(
+        group,
+        times[i][0],
+        () => {
+          light(i)
+          panel.close()
+        },
+        cfg.time === i,
+      )
+  }
+  function settings() {
+    open('Settings')
+    section('', 'Time of day')
+    pickTime()
+    section('', 'Render quality')
+    const presets = section('options')
+    for (let [name, q] of [
+      ['Low', 0.72],
+      ['Medium', 1.25],
+      ['High', 2],
+    ]) {
+      button(
+        presets,
+        name,
+        () => {
+          cfg.quality = q
+          resize()
+          save()
+          settings()
+        },
+        q === cfg.quality,
+      )
+    }
+    for (let [id, title] of [
+      ['shadows', 'Sun shadows'],
+      ['markers', 'Show tour marker'],
+      ['hints', 'Keyboard guide'],
+    ]) {
+      const row = section(
+        'setting',
+        '<label for="' + id + '">' + title + '</label><input id="' + id + '" type="checkbox">',
+      )
+      const input = row.querySelector('input')
+      input.checked = cfg[id]
+      input.onchange = () => {
+        cfg[id] = input.checked
+        save()
+        updateHud()
+        if (id === 'shadows') {
+          renderer.shadowMap.enabled = cfg.shadows
+          sun.castShadow = cfg.shadows
+          scene.traverse((m) => {
+            if (m.material) m.material.needsUpdate = true
+          })
+        }
+      }
+    }
+    section(
+      '',
+      '<p>Walk with WASD or use the touch joystick. Drag to turn, scroll to zoom and hold Shift to run. Press M for the map. Escape opens or closes settings.</p>',
+    )
+    button(contents, 'Return to University Avenue', () => travel(stops[0]))
+    section(
+      '',
+      '<p class="credits">Unofficial campus walk · Map © OpenStreetMap contributors, ODbL. Elevation from Mapzen terrain tiles. Buildings and paths are approximate.</p>',
+    )
+  }
+  function tour(selected = goal || stops[0]) {
+    open('Campus tour')
+    const count = cfg.visited.length
+    section(
+      '',
+      '<p>' +
+        count +
+        ' of ' +
+        stops.length +
+        ' visited. ' +
+        (count === stops.length
+          ? 'You’ve completed the walk!'
+          : 'Walk within 12 m of a pin to mark it visited. Follow the gold dot on the minimap.') +
+        '</p>',
+    )
+    const list = section('tourRows')
+    for (let s of stops) {
+      const el = button(list, '', () => tour(s))
+      el.className = 'place'
+      el.innerHTML =
+        '<i>' +
+        (cfg.visited.includes(s.id) ? '✓' : s.id + 1) +
+        '</i>' +
+        s.name +
+        '<small>' +
+        Math.round(Math.hypot(s.tx - x, s.tz - z)) +
+        ' m</small>'
+      if (s === selected) {
+        const tip = document.createElement('div')
+        tip.className = 'tip'
+        tip.innerHTML = s.tip + '<br>'
+        list.append(tip)
+        button(
+          tip,
+          'Set marker',
+          () => {
+            goal = s
+            cfg.markers = true
+            save()
+            panel.close()
+            toast('Tracking ' + s.name)
+          },
+          true,
+        )
+        button(tip, 'Go nearby', () => travel(s))
+      }
+    }
+    const bottom = section('options')
+    button(bottom, 'Campus map', openMap)
+    if (count)
+      button(bottom, 'Reset tour', (e) => {
+        if (e.currentTarget.textContent === 'Confirm reset') {
+          cfg.visited = []
+          save()
+          goal = stops[0]
+          updateHud()
+          tour()
+        } else e.currentTarget.textContent = 'Confirm reset'
+      })
+  }
+  function openMap() {
+    open('Campus map', true)
+    section('', '<p>Choose a place to travel nearby. North is up. The blue arrow shows your position.</p>')
+    const box = section('mapview', '<div id="mapholder"></div><div id="places"></div>')
+    const points = [...stops, ...extra]
+    const big = canvas(1200, (c) => {
+      c.translate(653, 593)
+      c.scale(1.18, 1.18)
+      c.drawImage(atlas, -600, -600, 1200, 1200)
+      c.textAlign = 'center'
+      c.font = 'bold 17px DM'
+      c.fillStyle = '#4c504e'
+      for (let [name, a, b, angle] of [
+        ['UNION STREET', -300, -202, 0],
+        ['UNIVERSITY AVE', -33, 119, -1.57],
+        ['STUART STREET', 155, 214, 0],
+        ['LAKE ONTARIO', -282, 488, 0],
+      ]) {
+        c.save()
+        c.translate(a, b)
+        c.rotate(angle)
+        c.lineWidth = 4
+        c.strokeStyle = '#fff8'
+        c.strokeText(name, 0, 0)
+        c.fillText(name, 0, 0)
+        c.restore()
+      }
+      for (let [i, s] of points.entries()) {
+        const u = s.tx,
+          v = s.tz
+        c.beginPath()
+        c.arc(u, v, 18, 0, Math.PI * 2)
+        c.fillStyle = goal === s ? '#f9b531' : cfg.visited.includes(i) ? '#257956' : '#1a304d'
+        c.fill()
+        c.lineWidth = 3
+        c.strokeStyle = 'white'
+        c.stroke()
+        c.fillStyle = goal === s ? '#132641' : 'white'
+        c.font = 'bold 20px DM'
+        c.fillText(i + 1, u, v + 7)
+      }
+      arrow(c, x, z, 17)
+    })
+    big.id = 'big'
+    box.querySelector('#mapholder').append(big)
+    big.onclick = (e) => {
+      let r = big.getBoundingClientRect(),
+        m = Math.min(r.width, r.height)
+      let u = (((e.clientX - r.left - (r.width - m) / 2) * 1200) / m - 653) / 1.18,
+        v = (((e.clientY - r.top - (r.height - m) / 2) * 1200) / m - 593) / 1.18
+      let s = points.find((s) => Math.hypot(u - s.tx, v - s.tz) < 23)
+      if (s) travel(s)
+      else if (free(u, v)) {
+        travel({ name: 'Custom location', x: u, z: v, tx: u, tz: v - 10 })
+      } else {
+        const p = contents.querySelector('p')
+        p.textContent = 'Choose open ground on campus or select a numbered place.'
+      }
+    }
+    for (let [i, s] of points.entries()) {
+      const row = button($('#places'), '', () => travel(s))
+      row.className = 'place' + (goal === s ? ' active' : '')
+      row.innerHTML = '<i>' + (i + 1) + '</i>' + s.name
+    }
+  }
+  $('#dismiss').onclick = () => panel.close()
+  panel.addEventListener('click', (e) => {
+    if (e.target === panel) {
+      const r = panel.getBoundingClientRect()
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+        panel.close()
+    }
+  })
+  $('#mini').onclick = openMap
+  $('#tour').onclick = () => tour()
+  $('#settings').onclick = settings
+  $('#time').onclick = () => {
+    open('Time of day')
+    pickTime()
+  }
+  $('#sound').onclick = async () => {
+    if (!audio) {
+      audio = new AudioContext()
+      const buffer = audio.createBuffer(1, audio.sampleRate * 5, audio.sampleRate),
+        data = buffer.getChannelData(0)
+      let last = 0
+      for (let i = 0; i < data.length; i++) {
+        last = last * 0.97 + (Math.random() - 0.5) * 0.014
+        data[i] = last
+      }
+      const wind = audio.createBufferSource()
+      wind.buffer = buffer
+      wind.loop = true
+      wind.connect(audio.destination)
+      wind.start()
+      await audio.resume()
+    } else if (audio.state === 'running') await audio.suspend()
+    else await audio.resume()
+    let on = audio.state === 'running'
+    if (on) chime()
+    use('#sound', on ? 'volume' : 'mute')
+    $('#sound').setAttribute('aria-label', on ? 'Mute sound' : 'Enable sound')
+  }
+
+  let last = performance.now()
+  function frame(now) {
+    let dt = Math.min(0.07, (now - last) / 1000)
+    last = now
+    if (!panel.open) {
+      elapsed += dt
+      step(dt)
+      renderer.render(scene, camera)
+    }
+    requestAnimationFrame(frame)
+  }
+  step(0)
+  renderer.render(scene, camera)
+  loading.hidden = true
+  requestAnimationFrame(frame)
+}
+try {
+  init()
+} catch (e) {
+  console.error(e)
+  $('#loading p').textContent =
+    'Could not load the walk. ' + e.message + ' · This experience requires WebGL 2.'
+}
