@@ -13,7 +13,7 @@ The walk starts on University Avenue in Kingston, Ontario. Head toward the clock
 | F or Fly | Take off or land on nearby open ground |
 | E / Q | Climb or descend while flying |
 | Hold Shift | Run on foot or boost in flight |
-| M or minimap | Search 68 destinations by name or number, or choose open ground |
+| M or minimap | Search 85 destinations by name or number, or choose open ground |
 | Escape or gear | Settings |
 | Time display | Choose morning, afternoon, sunset or night |
 | Speaker | Toggle wind ambience and visit chimes |
@@ -29,6 +29,18 @@ Press **F** again or choose **Land** to walk. When the ground directly below is 
 ## Scope
 
 This unofficial outdoor reconstruction covers Main Campus and nearby neighbourhoods down to Lake Ontario. It uses local metres relative to Grant Hall. The terrain comes from a smoothed 20 m elevation grid. Building heights use map tags when available and estimates elsewhere. The main tour stops have custom façades. The surrounding buildings use style profiles for their masonry, glazing, roof forms, and window layouts. Dimensions, secondary elevations, landscaping, student traffic, and lighting remain artistic approximations. Buildings have exterior collision only. Courtyards and construction changes may differ from reality. West Campus and interiors are outside the model. Use the [official visitor map](https://www.queensu.ca/visit) for navigation.
+
+## Phase 3 student life, services and campus facilities
+
+[View the 17 new stops](services.jpg) or press **M** and enter a number from **69** to **85**. The original stops and nine-stop walking tour keep their numbers.
+
+- **72** faces the canopy and steps down to the Campus Bookstore. Like the other buildings, the entrance is modeled from outside.
+- **73** faces the Central Heating Plant. Fly over the limestone wing to see how the boiler hall connects to it. The flight camera clears the chimney automatically.
+- **75** shows both houses of the Four Directions Indigenous Student Centre.
+- **82** faces the Grad Club’s red doors. Walk toward Union Street to see the patio.
+- **84** shows Yellow House’s three round dormers. **85** faces the former KCVI school entrance.
+
+The [site checklist](building-checklist.md) includes references for the [exterior models](src/services.js). The Environmental Health & Safety Building, Physical Plant Services Shed and Community Housing Office have estimated façades based on the footprints and nearby buildings. Chimney height, secondary wings, signage and landscaping are approximate.
 
 ## Phase 2 academic buildings, arts and research
 
@@ -78,6 +90,7 @@ Use Node.js 22 or newer with npm. The baked map is included.
 - `npm run build` generates the standalone page.
 - `npm test` checks offline startup, input, controls, saved progress, all travel points and mobile layout in installed Chrome.
 - `node tools/review.js {41..67} && node tools/gallery.js --academic` regenerates the Phase 2 gallery in zsh or bash.
+- `node tools/review.js {68..84} && node tools/gallery.js --services` regenerates the Phase 3 gallery in zsh or bash.
 - `npm run test:touch` checks touch movement and fast travel in mobile emulation.
 - `npm run test:flight` checks landing positions, keyboard and touch flight, altitude, travel and tour state.
 - `npm run test:tour` walks to all nine markers from the nearby arrival points, checks tour reset and samples rendering cadence.

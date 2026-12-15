@@ -18,6 +18,8 @@ try {
   await page.waitForSelector('#loading', { state: 'hidden', timeout: 9000 })
   await page.addStyleTag({ content: '#hud{display:none}' })
   for (let id of process.argv.slice(2)) {
+    // The school spans two columns in the services gallery.
+    await page.setViewportSize({ width: +id === 84 ? 2205 : 1100, height: 690 })
     await page.keyboard.press('m')
     await page.locator('#places button').nth(+id).click({ timeout: 5000 })
     await page.evaluate(

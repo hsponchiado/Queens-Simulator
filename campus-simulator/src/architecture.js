@@ -230,7 +230,9 @@ export function architecture(scene) {
   }
   const chunks = new Map()
   for (let [name, height, p] of buildings) {
-    if (name === 'Grant Hall') continue
+    if (name === 'Grant Hall' || name.startsWith('Campus Bookstore')) continue
+    // Only the boiler hall needs a generic shell. The low limestone wing has its own pitched roof.
+    if (name.startsWith('Central Heating Plant')) p = p.filter(([x]) => x >= 68)
     // The folded west wing has its own walls, podium and roof.
     if (name.includes('Deutsch') && p.some(([, z]) => z < -300)) continue
     const xs = p.map((t) => t[0]),

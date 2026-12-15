@@ -3,8 +3,10 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
-import { landing } from '../src/flight.js'
-import { buildings, free } from '../src/map.js'
+import { stack } from '../src/services.js'
+import { clearance, landing } from '../src/flight.js'
+import { buildings, free, ground } from '../src/map.js'
+assert(clearance(stack.x, stack.z) > ground(stack.x, stack.z) + stack.h + 2)
 for (const [x, z] of [
   [0, 0],
   [-206, 161],

@@ -2,11 +2,13 @@ import data from './data.json' with { type: 'json' }
 export const { roads, land, trees, shore, heights } = data
 // An unnamed duplicate inside Brant House used to protrude through the roof
 // and push the flight camera up over an invisible tower.
-export const buildings = data.buildings.filter(
-  // The former second-storey bridge between the Fleming wings was removed.
-  ([name, height, p]) =>
-    !(name === 'Fleming Hall' && height === 7) && (name || height !== 34 || p[0][0] !== -386.11),
-)
+export const buildings = data.buildings
+  .map(([name, ...geometry]) => [name === 'Abrhamsky House' ? 'Abramsky House' : name, ...geometry])
+  .filter(
+    // The former second-storey bridge between the Fleming wings was removed.
+    ([name, height, p]) =>
+      !(name === 'Fleming Hall' && height === 7) && (name || height !== 34 || p[0][0] !== -386.11),
+  )
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 export const mix = (a, b, t) => a + (b - a) * t
 export const randGen = (s) => () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296
@@ -168,18 +170,39 @@ export const extra = [
   ['Jackson Hall', 129, -76, 151, -65, 0.198],
   ['Kathleen Ryan Hall', 207, -31, 211, -55, 0.15],
   ['Kinesiology and Health Studies', 177, -320, 153, -306, 0.181],
-  ['LaSalle Building', -58, 211, -67, 238, 0.109],
+  ['LaSalle Building', -58, 211, -67, 238, 0.109, -72, 257],
   ['Louise D. Acton Building', 251, 237, 282, 238, 0.132],
   ['MacGillivray-Brown Hall', 337, -366, 321, -354, 0.131],
-  ['McLaughlin Hall', -34, 195, -20, 228, 0.156],
-  ['Nicol Hall', 96, -102, 110, -125, 0.272],
+  ['McLaughlin Hall', -34, 195, -20, 228, 0.156, -16, 241],
+  ['Nicol Hall', 96, -102, 110, -125, 0.272, 107, -143],
   ['Old Medical Building', 135, -24, 160, -28, 0.144],
   ['School of Medicine', 246, 122, 287, 100, 0.175],
   ['Richardson Laboratory', 141, 151, 128, 181, 0.182],
   ['Robert Sutherland Hall', -198, -200, -179, -171, 0.188],
   ['The Law Building', -131, -213, -140, -187, 0.166],
   ['John Watson Hall', -172, 81, -181, 55, 0.214],
-].map(([name, x, z, tx, tz, pitch]) => ({ name, x, z, tx, tz, pitch }))
+  ['ASUS Offices', -39, -357, -24, -361, 0.165, -24, -367],
+  ['Abramsky House', 368, 113, 347, 106, 0.163],
+  ['Ban Righ Centre', -141, 116, -135, 136, 0.146],
+  ['Campus Bookstore', 123, -101, 115, -108, 0.014, 115, -104],
+  ['Central Heating Plant', 14, 348, 73, 371, 0.323],
+  ['Environmental Health & Safety Building', -390, 102, -376, 105, 0.21],
+  ['Four Directions Indigenous Student Centre', 355, -106, 332, -111, 0.123, 332, -115],
+  ['Geneva House', -246, -184, -264, -184, 0.18],
+  ['Grey House', -199, 115, -208, 95, 0.153],
+  ['Macklem House', 396, 338, 370, 322, 0.138],
+  ['Physical Plant Services Shed', -180, 226, -188, 210, 0.094],
+  ['Queen’s Community Housing Office', -43, -345, -23, -335, 0.163],
+  ['Rideau Building', -224, 252, -242, 233, 0.163],
+  ['The Grad Club', 347, -182, 328, -192, 0.164],
+  ['University Club', -129, 248, -118, 266, 0.174],
+  ['Yellow House', -53, 212, -48, 230, 0.116, -49, 230],
+  ['Former KCVI', -270, -360, -243, -357, 0.18, -243, -350],
+].map(([name, x, z, tx, tz, pitch, pinX, pinZ]) => ({ name, x, z, tx, tz, pitch, pinX, pinZ }))
+// Offset pins in tight groups without changing the camera aim.
+export function mapPin(place) {
+  return [place.pinX ?? place.tx, place.pinZ ?? place.tz]
+}
 export function canvas(size, paint, h = size) {
   const c = document.createElement('canvas')
   c.width = size

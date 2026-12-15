@@ -1,3 +1,4 @@
+import { stack } from './services.js'
 import { academicSpec } from './academic.js'
 import { residenceSpec } from './residences.js'
 import { free, ground, clamp, buildings, stops, extra } from './map.js'
@@ -17,6 +18,14 @@ const roofs = buildings.map(([name, height, p]) => {
     name === 'Grant Hall' ? 42 : /Goodwin|Walter Light|Victoria Hall/.test(name) ? 33 : 24,
   )
   return { x0, x1, z0, z1, top: top + ground((x0 + x1) / 2, (z0 + z1) / 2) }
+})
+// The lakeside chimney rises well above the roof of the boiler house.
+roofs.push({
+  x0: stack.x - 4,
+  x1: stack.x + 4,
+  z0: stack.z - 4,
+  z1: stack.z + 4,
+  top: ground(stack.x, stack.z) + stack.h + 3,
 })
 export function clearance(x, z) {
   let y = ground(x, z) + 16

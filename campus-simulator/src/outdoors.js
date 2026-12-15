@@ -179,6 +179,23 @@ export function landscape(scene) {
       [-181, -171, -184, -188, 7],
       [-143, -186, -143, -201, 8],
       [-188, 56, -184, 72, 7],
+      [-24, -367, -35, -367, 3.4],
+      [348, 102, 360, 101, 4.6],
+      [-139, 136, -139, 118, 3.3],
+      [116, -104, 130, -105, 4.9],
+      [78, 356, 77, 339, 7],
+      [-375, 107, -387, 109, 4.7],
+      [331, -113, 347, -114, 4.7],
+      [-265, -189, -256, -190, 3.5],
+      [-202, 95, -201, 108, 3],
+      [369, 330, 384, 330, 5],
+      [-188, 209, -186, 226, 9],
+      [-23, -341, -35, -341, 3.6],
+      [-244, 232, -242, 244, 6],
+      [328, -196, 341, -195, 5],
+      [-121, 268, -127, 237, 5],
+      [-52, 231, -53, 217, 3.6],
+      [-243, -350, -262, -349, 7],
     ])
       path(
         c,
@@ -202,6 +219,12 @@ export function landscape(scene) {
       }
     for (let [, , p] of buildings) for (let w of [5, 2.5, 1]) path(c, p, null, '#44362524', w)
     path(c, water, '#62b7c9', '#ebd38b', 3)
+    // Opening in the terrain for the steps below the bookstore canopy.
+    c.save()
+    c.translate(116.12, -103.97)
+    c.rotate(-0.038)
+    c.clearRect(-12.96, -2.01, 12.87, 4.02)
+    c.restore()
   })
   const c = map.getContext('2d')
   const pixels = c.getImageData(0, 0, size, size).data
@@ -230,7 +253,7 @@ export function landscape(scene) {
   const pos = floor.attributes.position
   for (let i = 0; i < pos.count; i++) pos.setY(i, ground(pos.getX(i), pos.getZ(i)))
   floor.computeVertexNormals()
-  const mat = new T.MeshLambertMaterial({ map: tex(map) })
+  const mat = new T.MeshLambertMaterial({ map: tex(map), alphaTest: 0.5 })
   applyTurf(mat, detail)
   const field = new T.Mesh(floor, mat)
   field.receiveShadow = true

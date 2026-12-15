@@ -2,7 +2,7 @@
 
 This review covers all 121 distinct nonblank building names in the simulator’s [map data](src/data.json). Multiple wings under the same name count once. The 629 unnamed footprints include surrounding homes and outbuildings. They are outside this named inventory.
 
-**Phases 1 and 2 are complete.** There are 67 named sites with custom exteriors. The remaining 17 campus priorities are student life, services and facilities. The hospital district and other surrounding places are listed separately so you can decide whether to include them. These groups describe modeling priorities, not ownership. A checked item means a custom exterior or principal frontage exists. Secondary elevations can still be improved.
+**Phases 1–3 are complete.** The simulator now has 84 named sites with custom exteriors and 85 map stops. The JDUC has two stops. The 18 hospital and medical sites and 19 other surrounding places remain separate from the three campus phases. A checked item means a custom exterior or principal frontage exists. Secondary elevations can still be improved.
 
 ## Coverage checks before adding geometry
 
@@ -10,7 +10,7 @@ This review covers all 121 distinct nonblank building names in the simulator’s
 - [ ] Check the [Bruce Wing](https://www.queensu.ca/facilities/accessibility/building-directory) beside Miller Hall and Earl Hall within the Biosciences Complex. Neither has its own name in the baked data.
 - [ ] Check the Art Centre Extension, GIDRU Wing, Queen’s Journal, Queen’s Enrichment Studies Unit, Queen’s Day Care, Palliative Medicine Building, Faculty of Health Sciences Advancement Office, 78 Barrie Street and 186 Barrie Street against unnamed footprints and adjoining buildings.
 - [x] Model the [Agnes Reimagined design](https://agnes.queensu.ca/agnes-reimagined/) alongside Etherington House.
-- [ ] Verify the current use and exterior of the former KCVI site before modeling.
+- [x] Retain the former KCVI school exterior while [Queen’s considers future uses](https://www.queensu.ca/gazette/stories/queen-s-upgrades-spaces-learning-and-campus-life).
 - [x] Rebuild the [JDUC University Avenue wing](jduc.jpg) at stop 41 and retain the Union Street entrance at stop 23. The residence shares the student centre footprint.
 - [ ] If extending to [West Campus](https://www.queensu.ca/encyclopedia/w/west-campus), add [Jean Royce Hall](https://www.queensu.ca/residences/buildings/jean-royce), John Orr Tower, Duncan McArthur Hall and Richardson Stadium. These are outside the current map.
 
@@ -66,23 +66,25 @@ This review covers all 121 distinct nonblank building names in the simulator’s
 
 ## Phase 3 student life, services and campus facilities (17)
 
-- [ ] ASUS Offices
-- [ ] Abramsky House (80 Barrie Street, misspelled in the simulator)
-- [ ] Ban Righ Centre
-- [ ] Campus Bookstore (underground entrance)
-- [ ] Central Heating Plant (Queen’s and KGH)
-- [ ] Environmental Health & Safety Building
-- [ ] Four Directions Indigenous Student Centre
-- [ ] Geneva House
-- [ ] Grey House
-- [ ] Macklem House
-- [ ] Physical Plant Services Shed
-- [ ] Queen’s Community Housing Office
-- [ ] Rideau Building
-- [ ] The Grad Club
-- [ ] University Club
-- [ ] Yellow House
-- [ ] Former Kingston Collegiate and Vocational Institute (KCVI)
+[Browse the street views](services.jpg). Both houses of Four Directions share one stop. The bookstore entrance leads below grade. The façades at stops 74, 79 and 80 are estimates.
+
+- [x] ASUS Offices (#69)
+- [x] Abramsky House (80 Barrie Street) (#70)
+- [x] Ban Righ Centre (#71)
+- [x] Campus Bookstore (underground entrance) (#72)
+- [x] Central Heating Plant (Queen’s and KGH) (#73)
+- [x] Environmental Health & Safety Building (#74)
+- [x] Four Directions Indigenous Student Centre (#75)
+- [x] Geneva House (#76)
+- [x] Grey House (#77)
+- [x] Macklem House (#78)
+- [x] Physical Plant Services Shed (#79)
+- [x] Queen’s Community Housing Office (#80)
+- [x] Rideau Building (#81)
+- [x] The Grad Club (#82)
+- [x] University Club (#83)
+- [x] Yellow House (#84)
+- [x] Former Kingston Collegiate and Vocational Institute (KCVI) (#85)
 
 ## Hospital area and adjoining medical sites to review separately (18)
 
@@ -159,7 +161,7 @@ This review covers all 121 distinct nonblank building names in the simulator’s
 
 ## Sources
 
-Checked against the [Queen’s residence list](https://www.queensu.ca/residences/buildings), [facilities directory](https://www.queensu.ca/facilities/accessibility/building-directory), [Abramsky House entry](https://www.queensu.ca/encyclopedia/a/abramsky-house), and the simulator’s [building profiles](src/buildings.js), [architecture](src/architecture.js), [landmarks](src/landmarks.js), [frontages](src/fronts.js), [halls](src/halls.js), [residences](src/residences.js) [JDUC wing](src/jduc.js) and [academic buildings](src/academic.js).
+Checked against the [Queen’s residence list](https://www.queensu.ca/residences/buildings), [facilities directory](https://www.queensu.ca/facilities/accessibility/building-directory), [Abramsky House entry](https://www.queensu.ca/encyclopedia/a/abramsky-house), and the simulator’s [building profiles](src/buildings.js), [architecture](src/architecture.js), [landmarks](src/landmarks.js), [frontages](src/fronts.js), [halls](src/halls.js), [residences](src/residences.js), [JDUC wing](src/jduc.js), [academic buildings](src/academic.js) and [student life and facilities](src/services.js).
 
 ### Phase 2 references
 
@@ -190,3 +192,13 @@ Checked against the [Queen’s residence list](https://www.queensu.ca/residences
 - [Robert Sutherland Hall](https://www.queensu.ca/encyclopedia/r/robert-sutherland-hall)
 - [The Law Building](https://www.queensu.ca/encyclopedia/l/law-building)
 - [John Watson Hall](https://www.queensu.ca/encyclopedia/w/watson-hall)
+
+### Phase 3 references
+
+- [ASUS Offices](https://www.queensasus.com/services-overview), [Abramsky House](https://www.queensu.ca/encyclopedia/a/abramsky-house) and [Ban Righ Centre](https://www.queensu.ca/encyclopedia/b/ban-righ-centre)
+- [Campus Bookstore](https://www.queensu.ca/encyclopedia/c/campus-bookstore) and [Central Heating Plant](https://www.queensu.ca/encyclopedia/c/central-heating-plant)
+- [Four Directions](https://www.queensu.ca/fourdirections/), [Geneva House](https://www.genevahouse.ca/) and [Grey House](https://www.queensu.ca/encyclopedia/g/grey-house)
+- [Macklem House](https://www.queensu.ca/encyclopedia/m/katherine-bermingham-macklem-house) and [Community Housing office location](https://www.queensu.ca/community-housing/contact-us)
+- [Rideau Building](https://www.queensu.ca/encyclopedia/r/rideau-building) and its [Stuart Street entrance](https://www.queensu.ca/facilities/accessibility/building-directory/rideau-building)
+- [The Grad Club](https://www.thegradclub.ca/), [University Club](https://www.queensu.ca/encyclopedia/u/university-club) and [Yellow House](https://www.queensu.ca/gazette/stories/building-portfolio-inclusivity-and-community-queen-s)
+- [Former KCVI exterior](https://nationaltrustcanada.ca/nt-endangered-places/kingston-collegiate-vocational-institute-kcvi) and [Queen’s project update](https://www.queensu.ca/gazette/stories/queen-s-upgrades-spaces-learning-and-campus-life)

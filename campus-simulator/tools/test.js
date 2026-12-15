@@ -3,9 +3,13 @@ import { chromium } from 'playwright-core'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { academicSpec } from '../src/academic.js'
-import { stops, extra, free, buildings } from '../src/map.js'
+import { serviceSpec } from '../src/services.js'
+import { stops, extra, free, buildings, mapPin } from '../src/map.js'
 import assert from 'node:assert/strict'
 for (const s of [...stops, ...extra]) assert(free(s.x, s.z), s.name)
+const services = buildings.filter(([name]) => serviceSpec(name))
+assert.equal(services.length, 18)
+assert.equal(new Set(services.map(([name]) => name)).size, 17)
 const sites = buildings.filter(([name, height]) => academicSpec(name, height))
 assert.equal(new Set(sites.map(([name]) => name)).size, 27)
 assert.deepEqual(
@@ -16,11 +20,11 @@ assert.deepEqual(
   [3, 5],
 )
 for (const [i, a] of [...stops, ...extra].entries())
-  for (const b of [...stops, ...extra].slice(0, i))
-    assert(
-      Math.hypot(a.tx - b.tx, a.tz - b.tz) > 30.6,
-      'Overlapping map pins for ' + a.name + ' and ' + b.name,
-    )
+  for (const b of [...stops, ...extra].slice(0, i)) {
+    const [x, z] = mapPin(a),
+      [u, v] = mapPin(b)
+    assert(Math.hypot(x - u, z - v) > 30.6, 'Overlapping map pins for ' + a.name + ' and ' + b.name)
+  }
 mkdirSync('.cache', { recursive: true })
 const browser = await chromium.launch({
   channel: 'chrome',
@@ -54,11 +58,15 @@ try {
   await search.pressSequentially('smith')
   assert.match(await results.innerText(), /David C/)
   await search.fill('')
-  assert.equal(await results.count(), 68)
+  assert.equal(await results.count(), 85)
   await search.fill('Agnes')
   assert.match(await results.innerText(), /43.*Agnes/s)
   await search.fill('68')
   assert.match(await results.innerText(), /John Watson Hall/)
+  await search.fill('82')
+  assert.match(await results.innerText(), /The Grad Club/)
+  await search.fill('85')
+  assert.match(await results.innerText(), /KCVI/)
   await search.fill('')
   await click('#dismiss')
   await click('#time')
@@ -94,7 +102,7 @@ try {
   await shot('mobilemap')
   await click('#dismiss')
   assert.deepEqual(errors, [])
-  console.log('Offline controls, movement, tour, persistence, 68 destinations, mobile layout passed.')
+  console.log('Offline controls, movement, tour, persistence, 85 destinations, mobile layout passed.')
 } finally {
   console.log(errors)
   await browser.close()

@@ -3,7 +3,7 @@ import { life } from './life.js'
 import * as T from 'three'
 import { architecture } from './architecture.js'
 import { landscape, sky } from './outdoors.js'
-import { stops, extra, ground, blocked, free, clamp, canvas, drawMap } from './map.js'
+import { stops, extra, ground, blocked, free, clamp, canvas, drawMap, mapPin } from './map.js'
 import { walker } from './walker.js'
 const $ = (s) => document.querySelector(s)
 const use = (s, id) => $(s + ' use').setAttribute('href', '#' + id)
@@ -587,8 +587,7 @@ function init() {
         c.restore()
       }
       for (let [i, s] of points.entries()) {
-        const u = s.tx,
-          v = s.tz
+        const [u, v] = mapPin(s)
         c.beginPath()
         c.arc(u, v, 15.3, 0, Math.PI * 2)
         c.fillStyle = goal === s ? '#f9b531' : cfg.visited.includes(i) ? '#257956' : '#1a304d'
@@ -612,7 +611,8 @@ function init() {
       let s,
         best = 19
       for (const candidate of points) {
-        const d = Math.hypot(u - candidate.tx, v - candidate.tz)
+        const [px, pz] = mapPin(candidate)
+        const d = Math.hypot(u - px, v - pz)
         if (d < best) {
           s = candidate
           best = d

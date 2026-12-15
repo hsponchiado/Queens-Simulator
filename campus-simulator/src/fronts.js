@@ -1,3 +1,4 @@
+import { serviceFronts } from './services.js'
 import { academicFronts } from './academic.js'
 import { residenceFronts } from './residences.js'
 import { ground, addBlock } from './map.js'
@@ -453,6 +454,7 @@ export function campusFronts(scene, kit, sign) {
     }
     flush()
   }
+  serviceFronts(kit, { south, sign, doorway, railings, footprint })
   academicFronts(kit, { south, sign, doorway, railings, footprint })
   residenceFronts(kit, { south, sign, doorway, railings, footprint })
   westWing(scene, kit, { sign, doorway, footprint })
