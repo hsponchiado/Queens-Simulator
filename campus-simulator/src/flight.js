@@ -1,3 +1,4 @@
+import { residenceSpec } from './residences.js'
 import { free, ground, clamp, buildings, stops, extra } from './map.js'
 
 // Clearance envelopes cover roofs and stepped façades, widening the approach
@@ -9,8 +10,9 @@ const roofs = buildings.map(([name, height, p]) => {
     z0 = Math.min(...zs),
     x1 = Math.max(...xs),
     z1 = Math.max(...zs)
+  const residence = residenceSpec(name, (x0 + x1) / 2, (z0 + z1) / 2, height)
   const top = Math.max(
-    height + 7,
+    (residence?.height ?? height) + 7,
     name === 'Grant Hall' ? 42 : /Goodwin|Walter Light|Victoria Hall/.test(name) ? 33 : 24,
   )
   return { x0, x1, z0, z1, top: top + ground((x0 + x1) / 2, (z0 + z1) / 2) }

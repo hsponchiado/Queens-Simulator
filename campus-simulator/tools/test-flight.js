@@ -29,6 +29,9 @@ try {
   await p.waitForSelector('#loading', { state: 'hidden' })
   await p.keyboard.press('f')
   await p.waitForSelector('#climb', { state: 'visible' })
+  // The controls appear before the first airborne frame writes the altitude.
+  const altitudeReady = () => Number.isFinite(parseInt(document.querySelector('#altitude').textContent))
+  await p.waitForFunction(altitudeReady)
   const altitude = async () => parseInt(await p.innerText('#altitude'))
   const start = await altitude()
   await p.screenshot({ path: '.cache/views/flight.jpg', quality: 93 })
@@ -65,6 +68,7 @@ try {
   await mobile.waitForSelector('#climb')
   const dev = await mobile.context().newCDPSession(mobile)
   const pt = await mobile.locator('#up').boundingBox()
+  await mobile.waitForFunction(altitudeReady)
   const h = parseInt(await mobile.innerText('#altitude'))
   await dev.send('Input.dispatchTouchEvent', {
     type: 'touchStart',

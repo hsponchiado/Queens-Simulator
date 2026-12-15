@@ -313,6 +313,7 @@ function init() {
     $('#run').classList.toggle('active', running)
   }
   addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLInputElement && e.target.type === 'search') return
     if (e.key.toLowerCase() === 'm' && !e.repeat && !e.metaKey && !e.ctrlKey) {
       panel.open ? panel.close() : openMap()
       return
@@ -558,7 +559,10 @@ function init() {
   function openMap() {
     open('Campus map', true)
     section('', '<p>Choose a place to travel nearby. North is up. The blue arrow shows your position.</p>')
-    const box = section('mapview', '<div id="mapholder"></div><div id="places"></div>')
+    const box = section(
+      'mapview',
+      '<div id="mapholder"></div><div id="places"><input type="search" id="findPlace" placeholder="Find a place or number" aria-label="Find a place or number"><span id="noPlace" hidden>No matching places</span></div>',
+    )
     const points = [...stops, ...extra]
     const big = canvas(1200, (c) => {
       c.translate(653, 593)
@@ -626,6 +630,25 @@ function init() {
       const row = button($('#places'), '', () => travel(s))
       row.className = 'place' + (goal === s ? ' active' : '')
       row.innerHTML = '<i>' + (i + 1) + '</i>' + s.name
+    }
+    const search = $('#findPlace'),
+      list = $('#places')
+    const normalize = (name) =>
+      name
+        .normalize('NFD')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '')
+    const rows = [...list.querySelectorAll('button')]
+    search.oninput = () => {
+      const query = normalize(search.value)
+      rows.forEach((row, i) => {
+        row.hidden = String(i + 1) !== query && !normalize(points[i].name).includes(query)
+      })
+      $('#noPlace').hidden = rows.some((row) => !row.hidden)
+      list.scrollTop = 0
+    }
+    search.onkeydown = (e) => {
+      if (e.key === 'Enter') rows.find((row) => !row.hidden)?.click()
     }
   }
   $('#dismiss').onclick = () => panel.close()

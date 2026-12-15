@@ -231,6 +231,8 @@ export function architecture(scene) {
   const chunks = new Map()
   for (let [name, height, p] of buildings) {
     if (name === 'Grant Hall') continue
+    // The folded west wing has its own walls, podium and roof.
+    if (name.includes('Deutsch') && p.some(([, z]) => z < -300)) continue
     const xs = p.map((t) => t[0]),
       zs = p.map((t) => t[1]),
       x = (Math.max(...xs) + Math.min(...xs)) / 2,

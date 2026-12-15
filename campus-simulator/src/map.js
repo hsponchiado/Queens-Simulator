@@ -1,5 +1,10 @@
 import data from './data.json' with { type: 'json' }
-export const { buildings, roads, land, trees, shore, heights } = data
+export const { roads, land, trees, shore, heights } = data
+// An unnamed duplicate inside Brant House used to protrude through the roof
+// and push the flight camera up over an invisible tower.
+export const buildings = data.buildings.filter(
+  ([name, height, p]) => name || height !== 34 || p[0][0] !== -386.11,
+)
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 export const mix = (a, b, t) => a + (b - a) * t
 export const randGen = (s) => () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296
@@ -126,11 +131,25 @@ export const extra = [
   ['Chernoff Hall', -282, 116, -292, 153, 0.171],
   ['Ellis Hall', -36, -27, -64, -31, 0.123],
   ['Mackintosh-Corry Hall', -137, 48, -148, 15, 0.205],
-  ['JDUC', -22, -193, 0, -231, 0.17],
+  ['JDUC · Union St', -22, -193, 0, -231, 0.17],
   ['Walter Light Hall', 256, -163, 270, -201, 0.183],
   ['Beamish-Munro Hall', 150, -204, 182, -224, 0.131],
   ['Miller Hall', 172, -198, 199, -159, 0.186],
   ['Gordon Hall', 49, -212, 58, -173, 0.165],
+  ['Adelaide Hall', -34, 209, -63, 195, 0.161],
+  ['Brant House', -356, 248, -374, 268, 0.279],
+  ['Chown Hall', -142, 244, -146, 214, 0.174],
+  ['David C. Smith House', -244, 238, -278, 261, 0.185],
+  ['Endaayaan – Tkanónsote', -355, -43, -395, -38, 0.151],
+  ['Gordon-Brockington House', -480, 284, -461, 302, 0.241],
+  ['Harkness Hall', -199, -415, -208, -437, 0.118],
+  ['Leggett Hall', -193, 221, -205, 252, 0.173],
+  ['Leonard Hall', -428, 135, -417, 165, 0.207],
+  ['McNeill House', -352, 221, -386, 224, 0.14],
+  ['Morris Hall', -341, 345, -372, 336, 0.14],
+  ['Waldron Tower', 341, 366, 314, 327, 0.312],
+  ['Watts Hall', -376, 198, -344, 206, 0.179],
+  ['JDUC · University Ave', -42, -270, -20, -292, 0.201],
 ].map(([name, x, z, tx, tz, pitch]) => ({ name, x, z, tx, tz, pitch }))
 export function canvas(size, paint, h = size) {
   const c = document.createElement('canvas')

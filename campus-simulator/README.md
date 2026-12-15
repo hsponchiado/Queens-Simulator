@@ -13,7 +13,7 @@ The walk starts on University Avenue in Kingston, Ontario. Head toward the clock
 | F or Fly | Take off or land on nearby open ground |
 | E / Q | Climb or descend while flying |
 | Hold Shift | Run on foot or boost in flight |
-| M or minimap | Jump to one of 27 destinations or choose open ground |
+| M or minimap | Search 41 destinations by name or number, or choose open ground |
 | Escape or gear | Settings |
 | Time display | Choose morning, afternoon, sunset or night |
 | Speaker | Toggle wind ambience and visit chimes |
@@ -30,9 +30,17 @@ Press **F** again or choose **Land** to walk. When the ground directly below is 
 
 This unofficial outdoor reconstruction covers Main Campus and nearby neighbourhoods down to Lake Ontario. It uses local metres relative to Grant Hall. The terrain comes from a smoothed 20 m elevation grid. Building heights use map tags when available and estimates elsewhere. The main tour stops have custom façades. The surrounding buildings use style profiles for their masonry, glazing, roof forms, and window layouts. Dimensions, secondary elevations, landscaping, student traffic, and lighting remain artistic approximations. Buildings have exterior collision only. Courtyards and construction changes may differ from reality. West Campus and interiors are outside the model. Use the [official visitor map](https://www.queensu.ca/visit) for navigation.
 
+## Phase 1 residences and JDUC
+
+Press **M** and search for **41** to see the JDUC from University Avenue. This [street view](jduc.jpg) shows how eight projecting masonry bays frame a recessed lobby and meet the glass link to the older limestone building. For the Union Street entrance, choose **23**. Use **F** to see the folds from above.
+
+[View the residence gallery](residences.jpg) or open the [building checklist](building-checklist.md). Stops **28–40** follow the checklist order. All thirteen have custom façades and entrances. Look for Adelaide’s oriel, the glazed study lounges at Brant and David C. Smith, Harkness’s brick bands and the sawtooth walls of Waldron Tower.
+
+These stylized exteriors use the [Queen’s residence photographs](https://www.queensu.ca/residences/buildings), the [Queen’s Encyclopedia](https://www.queensu.ca/encyclopedia/), the supplied University Avenue street view and [photographs of the JDUC renovation](https://www.architecturalrecord.com/articles/18036-mjma-and-hdr-rejuvenate-queens-universitys-john-deutsch-centre-in-ontario) as visual references. Dimensions, roof details and secondary façades are estimates. The geometry is in [residences.js](src/residences.js) and [jduc.js](src/jduc.js).
+
 ## Architecture
 
-[See the eleven new building views and flight mode](halls.jpg). The new stops are numbered 17–27 on the map. The main models are in `src/halls.js`, with flight and landing in `src/flight.js`. Roof heights, secondary wings and decorative details are approximations.
+[See the eleven new building views and flight mode](halls.jpg). Those stops are numbered 17–27 on the map. The main models are in `src/halls.js`, with flight and landing in `src/flight.js`. Roof heights, secondary wings and decorative details are approximations.
 
 The [Queen’s interactive map at Gordon Hall](https://map.queensu.ca/?id=1955#!ct/62352?m/571372?s/) helped place the Union Street buildings. The [facilities directory](https://www.queensu.ca/facilities/accessibility/building-directory/gordon-hall) informed the entrance and stair layout. The newer JDUC exterior follows [the renovation photographs](https://www.architecturalrecord.com/articles/18036-mjma-and-hdr-rejuvenate-queens-universitys-john-deutsch-centre-in-ontario). The Queen’s Encyclopedia provides visual references for [Jeffery](https://www.queensu.ca/encyclopedia/j/jeffery-hall), [Ban Righ](https://www.queensu.ca/encyclopedia/b/ban-righ-hall), [Stirling](https://www.queensu.ca/encyclopedia/s/stirling-hall), [Chernoff](https://www.queensu.ca/encyclopedia/c/chernoff-hall), [Ellis](https://www.queensu.ca/encyclopedia/e/ellis-hall), [Mackintosh-Corry](https://www.queensu.ca/encyclopedia/m/mackintosh-corry-hall), [Walter Light](https://www.queensu.ca/encyclopedia/w/walter-light-hall), [Beamish-Munro](https://www.queensu.ca/encyclopedia/b/beamish-munro-hall), [Miller](https://www.queensu.ca/encyclopedia/m/miller-hall) and [Gordon](https://www.queensu.ca/encyclopedia/g/gordon-hall).
 

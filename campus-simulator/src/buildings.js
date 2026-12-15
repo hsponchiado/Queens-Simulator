@@ -1,3 +1,4 @@
+import { residenceSpec, residenceWall } from './residences.js'
 import * as T from 'three'
 import { ground, randGen } from './map.js'
 import { trim, sill, grey, cream, red, dark, tile, bronze } from './facade.js'
@@ -16,8 +17,6 @@ const types = {
   civic: ['panel', 0xd5d4c9, 'glass', 4.2, 3.32, 0.79],
   residence: ['stone', 0xd5cab7, 'dorm', 3.7, 1.58, 0.52],
   panels: ['panel', 0xd7d0c7, 'blinds', 3.5, 2.52, 0.65],
-  granite: ['stone', 0xe4ddd6, 'black', 3.95, 1.31, 1],
-  sandstone: ['panel', 0xe8c794, 'aqua', 4.42, 1.83, 0.87],
   brick: ['brick', red, 'round', 3.35, 1.5, 0.64],
   georgian: ['brick', 0xc28365, 'sash', 3.36, 1.33, 0.56],
   hospital: ['brick', 0xe5d3c7, 'ribbon', 4, 3.67, 0.51],
@@ -57,14 +56,7 @@ function profile(n, x, z, h, rnd) {
   if (n.includes('Biosciences')) return ['biology', 18.4]
   if (/Chernoff|Integrated Learning|Medicine|Cancer Research/.test(n)) return ['civic', Math.max(15, h)]
   if (/Botterell|Clinical|Goodwin|Dupuis|Walter Light|Kinesiology/.test(n)) return ['ribbon', h]
-  if (/Brant House|Smith House|Endaayaan/.test(n)) return ['sandstone', h]
-  if (/Watts|Leggett|Waldron/.test(n)) return ['granite', h]
-  if (/Gordon-Brockington|McNeill|Leonard|Morris Hall/.test(n)) return ['panels', h]
-  if (
-    /Adelaide|Chown|Ban Righ|Gordon Hall|Nicol|Jackson|Kathleen Ryan|Miller|Sutherland|Law Building|LaSalle/.test(
-      n,
-    )
-  )
+  if (/Ban Righ|Gordon Hall|Nicol|Jackson|Kathleen Ryan|Miller|Sutherland|Law Building|LaSalle/.test(n))
     return ['college', h]
   if (/Old Medical|Carruthers|Clark Hall|Cataraqui|University Club|Court House/.test(n)) return ['ashlar', h]
   if (/Church|Cathedral|Anglican/.test(n)) return ['romanesque', h]
@@ -79,7 +71,8 @@ export function buildDistricts(chunks, kit, flush) {
   for (const group of chunks.values()) {
     for (let [n, height, ring, x, z] of group) {
       const y = ground(x, z),
-        [type, h] = profile(n, x, z, height, rnd),
+        res = residenceSpec(n, x, z, height),
+        [type, h] = res ? ['residence', res.height] : profile(n, x, z, height, rnd),
         top = y + h
       let [material, color, pattern, bay, width, frac] = types[type]
       const surface = { stone: wall, panel: panels, brick, concrete: solid }[material]
@@ -124,6 +117,10 @@ export function buildDistricts(chunks, kit, flush) {
         const F = facade(X, y, Z, dx, dz),
           { block, plane, window } = F
         const bottom = Math.min(-3, ground(a, b) - y - 1, ground(u, v) - y - 1)
+        if (res) {
+          residenceWall(res, F, kit, w, bottom, i)
+          continue
+        }
         plane(surface, 0, bottom, w, h - bottom, 0, color)
         if (w > longest) {
           axis = [dx, dz]
@@ -218,7 +215,7 @@ export function buildDistricts(chunks, kit, flush) {
         )
           continue
         const course = (v, t, k, d = 0.033) => plane(solid, 0, v, w, t, d, k)
-        course(h - 0.27, 0.27, type === 'iron' || type === 'granite' ? dark : sill)
+        course(h - 0.27, 0.27, type === 'iron' ? dark : sill)
         course(-1.45, 1.94, material === 'brick' ? 0xb4a997 : 0x9b978e)
         const strip = type === 'ribbon' || type === 'concrete'
         const count = w < 1.28 ? 0 : Math.max(1, Math.round(w / bay))
@@ -250,7 +247,6 @@ export function buildDistricts(chunks, kit, flush) {
               }
             }
           }
-          if (type === 'sandstone' && j % 3 === 0) ww *= 0.57
           for (let l = 0; l < levels; l++) {
             if (type === 'gym' && l > 0) continue
             const entry =
@@ -309,16 +305,6 @@ export function buildDistricts(chunks, kit, flush) {
             solid.quad(P(l, 0, d), P(r, 0, d), P(r, H, (t + b) / 2), P(l, H, (t + b) / 2), k)
           for (let a of [l, r]) solid.face([P(a, 0, b), P(a, 0, t), P(a, H, (t + b) / 2)], color)
         }
-      }
-      if (n === 'David C. Smith House' || n === 'Brant House') {
-        const X = n === 'Brant House' ? -367 : -264,
-          Z = n === 'Brant House' ? 266 : 260
-        const w = 8,
-          base = n === 'Brant House' ? h - 11 : 3.5
-        const f = facade(X - 2, y, Z - 1, -1, 0)
-        f.block(0, base, w, h - base, 1.4, w, dark)
-        f.curtain(0, base, w, h - base, 1.42, 4)
-        facade(X + 2, y, Z + 1, 0, -1).curtain(0, base, 7.2, h - base, 0.02, 4)
       }
     }
     flush()
