@@ -129,6 +129,8 @@ export function buildDistricts(chunks, kit, flush) {
         const bottom = Math.min(-3, ground(a, b) - y - 1, ground(u, v) - y - 1)
         // The two elevations overlooking the Division Street lot share a custom model.
         if (
+          (n === 'The Law Building' && Z < -182) ||
+          (n === 'Goodes Hall' && Z < -227 && Z > -238 && X > -181) ||
           (n === 'Mitchell Hall' && X > 106 && Z < -227) ||
           (n === 'Kinesiology Building' && (Z > -270 || Z < -312.7 || X > 153))
         ) {

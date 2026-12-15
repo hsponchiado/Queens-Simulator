@@ -150,7 +150,7 @@ function init(crest) {
     overlook = s.name === 'Tindall Field' || s.name === 'Nixon Field' ? 1 : 0
     descending = false
     pitch =
-      [0.074, 0.125, 0.143, 0.15, 0.165, 0.203, 0.014, 0.151, 0.042][s.id] ??
+      [0.074, 0.125, 0.143, 0.15, 0.21, 0.203, 0.014, 0.151, 0.042][s.id] ??
       {
         'ARC · Queen’s Centre': 0.124,
         'Goodwin Hall': 0.2,

@@ -109,7 +109,10 @@ export function landscape(scene) {
       [-57, -240, -46, -222, 15],
       [-52, -244, -62, -226, 11],
       [-192, -205, -192, -199, 5],
-      [-211, -221, -203, -201, 5],
+      [-211, -221, -203, -201, 3.5],
+      [-176.15, -234, -174.5, -200, 5.6],
+      [-151, -189, -111, -188, 8],
+      [-142, -188, -142, -195, 14],
       [129, 52, 129, 66, 4.76],
       [214, 20, 213, 42, 3.61],
       [25, 52, 25, 65, 5.5],
@@ -343,6 +346,8 @@ export function landscape(scene) {
       !forced &&
       (!isGrass(x, z) ||
         // Keep the broad museum frontage and the glass stair and entrance towers visible.
+        (x > -242 && x < -147 && z > -235 && z < -181) ||
+        (x > -155 && x < -101 && z > -203 && z < -180) ||
         (x > 107 && x < 174 && z < -215 && z > -321) ||
         (x > -68 && x < -40 && z > 52 && z < 101) ||
         (x > -202 && x < -159 && z > -201 && z < -171) ||
@@ -409,6 +414,9 @@ export function landscape(scene) {
     plant(...p, true)
   for (let [x, z] of trees) plant(x, z)
   for (let i = 0; i < 3800; i++) plant(rnd() * 1110 - 585, rnd() * 960 - 540)
+  // Frame the Smith lawn without obscuring the new entrance or the sign.
+  plant(-155, -212, 8.3, 0xb6b543, true)
+  plant(-150, -220, 6.1, 0xd48629, true)
   // Small trees along Kin's Division Street hedge keep the glass corner open.
   plant(155.84, -276.74, 4.66, 0xc1b132, true)
   plant(156.61, -283.91, 5.54, 0xadbd54, true)

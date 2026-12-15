@@ -743,20 +743,87 @@ export function academicFronts(kit, { south, sign, doorway, railings, footprint 
     flush()
   }
   {
-    const f = south(-143.74, -186.65, N + 0.029, 2.72)
-    f.block(0, -1, 13.65, 15.78, 1.42, 7.76, 0xc9c4b9, panels)
-    f.curtain(-1.72, -0.24, 9.72, 14.76, 1.51, 4, 3, alloy)
-    for (let j = 0; j < 3; j++) sash(f, 4.82, 1.32 + j * 4.49, 2.61, 2.87, 1.59, 'black')
-    for (let u of [-6.69, 3.2, 6.59]) f.block(u, -0.49, 0.28, 15.26, 1.94, 0.77, pearl)
-    f.block(0, 14.49, 13.98, 0.47, 2.02, 8.43, grey)
-    doorway(f, -1.52, 0.18, 4.97, 3.24, 1.98, 4, alloy)
-    f.block(-0.21, 3.91, 16.31, 0.43, 5.63, 5.98, 0x493d36)
-    f.block(-0.21, 3.84, 16.21, 0.1, 5.56, 5.83, 0xa3734c)
-    for (let i of [-6.57, 3.29, 6.38]) solid.rod(...f.pt(i, -0.74, 4.87), 0.128, 4.72, alloy)
-    sign(f, 'FACULTY OF LAW', 3.76, 5.26, 5.71, -1.43, true)
-    f.block(-18.41, 13.85, 10.43, 2.43, -0.14, 6.72, slate)
-    for (let j = 0; j < 6; j++) f.block(-18.41, 14.01 + j * 0.38, 10.6, 0.128, 0.01, 0.43, alloy)
-    footprint(f, 0, 13.88, 1.79)
+    // Union Street: limestone basement, two window courses and fluted upper cladding.
+    const f = south(-143.74, -186.65, N + 0.029, 2.83)
+    const centre = -23.2,
+      width = 33.2
+    f.block(centre, -1.2, width, 5.1, -0.46, 2.9, 0xc8b495, wall)
+    f.block(centre, 3.5, width, 4.29, -0.48, 3, 0xcabb9e)
+    f.block(centre, 7.74, width, 6.36, -0.45, 3, 0xb5a892)
+    for (let i = 0; i < 164; i++)
+      f.block(centre - width / 2 + i * 0.202, 7.76, 0.048, 6.15, -0.36, 0.13, 0xd1c4ad)
+    for (const v of [3.52, 7.68, 13.86]) f.block(centre, v, width + 0.12, 0.19, -0.21, 0.44, 0xd5cbb8)
+    for (let j = 0; j < 18; j++) {
+      const u = centre + ((j - 8.5) * width) / 18
+      f.window('black', u, 0.34, 1.04, 0.96, -0.38)
+      for (const v of [3.87, 9.35]) {
+        const accent = v > 9 && (j === 5 || j === 12)
+        const frame = accent ? dark : pearl
+        if (accent) f.block(u, v - 0.25, 1.41, 4.48, -0.15, 0.4, 0x423d37)
+        f.block(u, v, 1.32, 3.14, -0.06, 0.55, frame)
+        f.window(v > 9 ? 'atrium' : 'kinPane', u, v + 0.09, 1.16, 2.95, 0.01, j % 4 ? 0xd1d1bb : 0xa4a7a6)
+        for (const t of [0.8, 2.34]) f.block(u, v + t, 1.23, 0.075, 0.09, 0.15, frame)
+        f.block(u, v - 0.08, 1.4, 0.14, 0.12, 0.42, frame)
+      }
+    }
+    for (let i = 0; i <= 180; i++) f.block(-39.6 + i * 0.18, -0.1, 0.038, 1.7, 0.65, 0.05, dark)
+    f.block(centre, 1.58, width, 0.08, 0.68, 0.1, dark)
+    for (let j = 0; j < 7; j++) f.block(-12.5, 14.18 + j * 0.263, 11.9, 0.14, -1.4, 0.68, dark)
+    for (let j = 0; j <= 6; j++) f.block(-18.4 + j * 1.96, 13.96, 0.093, 1.99, -1.32, 0.84, bronze)
+
+    // Two planes of glass meet at a projecting corner above the vestibule.
+    f.block(0, -1, 13.45, 17.55, 0.72, 7.7, bronze)
+    const apex = 1.61
+    for (const [a, b, da, db, n] of [
+      [-6.75, apex, 0.83, 3.12, 7],
+      [apex, 6.75, 3.12, 0.83, 4],
+    ]) {
+      const [x, y, z] = f.pt(a, 0, da)
+      const g = south(x, z, N + 0.029 + Math.atan2(db - da, b - a), y)
+      const w = Math.hypot(b - a, db - da)
+      g.block(w / 2, 5.04, w, 11.47, 0, 2.6, bronze)
+      for (let i = 0; i < n; i++) {
+        const u = ((i + 0.5) * w) / n
+        g.window('kinPane', u, 5.12, w / n, 11.14, 0.041, i % 3 ? 0xe0eada : 0xcad9d5)
+        g.block(u - w / n / 2, 5, 0.057, 11.43, 0.1, 0.15, bronze)
+      }
+      for (const v of [5.2, 8.44, 10.1, 14.21, 16.22]) g.block(w / 2, v, w, 0.103, 0.15, 0.21, alloy)
+      for (const u of [0, w]) g.block(u, 5, 0.19, 11.48, 0.2, 0.31, alloy)
+      g.block(w / 2, 16.45, w + 0.16, 0.23, 0.21, 2.95, slate)
+      if (a === apex) {
+        for (const v of [9.82, 11.85, 13.34]) g.block(3.25, v, 2.56, 0.16, 0.35, 0.39, dark)
+        for (const u of [2.03, 4.47]) g.block(u, 9.82, 0.14, 3.68, 0.36, 0.35, dark)
+      }
+    }
+    f.curtain(0, -0.14, 13.4, 5.18, 0.79, 9, 1, alloy)
+    f.block(0, 3.52, 13.47, 0.47, 1.05, 0.36, bronze)
+    f.block(0, 4.63, 15.39, 0.52, 5.09, 5.84, 0x3c3836)
+    for (const u of [-6.92, -0.21, 6.94]) {
+      solid.rod(...f.pt(u, -0.34, 4.53), 0.117, 5, alloy)
+      f.block(u, -0.31, 0.5, 0.46, 4.82, 0.59, sill)
+      f.block(u, 4.54, 0.29, 0.12, 4.93, 4.5, bronze)
+    }
+    for (let i = -3; i <= 3; i++) f.block(i * 1.91, 4.596, 0.23, 0.049, 3.91, 0.23, 0xffefc6)
+    f.block(-3.58, -0.38, 4.38, 3.76, 3.96, 3.8, alloy)
+    f.curtain(-3.58, -0.07, 4.31, 2.82, 3.99, 4, 1, pearl)
+    doorway(f, -3.58, -0.01, 2.43, 2.66, 4.21, 1, pearl)
+    f.block(-3.58, 2.92, 4.53, 0.52, 4.44, 3.85, grey)
+    for (const u of [3.55, 5.33]) f.block(u, -0.24, 0.092, 1.47, 4.74, 0.12, alloy)
+    sign(f, 'LAW BUILDING', 0.51, 2.17, 4.8, 4.44, true)
+    f.block(4.44, 0.42, 2.22, 0.47, 4.77, 0.18, 0x142948)
+    footprint(f, 0, 13.44, 1.02)
+    footprint(f, -3.58, 4.46, 4.28)
+    for (const u of [-20, -31]) {
+      f.block(u, 0.48, 3.22, 0.13, 4.48, 0.69, bronze)
+      f.block(u, 0.72, 3.22, 0.47, 3.91, 0.11, bronze)
+      for (const t of [-1, 1]) f.block(u + t, -0.22, 0.09, 1.37, 4, 0.11, dark)
+      footprint(f, u, 3.23, 4.5, 3.75)
+    }
+    for (const u of [-13, -33]) {
+      solid.rod(...f.pt(u, -0.2, 5.31), 0.077, 4.37, bronze)
+      solid.rod(...f.pt(u, 3.98, 5.31), 0.158, 0.52, 0xfff6de, 0.29)
+      solid.rod(...f.pt(u, 4.5, 5.31), 0.31, 0.2, bronze, 0.045)
+    }
     flush()
   }
   {

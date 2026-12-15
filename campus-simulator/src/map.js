@@ -1,5 +1,7 @@
 import data from './data.json' with { type: 'json' }
-export const { roads, land, trees, shore, heights } = data
+export const { roads, trees, shore, heights } = data
+// The parking polygon at Goodes overlaps the school and its west lawn.
+export const land = data.land.filter(([k, p]) => !(k === 'lot' && p[0][0] === -213.39 && p[0][1] === -280.72))
 export function segmentDistance(x, z, a, b) {
   const dx = b[0] - a[0],
     dz = b[1] - a[1],
@@ -124,10 +126,10 @@ export const stops = [
   ],
   [
     'Goodes Hall',
-    -218,
-    -177,
-    -201,
-    -209,
+    -175.4,
+    -194.5,
+    -171.5,
+    -231,
     'Head west along Union Street to the home of the Smith School of Business.',
   ],
   ['Victoria Hall', -268, 113, -274, 78.55, 'Cross to the residence side of campus, south of Tindall Field.'],
@@ -193,7 +195,7 @@ export const extra = [
   ['School of Medicine', 246, 122, 287, 100, 0.175],
   ['Richardson Laboratory', 141, 151, 128, 181, 0.182],
   ['Robert Sutherland Hall', -198, -200, -179, -171, 0.188],
-  ['The Law Building', -131, -213, -140, -187, 0.166],
+  ['The Law Building', -131, -214, -132, -187, 0.215],
   ['John Watson Hall', -172, 81, -181, 55, 0.214],
   ['ASUS Offices', -39, -357, -24, -361, 0.165, -24, -367],
   ['Abramsky House', 368, 113, 347, 106, 0.163],

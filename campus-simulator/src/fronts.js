@@ -1,3 +1,4 @@
+import { smithEntrance } from './smith.js'
 import { arcCourt, libraryRoof } from './university.js'
 import { divisionStreet } from './division.js'
 import { serviceFronts } from './services.js'
@@ -464,6 +465,7 @@ export function campusFronts(scene, kit, sign) {
   arc()
   arcCourt(kit, { south, sign, doorway, railings, footprint })
   libraryRoof(kit, south, footprint)
+  smithEntrance(scene, kit, { south, sign, doorway, railings, footprint })
   goodwin()
   victoria()
   biosciences()

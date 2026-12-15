@@ -234,14 +234,48 @@ export function landmarks(scene, kit) {
     f.block(0, -1.74, 22.38, 14.65, 0.14, 4, terracotta, brick)
     f.block(0, -1.8, 22.7, 3.21, 0.3, 4, grey, wall)
     f.block(0, 12.43, 22.86, 0.52, 0.39, 2.5, 0x983e28)
-    for (let i of [-1, 1]) {
-      const u = i * 7.52
-      f.gable(u, 12.81, 7.6, 2.72, 0.47, 10, red, brick)
-      for (let j = -1; j <= 1; j++) {
-        f.window('round', u + 1.99 * j, 2.13, 1.59, 3.91, 0.29)
-        f.window('tall', u + 1.99 * j, 7.61, 1.59, 4.18, 0.29)
+    function schoolBay(g, u, d) {
+      g.window('sash', u, 2.07, 1.47, 3.79, d)
+      g.window('tall', u, 7.34, 1.54, 4.31, d)
+      g.window('black', u, 0.15, 1.14, 0.94, d + 0.17)
+      for (const v of [1.93, 7.18]) g.block(u, v, 1.76, 0.16, d + 0.18, 0.38, trim)
+      for (let j = 0; j < 15; j++) {
+        const t = (Math.PI * j) / 15
+        g.beam(
+          u + 0.9 * Math.cos(t),
+          10.86 + 0.9 * Math.sin(t),
+          u + 0.9 * Math.cos(t + 0.195),
+          10.86 + 0.9 * Math.sin(t + 0.195),
+          d + 0.055,
+          0.107,
+          j % 2 ? 0x95452d : 0xb65935,
+        )
       }
     }
+    function pediment(g, u, d) {
+      g.gable(u, 12.81, 7.6, 2.28, d, 7, red, brick)
+      for (const side of [-1, 1]) g.beam(u + side * 3.8, 12.83, u, 15.09, d + 0.19, 0.17, 0x903622)
+      for (let j = -4; j <= 4; j++) {
+        const t = 0.29 * j
+        g.beam(
+          u + 0.46 * Math.sin(t),
+          12.86 + 0.46 * Math.cos(t),
+          u + 1.64 * Math.sin(t),
+          12.86 + 1.64 * Math.cos(t),
+          d + 0.16,
+          0.083,
+          0xc78b64,
+        )
+      }
+      g.block(u, 12.66, 7.91, 0.28, d + 0.25, 0.59, 0x963c27)
+    }
+    for (const i of [-1, 1]) {
+      const u = i * 7.52
+      pediment(f, u, 0.47)
+      for (let j = -1; j <= 1; j++) schoolBay(f, u + 1.99 * j, 0.29)
+    }
+    for (let j = -21; j <= 21; j++) f.block(j * 0.51, 12.09, 0.23, 0.36, 0.36, 0.3, 0x9b452b)
+    f.block(0, 6.59, 22.4, 0.21, 0.28, 0.18, 0x9a452e)
     // Red schoolhouse tower, four pointed corner pinnacles, pyramidal slate roof.
     const X = -191.09,
       Z = -210.25
@@ -267,18 +301,57 @@ export function landmarks(scene, kit) {
     entry.stairs(0, 0, 4.98, 1.22, 0.47)
     for (let j of [-1, 1]) {
       const g = facade(X + j * 11.35, y, -222.9, 0, -j)
-      g.block(0, -1.1, 28.4, 13.92, 0.63, 3.34, red, brick)
-      for (let i = -3; i <= 3; i++)
-        for (let k of [2.05, 7.48]) g.window('tall', i * 3.74, k, 1.83, 4.15, 0.79)
+      g.block(0, -1.1, 28.4, 13.92, 0.63, 3.34, terracotta, brick)
       g.block(0, -1.4, 28.6, 2.85, 0.8, 2.33, grey, wall)
+      for (const u of [-11.8, -8.9, -6, -2.9, 0, 2.9, 6, 8.9, 11.8]) schoolBay(g, u, 0.88)
+      for (const u of [-8.9, 8.9]) pediment(g, u, 1)
+      for (const v of [6.56, 12.62]) g.block(0, v, 28.65, 0.24, 1.02, 0.61, 0x953b29)
+      for (let k = -26; k <= 26; k++) g.block(k * 0.53, 12.11, 0.24, 0.47, 0.92, 0.34, 0xa44e32)
     }
+    // West court: two-storey glazed link beneath the projecting metal roof.
     const g = facade(-222.15, y, -221.13, 0.998, -0.057)
     g.block(0, -1, 37.4, 13.86, 0.14, 3.81, dark)
-    g.curtain(0, 0, 36.8, 12.41, 0.19, 11, 3)
+    for (let j = 0; j < 9; j++) {
+      const u = -5.2 + (j + 0.5) * 2.64
+      for (let v of [0, 4.55]) {
+        g.window(j % 3 === 1 ? 'opal' : 'fire', u, v, 2.63, v ? 7.78 : 4.54, 0.25)
+        g.block(u, v + 3.37, 1.28, 0.064, 0.32, 0.07, 0xffedbe)
+      }
+      g.block(u - 1.32, 0, 0.091, 12.42, 0.45, 0.23, bronze)
+    }
+    g.block(6.51, 4.46, 23.68, 0.18, 0.74, 0.95, trim)
+    g.block(6.51, 5.48, 23.68, 0.069, 0.36, 0.14, bronze)
+    for (let i = 0; i < 38; i++) g.block(i * 0.62 - 5.1, 4.53, 0.036, 1, 0.35, 0.08, dark)
     g.block(0, 12.49, 38.7, 0.74, 1.85, 4.8, sill)
-    g.block(0, 4.14, 36.9, 0.2, 0.95, 1.2, trim)
-    g.window('portal', 12, 0.08, 4.18, 3.91, 0.42)
-    sign(g, 'GOODES HALL', 4.44, 7.61, 1.26, 12, true)
+    for (let i = -7; i <= 7; i++) g.block(6.5 + i * 1.57, 12.37, 0.11, 0.15, 1.81, 2, bronze)
+    g.block(-11.91, -1, 13.42, 14.33, 2.03, 6, grey, wall)
+    for (const u of [-16.6, -11.9, -7.2]) {
+      g.curtain(u, 0.37, 2.79, 11.9, 2.09, 2, 3, sill)
+      g.block(u, 4.15, 2.86, 0.91, 2.37, 0.36, bronze)
+    }
+    g.window('portal', 14.7, 0, 4.18, 3.94, 0.51)
+    g.block(14.7, 3.99, 5.58, 0.33, 2.54, 2.56, bronze)
+    sign(g, 'GOODES HALL', 4.24, 4.61, 2.52, 14.7, true)
+    addBlock(box(-234, -221, 13.4, 5.7))
+    addBlock(box(-214, -222, 23.8, 3.1))
+    // Low silver pickets along the Union Street edge, with a gap for the walk.
+    const fence = facade(-223, ground(-223, -192), -192, 0.97, -0.243)
+    for (const v of [0.34, 0.89]) fence.block(0, v, 32, 0.056, 0.03, 0.07, 0x909da2)
+    for (let j = -48; j <= 48; j++) {
+      const post = j % 6 === 0
+      fence.block(j / 3, -0.55, post ? 0.11 : 0.047, post ? 1.78 : 1.61, 0.07, post ? 0.13 : 0.05, 0xa7b2b4)
+    }
+    addBlock(
+      [
+        [-16, -0.08],
+        [16, -0.08],
+        [16, 0.08],
+        [-16, 0.08],
+      ].map(([u, d]) => {
+        const [x, , z] = fence.pt(u, 0, d)
+        return [x, z]
+      }),
+    )
     addBlock(box(X, -206.4, 8, 0.83))
   }
   ontario()
