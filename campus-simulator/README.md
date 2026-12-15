@@ -20,7 +20,13 @@ Touch devices have a joystick, drag to look, and a Run toggle. Tour progress and
 
 ## Scope
 
-This unofficial outdoor reconstruction covers Main Campus and nearby neighbourhoods down to Lake Ontario. It uses local metres relative to Grant Hall. The terrain comes from a smoothed 20 m elevation grid. Building heights use map tags when available and estimates elsewhere. Grant Hall, Ontario Hall and selected other landmarks have custom architectural elements. The other façades, landscaping, student traffic, and lighting are artistic approximations. Buildings have exterior collision only. Courtyards and construction changes may differ from reality. West Campus and interiors are outside the model. Use the [official visitor map](https://www.queensu.ca/visit) for navigation.
+This unofficial outdoor reconstruction covers Main Campus and nearby neighbourhoods down to Lake Ontario. It uses local metres relative to Grant Hall. The terrain comes from a smoothed 20 m elevation grid. Building heights use map tags when available and estimates elsewhere. The main tour stops have custom façades. The surrounding buildings use style profiles for their masonry, glazing, roof forms, and window layouts. Dimensions, secondary elevations, landscaping, student traffic, and lighting remain artistic approximations. Buildings have exterior collision only. Courtyards and construction changes may differ from reality. West Campus and interiors are outside the model. Use the [official visitor map](https://www.queensu.ca/visit) for navigation.
+
+## Architecture
+
+[Compare four landmarks in the simulator](landmarks.jpg). The principal entrances and rooflines were modelled using public photographs as visual references. Some examples are [Goodes Hall](https://smith.queensu.ca/brand/downloads-templates/photo-downloads.php), [Stauffer Library](https://www.queensu.ca/history/undergraduate), [Douglas Library](https://commons.wikimedia.org/wiki/File:Douglas_Library_at_Dusk,_Queen%27s_University,_Kingston,_Canada.jpg), [Mitchell Hall](https://www.queensu.ca/alumnireview/articles/2013-11-09/a-new-campus-hub-of-innovation), [Theological Hall](https://www.queensu.ca/encyclopedia/t/theological-hall), [Summerhill](https://www.queensu.ca/alumni/events/summerhill-sendoff), [Victoria Hall](https://commons.wikimedia.org/wiki/File:Vic_Hall_11.jpg), [the JDUC](https://www.architecturalrecord.com/articles/18036-mjma-and-hdr-rejuvenate-queens-universitys-john-deutsch-centre-in-ontario) and [other residences](https://www.queensu.ca/residences/buildings). No photos are embedded in the 3D models.
+
+The procedural window atlas and oriented façade tools live in `src/facade.js`. Building profiles and repeated elements are in `src/buildings.js`. Custom structures are in `src/landmarks.js` and `src/architecture.js`, with vines and hedges in `src/planting.js`. Run `node tools/review.js 1 2 3 4` after a build and then `node tools/gallery.js` to refresh the comparison.
 
 ## Development
 
@@ -33,12 +39,12 @@ Use Node.js 22 or newer with npm. The baked map is included.
 - `npm run test:touch` checks touch movement and fast travel in mobile emulation.
 - `npm run test:tour` walks to all nine markers from the nearby arrival points, checks tour reset and samples rendering cadence.
 
-To refresh the map, run `python3 tools/bake.py` with Pillow and NumPy installed and rebuild. Source downloads are cached under `.cache`. If you update the geometry, check the handcrafted landmarks and rerun both tests. The controls and rendering loop are in `src/game.js`.
+To refresh the map, run `python3 tools/bake.py` with Pillow and NumPy installed and rebuild. Source downloads are cached under `.cache`. If you update the geometry, check the handcrafted landmarks and rerun the tests. The controls and rendering loop are in `src/game.js`.
 
 ## Credits
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The derived database in [src/data.json](src/data.json) is provided under ODbL 1.0. Elevation from [Mapzen terrain tiles](https://registry.opendata.aws/terrain-tiles/) in Terrarium format via AWS Open Data. Terrain [source attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 
-The [Queen’s building directory](https://www.queensu.ca/facilities/accessibility/building-directory) and [University Avenue history](https://www.queensu.ca/encyclopedia/u/university-avenue) informed the layout. Visual references included [Grant Hall in Maclean’s](https://macleans.ca/education/how-canadian-universities-are-evaluating-students-during-the-coronavirus-pandemic/) and [Ontario Hall from Queen’s Alumni](https://www.queensu.ca/alumni/events/fine-art-55th-anniversary-weekend). All scene geometry and graphics were generated for this walk.
+The [Queen’s building directory](https://www.queensu.ca/facilities/accessibility/building-directory) and [University Avenue history](https://www.queensu.ca/encyclopedia/u/university-avenue) informed the layout. Visual references included [Grant Hall in Maclean’s](https://macleans.ca/education/how-canadian-universities-are-evaluating-students-during-the-coronavirus-pandemic/) and [Ontario Hall from Queen’s Alumni](https://www.queensu.ca/alumni/events/fine-arts-55th-anniversary-weekend). All scene geometry and graphics were generated for this walk.
 
 Three.js is used under MIT and DM Sans under SIL OFL. Their license texts are embedded in the standalone HTML.

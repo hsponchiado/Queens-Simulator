@@ -1,0 +1,265 @@
+import * as T from 'three'
+import { ground, randGen } from './map.js'
+import { trim, sill, grey, cream, red, dark, tile, bronze } from './facade.js'
+
+// Material, window, bay spacing, visible width, height as a fraction of the storey.
+const types = {
+  college: ['stone', 0xe4ded2, 'casement', 3.75, 2.01, 0.61],
+  romanesque: ['stone', 0xe4e2db, 'tall', 4, 1.84, 0.72],
+  ashlar: ['stone', 0xf2e6cf, 'sash', 3.92, 1.44, 0.55],
+  grey: ['stone', 0xdcdad5, 'dorm', 3.9, 1.72, 0.58],
+  concrete: ['concrete', 0xb7afa4, 'black', 3.6, 2.91, 0.62],
+  fins: ['concrete', 0xbfae9f, 'black', 3.15, 2.15, 0.73],
+  ribbon: ['panel', 0xd1c3b2, 'ribbon', 5, 4.98, 0.39],
+  biology: ['panel', 0xe0d1bf, 'aqua', 3.28, 2.47, 0.71],
+  iron: ['panel', 0x58616c, 'glass', 3.25, 3.2, 0.79],
+  civic: ['panel', 0xd5d4c9, 'glass', 4.2, 3.32, 0.79],
+  residence: ['stone', 0xdfd1b9, 'dorm', 3.7, 1.58, 0.52],
+  panels: ['panel', 0xd7d0c7, 'blinds', 3.5, 2.52, 0.65],
+  granite: ['stone', 0xe4ddd6, 'black', 3.95, 1.31, 1],
+  sandstone: ['panel', 0xe8c794, 'aqua', 4.42, 1.83, 0.87],
+  brick: ['brick', red, 'round', 3.35, 1.5, 0.64],
+  georgian: ['brick', 0xc28365, 'sash', 3.36, 1.33, 0.56],
+  hospital: ['brick', 0xe5d3c7, 'ribbon', 4, 3.67, 0.51],
+  clapboard: ['panel', 0xe9e6d7, 'sash', 3.25, 1.23, 0.55],
+  lab: ['stone', 0xe2daca, 'blinds', 4.25, 2.7, 0.59],
+  modern: ['panel', 0xdedbd1, 'aqua', 3, 2.32, 0.81],
+  gym: ['panel', 0x717780, 'vent', 4, 1.75, 0.33],
+}
+function profile(n, x, z, h, rnd) {
+  if (!n) return [['clapboard', 'georgian', 'ashlar', 'georgian'][Math.floor(rnd() * 4)], h]
+  if (n === 'Goodes Hall') return x > -208 && x < -180 ? ['brick', 12.7] : ['modern', 12.4]
+  if (n === 'Mitchell Hall') return ['iron', 16.8]
+  if (n.includes('Deutsch')) return z > -261 ? ['college', 14.9] : ['civic', 17]
+  if (n.includes('Recreation Centre')) return z < -365 ? ['gym', 19] : ['iron', x < 50 ? 10.7 : 15]
+  if (n === 'Stauffer Library') return ['grey', 17.1]
+  if (n === 'Douglas Library') return ['college', 17.8]
+  if (n === 'Summerhill') return ['ashlar', 9.85]
+  if (n === 'Victoria Hall') return ['residence', 25.1]
+  if (n === 'Ontario Hall') return ['romanesque', 14 - ground(x, z)]
+  if (n === 'Theological Hall') return ['romanesque', 14.4]
+  if (n === 'Kingston Hall') return ['college', 13.6]
+  if (n === 'Dunning Hall') return ['ashlar', 15.9]
+  if (n === 'Richardson Hall') return ['college', 11.9]
+  if (n === 'Ellis Hall') return ['grey', 10.9]
+  if (n === 'Jeffery Hall') return ['fins', 13.4]
+  if (n === 'Stirling Hall') return ['lab', 12.7]
+  if (n.includes('Mackintosh') || n === 'Watson Hall') return ['concrete', h]
+  if (n.includes('Biosciences')) return ['biology', 18.4]
+  if (/Chernoff|Integrated Learning|Medicine|Cancer Research/.test(n)) return ['civic', Math.max(15, h)]
+  if (/Botterell|Clinical|Goodwin|Dupuis|Walter Light|Kinesiology/.test(n)) return ['ribbon', h]
+  if (/Brant House|Smith House|Endaayaan/.test(n)) return ['sandstone', h]
+  if (/Watts|Leggett|Waldron/.test(n)) return ['granite', h]
+  if (/Gordon-Brockington|McNeill|Leonard|Morris Hall/.test(n)) return ['panels', h]
+  if (
+    /Adelaide|Chown|Ban Righ|Gordon Hall|Nicol|Jackson|Kathleen Ryan|Miller|Sutherland|Law Building|LaSalle/.test(
+      n,
+    )
+  )
+    return ['college', h]
+  if (/Old Medical|Carruthers|Clark Hall|Cataraqui|University Club|Court House/.test(n)) return ['ashlar', h]
+  if (/Church|Cathedral|Anglican/.test(n)) return ['romanesque', h]
+  if (/Wing|Hospital|Emergency|Laboratory/.test(n)) return ['hospital', h]
+  if (/Club|House|Centre for|Apartment|Housing|Bed|Office/.test(n)) return ['georgian', h]
+  if (/Gallery|Harrison|Biomedical/.test(n)) return ['modern', h]
+  return ['grey', h]
+}
+export function buildDistricts(chunks, kit, flush) {
+  const { facade, solid, wall, brick, panels, roof } = kit
+  const rnd = randGen(32)
+  for (const group of chunks.values()) {
+    for (let [n, height, ring, x, z] of group) {
+      const y = ground(x, z),
+        [type, h] = profile(n, x, z, height, rnd),
+        top = y + h
+      let [material, color, pattern, bay, width, frac] = types[type]
+      const surface = { stone: wall, panel: panels, brick, concrete: solid }[material]
+      if (!n) {
+        if (type === 'georgian') color = [0xc88064, 0xc39079, 0x9b5241, 0xd86648][(rnd() * 4) | 0]
+        if (type === 'clapboard') color = [0xe1dbc4, 0xd7e0d9, 0xbfc9d6, 0xedd5ae][(rnd() * 4) | 0]
+      }
+      const levels =
+        n === 'Victoria Hall'
+          ? 7
+          : n === 'Summerhill' || (n === 'Goodes Hall' && type === 'brick')
+            ? 2
+            : n === 'Kingston Hall' || n === 'Theological Hall' || n === 'Ontario Hall'
+              ? 3
+              : n === 'Douglas Library'
+                ? 4
+                : Math.max(1, Math.round(h / (type === 'gym' ? 8 : n ? 3.85 : 3.5)))
+      const f = h / levels
+      const poly = ring.map(([a, b]) => new T.Vector2(a, b))
+      const p = T.ShapeUtils.area(poly) < 0 ? [...ring].reverse() : ring
+      const tris = T.ShapeUtils.triangulateShape(
+        p.map(([a, b]) => new T.Vector2(a, b)),
+        [],
+      )
+      solid.face(
+        p.map(([a, b]) => [a, top, b]),
+        type === 'modern' ? 0x79848c : tile,
+        null,
+        tris.flat().reverse(),
+      )
+      let longest = 0,
+        axis
+      for (let i = 0; i < p.length; i++) {
+        const [a, b] = p[i],
+          [u, v] = p[(i + 1) % p.length],
+          w = Math.hypot(u - a, v - b)
+        if (w < 0.02) continue
+        const dx = (a - u) / w,
+          dz = (b - v) / w,
+          X = (a + u) / 2,
+          Z = (b + v) / 2
+        const F = facade(X, y, Z, dx, dz),
+          { block, plane, window } = F
+        const bottom = Math.min(-3, ground(a, b) - y - 1, ground(u, v) - y - 1)
+        plane(surface, 0, bottom, w, h - bottom, 0, color)
+        if (w > longest) {
+          axis = [dx, dz]
+          longest = w
+        }
+        // Primary facades have their own openings and depth, including the entrances.
+        if (
+          (n === 'Douglas Library' && (X < -5 || Z < -179)) ||
+          (n === 'Ontario Hall' && X < -7.9) ||
+          (n === 'Theological Hall' && Z > 49) ||
+          (n === 'Kingston Hall' && Z > 50) ||
+          (n === 'Goodes Hall' && Z > -231 && X < -177) ||
+          (n === 'Summerhill' && Z > 2.9) ||
+          (n === 'Stauffer Library' &&
+            ((Z > -242 && X > -119) || (X > -67 && Z > -251) || (Z < -249 && X > -62 && Z > -312))) ||
+          (n === 'Mitchell Hall' && Z > -228) ||
+          (n.includes('Deutsch') && Z > -234) ||
+          (n === 'Dunning Hall' && X > -61 && Z < -140) ||
+          (n === 'Ellis Hall' && X > -66 && Z > -54) ||
+          (n === 'Richardson Hall' && X > -60) ||
+          (n.includes('Recreation Centre') && Z > -329) ||
+          (n === 'Gordon Hall' && Z < -170)
+        )
+          continue
+        const course = (v, t, k, d = 0.033) => plane(solid, 0, v, w, t, d, k)
+        course(h - 0.27, 0.27, type === 'iron' || type === 'granite' ? dark : sill)
+        course(-1.45, 1.94, material === 'brick' ? 0xb4a997 : 0x9b978e)
+        const strip = type === 'ribbon' || type === 'concrete'
+        const count = w < 1.28 ? 0 : Math.max(1, Math.round(w / bay))
+        if (!count) continue
+        if (type === 'concrete' || type === 'panels' || type === 'romanesque' || n === 'Victoria Hall') {
+          for (let l = 1; l < levels; l++)
+            course(f * l - 0.2, type === 'concrete' ? 0.72 : 0.22, type === 'concrete' ? 0x918679 : trim)
+        }
+        if (type === 'romanesque' || type === 'college') course(h - 0.57, 0.14, trim)
+        if (n === 'Victoria Hall' && w > 4.8)
+          F.curtain(0, 0.07, w - 0.2, 3.26, 0.01, Math.ceil(w / 3.5), 1, 0xc6c3b8)
+        const step = w / count
+        for (let j = 0; j < count; j++) {
+          let c = -w / 2 + (j + 0.5) * step,
+            ww = strip ? step - 0.04 : Math.min(width, step * 0.83)
+          if (type === 'fins' || (type === 'concrete' && w > 3 && j % 2 === 0)) {
+            block(c - step / 2, 0.3, 0.42, h - 0.3, 0.52, 0.56, color)
+          }
+          if (type === 'fins') {
+            for (let l = 0; l < levels; l++) {
+              for (let side of [-1, 1]) {
+                const k = c + side * (step / 2 - 0.18)
+                solid.face(
+                  [
+                    F.pt(k, l * f + 0.24, 0.48),
+                    F.pt(k, l * f + f - 0.21, 0.48),
+                    F.pt(k - side * 0.72, l * f + 0.31, 0.12),
+                  ],
+                  0x9b8878,
+                )
+              }
+            }
+          }
+          if (type === 'sandstone' && j % 3 === 0) ww *= 0.57
+          for (let l = 0; l < levels; l++) {
+            if (n === 'Victoria Hall' && w > 4.8 && !l) continue
+            if (type === 'gym' && l > 0) continue
+            const entry =
+              l === 0 &&
+              j === Math.floor(count / 2) &&
+              w > 13 &&
+              type !== 'gym' &&
+              type !== 'residence' &&
+              type !== 'biology'
+            const Y = entry ? ground(X + c * dx, Z + c * dz) - y - 0.1 : l * f + (1 - frac) * f * 0.64
+            const kind = entry
+              ? ['brick', 'college', 'romanesque', 'ashlar', 'georgian'].includes(type)
+                ? 'wood'
+                : 'portal'
+              : pattern
+            if (type === 'romanesque' && l === 0 && !entry) window('dorm', c, Y, ww, frac * f * 0.68, 0.065)
+            else
+              window(
+                kind,
+                c,
+                Y,
+                entry ? Math.min(step * 0.93, 2.5) : ww,
+                entry ? 3.05 : frac * f,
+                0.077,
+                entry ? 0xffffff : [0xffffff, 0xe6e7df, 0xf5f4ee, 0xd3d9e0][(j * 3 + l * 7 + i) % 4],
+              )
+            if (
+              !entry &&
+              n &&
+              ['college', 'grey', 'brick', 'ashlar', 'residence', 'romanesque'].includes(type)
+            )
+              plane(solid, c, Y - 0.12, ww + 0.17, 0.14, 0.117, trim)
+            if (
+              entry &&
+              ['modern', 'iron', 'civic', 'panels', 'ribbon', 'concrete', 'residence'].includes(type)
+            )
+              block(c, Y + 3.05, Math.min(w, 4.8), 0.21, 1.53, 1.63, bronze)
+          }
+        }
+      }
+      if (!n && h <= 9 && axis && longest > 5) {
+        // Align modest pitched roofs with the street even in the rotated residential blocks.
+        const [dx, dz] = axis,
+          F = facade(x, top, z, dx, dz)
+        const us = p.map(([a, b]) => (a - x) * dx + (b - z) * dz),
+          vs = p.map(([a, b]) => (b - z) * dx - (a - x) * dz)
+        const l = Math.min(...us),
+          r = Math.max(...us),
+          b = Math.min(...vs),
+          t = Math.max(...vs)
+        if ((r - l) * (t - b) < 1.34 * Math.abs(T.ShapeUtils.area(poly))) {
+          const P = F.pt,
+            H = Math.min(3, (t - b) * 0.37),
+            k = [0x524a47, 0x495862, 0x69504a][(rnd() * 3) | 0]
+          for (let d of [t, b])
+            solid.quad(P(l, 0, d), P(r, 0, d), P(r, H, (t + b) / 2), P(l, H, (t + b) / 2), k)
+          for (let a of [l, r]) solid.face([P(a, 0, b), P(a, 0, t), P(a, H, (t + b) / 2)], color)
+        }
+      }
+      if (n === 'Stirling Hall') {
+        solid.rod(-207, top, 157, 21.6, 2.4, 0xc1b6a8, 21.6, 40)
+        solid.rod(-207, top + 2.35, 157, 22.5, 0.47, trim, 22.5, 40)
+      }
+      if (n === 'David C. Smith House' || n === 'Brant House') {
+        const X = n === 'Brant House' ? -367 : -264,
+          Z = n === 'Brant House' ? 266 : 260
+        const w = 8,
+          base = n === 'Brant House' ? h - 11 : 3.5
+        const f = facade(X - 2, y, Z - 1, -1, 0)
+        f.block(0, base, w, h - base, 1.4, w, dark)
+        f.curtain(0, base, w, h - base, 1.42, 4)
+        facade(X + 2, y, Z + 1, 0, -1).curtain(0, base, 7.2, h - base, 0.02, 4)
+      }
+      if (n === 'Ban Righ Hall') {
+        roof(-90, top + 0.05, 141, 58, 18, 5.8)
+        roof(-108, top + 0.08, 151, 21, 39, 5.77)
+        wall.cube(-60, y + 8.3, 152, 11, 19, 11, grey)
+        const f = facade(-54.42, y, 152, 0, -1)
+        f.window('gothic', 0, 1, 3, 5)
+        f.window('wood', 0, 0.23, 2.85, 4.42, 0.15)
+        for (let j of [-1, 1]) for (let l of [3, 8.2, 13]) f.window('sash', j * 3.5, l, 1.42, 2.42)
+        f.block(0, 17.5, 11.7, 0.42, 0.3, 0.77, trim)
+      }
+    }
+    flush()
+  }
+}

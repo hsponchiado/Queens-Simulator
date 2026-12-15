@@ -35,6 +35,8 @@ export function batch() {
     ])
   }
   function cube(x, y, z, w, h, d, k) {
+    if (k === undefined || Math.max(w, h, d) > 500)
+      throw new RangeError('Invalid building dimensions at ' + [x, y, z])
     const X = x + w / 2,
       Y = y + h / 2,
       Z = z + d / 2
@@ -98,99 +100,40 @@ export function batch() {
 const rnd = randGen(119)
 export function masonry() {
   const t = paint(512, (c) => {
-    c.fillStyle = '#b6b2b0'
+    c.fillStyle = '#827f78'
     c.fillRect(0, 0, 512, 512)
-    for (let j = 0; j < 12; j++) {
-      let h = 512 / 12
-      for (let i = 0; i < 6; i++) {
-        let w = 512 / 6,
-          x = (i + (j % 2) * 0.5) * w,
-          y = j * h,
-          v = 193 + Math.floor(rnd() * 55)
-        for (let u of [x, x - 512]) {
-          c.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
-          c.fillRect(u + 1, y + 1, w - 2, h - 2)
-          c.fillStyle = '#ffffff50'
-          c.fillRect(u + 1, y + 1, w - 2, 2)
-          c.fillStyle = '#67657736'
-          c.fillRect(u + 1, y + h - 3, w - 2, 2)
+    for (let j = 0; j < 16; j++) {
+      const h = 32,
+        y = j * h,
+        count = 6 + Math.floor(rnd() * 4)
+      const widths = Array.from({ length: count }, () => 0.43 + rnd()),
+        scale = 512 / widths.reduce((a, b) => a + b)
+      let x = -rnd() * 68
+      for (let len of widths) {
+        const w = len * scale,
+          v = Math.floor(193 + rnd() * 51)
+        for (let u of [x, x + 512]) {
+          c.fillStyle = 'rgb(' + v + ',' + v + ',' + (v + ((rnd() * 9) | 0)) + ')'
+          c.fillRect(u + 1, y + 1, w - 1, h - 1)
+          c.fillStyle = '#fff6'
+          c.fillRect(u + 1, y + 1, w - 1, 2)
+          c.fillStyle = '#473c3633'
+          c.fillRect(u + 1, y + h - 3, w - 1, 2)
+          for (let j = 0; j < 21; j++) {
+            c.fillStyle = rnd() < 0.5 ? '#130f120e' : '#fff2'
+            c.fillRect(u + rnd() * (w - 9), y + rnd() * 25, 4 + rnd() * 7, 1 + rnd() * 5)
+          }
         }
+        x += w
       }
     }
-    for (let i = 0; i < 21000; i++) {
-      c.fillStyle = rnd() < 0.5 ? '#1714230d' : '#fff2'
-      c.fillRect(rnd() * 512, rnd() * 512, 3, 2)
+    for (let i = 0; i < 30000; i++) {
+      c.fillStyle = rnd() < 0.5 ? '#170c2619' : '#fff3'
+      c.fillRect(rnd() * 512, rnd() * 512, 2, 2)
     }
   })
   t.wrapS = t.wrapT = T.RepeatWrapping
   return t
-}
-export function arch(kind) {
-  return paint(
-    192,
-    (c) => {
-      const door = kind === 'door',
-        arch = kind !== 'square'
-      function outline(m) {
-        c.beginPath()
-        c.moveTo(m, 380)
-        if (arch) c.arc(96, 98, 96 - m, Math.PI, Math.PI * 2)
-        else {
-          c.lineTo(m, m)
-          c.lineTo(192 - m, m)
-        }
-        c.lineTo(192 - m, 380)
-        c.closePath()
-      }
-      for (let [m, color] of [
-        [1, '#92897a'],
-        [4, '#eee4ce'],
-        [15, '#aaa399'],
-        [22, '#433c40'],
-        [29, '#273440'],
-      ]) {
-        outline(m)
-        c.fillStyle = color
-        c.fill()
-      }
-      if (arch)
-        for (let i = 0; i < 13; i++) {
-          c.beginPath()
-          c.arc(96, 98, 86, Math.PI + (i * Math.PI) / 13, Math.PI + ((i + 0.95) * Math.PI) / 13)
-          c.strokeStyle = i % 2 ? '#dfd4c2' : '#f9edd9'
-          c.lineWidth = 15
-          c.stroke()
-        }
-      c.save()
-      outline(32)
-      c.clip()
-      let g = c.createLinearGradient(0, 20, 0, 370)
-      g.addColorStop(0, '#182234')
-      g.addColorStop(0.32, '#577084')
-      g.addColorStop(0.65, '#344559')
-      g.addColorStop(1, '#192334')
-      c.fillStyle = g
-      c.fillRect(0, 0, 192, 384)
-      c.fillStyle = '#eedcb6'
-      c.fillRect(93, 0, 6, 384)
-      for (let i = 95; i < 380; i += 68) c.fillRect(0, i, 192, 5)
-      if (door)
-        for (let x of [29, 97]) {
-          c.fillStyle = '#74321d'
-          c.fillRect(x, 115, 66, 270)
-          for (let y of [130, 251]) {
-            c.fillStyle = '#ac5c31'
-            c.fillRect(x + 7, y, 51, 112)
-            c.fillStyle = '#8f4024'
-            c.fillRect(x + 10, y + 3, 45, 106)
-          }
-          c.fillStyle = '#ffcf52'
-          c.fillRect(x === 29 ? x + 54 : x + 6, 221, 6, 25)
-        }
-      c.restore()
-    },
-    384,
-  )
 }
 export function crestBanner() {
   return paint(

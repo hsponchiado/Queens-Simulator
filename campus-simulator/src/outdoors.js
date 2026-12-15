@@ -91,6 +91,43 @@ export function landscape(scene) {
       walk,
       8,
     )
+    path(
+      c,
+      [
+        [0.77, -6],
+        [0.77, -22],
+      ],
+      null,
+      walk,
+      4.71,
+    )
+    for (const [x, z, X, Z, w] of [
+      [-9, -148, -29, -148, 6.9],
+      [-57, -240, -46, -222, 15],
+      [-52, -244, -62, -226, 11],
+      [-192, -205, -192, -199, 5],
+      [-211, -221, -203, -201, 5],
+      [129, 52, 129, 66, 4.76],
+      [214, 20, 213, 42, 3.61],
+      [25, 52, 25, 65, 5.5],
+      [74, -222, 74, -205, 6],
+      [23, -326, 24, -318, 11],
+      [100, -225, 100, -205, 5],
+      [340, -47, 347, -47, 8],
+      [-59, -164, -43, -164, 6],
+      [-59, -91, -44, -91, 6],
+      [-63, -33, -46, -33, 7],
+    ])
+      path(
+        c,
+        [
+          [x, z],
+          [X, Z],
+        ],
+        null,
+        walk,
+        w,
+      )
     for (let [w, p] of roads) if (w >= 6) path(c, p, null, '#ede2ca', w + 1)
     for (let [w, p] of roads) if (w >= 6) path(c, p, null, asphalt, w)
     c.setLineDash([3.7, 5])
@@ -126,7 +163,7 @@ export function landscape(scene) {
     }
   })
   detail.wrapS = detail.wrapT = T.RepeatWrapping
-  const floor = new T.PlaneGeometry(1200, 1200, 360, 360)
+  const floor = new T.PlaneGeometry(1200, 1200, 240, 240)
   floor.rotateX(-Math.PI / 2)
   const pos = floor.attributes.position
   for (let i = 0; i < pos.count; i++) pos.setY(i, ground(pos.getX(i), pos.getZ(i)))
@@ -198,13 +235,23 @@ export function landscape(scene) {
     if (!parts.has(key)) parts.set(key, { foliage: [], trunks: batch() })
     return parts.get(key)
   }
+  // Keep tree trunks and crowns away from entrances and the first few metres behind the camera.
+  const approaches = stops.concat(extra).map(({ x, z, tx, tz }) => {
+    const dx = tx - x,
+      dz = tz - z,
+      d = Math.hypot(dx, dz)
+    return (a, b) => {
+      const t = ((a - x) * dx + (b - z) * dz) / d
+      return t >= -8 && t <= d + 1 && Math.abs((a - x) * dz - (b - z) * dx) / d < (t < 1 ? 3.4 : 5.4)
+    }
+  })
   function plant(x, z, h = 6 + rnd() * 7, color = palette[(rnd() * palette.length) | 0], forced = false) {
     if (
       !forced &&
       (!isGrass(x, z) ||
         blocked(x, z, 2) ||
         planted.some(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < 32) ||
-        stops.concat(extra).some((s) => Math.hypot(s.x - x, s.z - z) < 4) ||
+        approaches.some((test) => test(x, z)) ||
         (x > -52 && x < 7 && z > -40 && z < 53))
     )
       return
@@ -252,7 +299,7 @@ export function landscape(scene) {
     [-22, 43, 13, 0xe04420],
     [-18, -31, 13, 0xc8431a],
     [-34, -11, 12, 0xe85617],
-    [-22, -47, 12, 0xf5ad16],
+    [-22, -38, 12, 0xf5ad16],
     [-49, -30, 12, 0xffb116],
   ])
     plant(...p, true)

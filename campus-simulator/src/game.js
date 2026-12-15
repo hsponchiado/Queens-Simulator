@@ -82,7 +82,7 @@ function init() {
       m,
       u: sphere.center.x + m.position.x,
       v: sphere.center.z + m.position.z,
-      r: 380 + sphere.radius,
+      r: 330 + sphere.radius,
     })
   })
   let lastX = Infinity,
@@ -101,7 +101,7 @@ function init() {
     if (!free(x, z)) throw new Error('Arrival point blocked at ' + s.name)
     yaw = Math.atan2(s.tx - x, s.tz - z)
     face = yaw
-    pitch = s === stops[0] ? 0.074 : -0.015
+    pitch = [0.074, 0.125, 0.143, 0.15, 0.165, 0.15, 0.014, 0.151, 0.042][s.id] ?? 0.075
     if (s.id !== undefined) goal = s
   }
   jump(stops[0])
