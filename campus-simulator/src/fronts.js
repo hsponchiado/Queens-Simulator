@@ -1,3 +1,4 @@
+import { academicFronts } from './academic.js'
 import { residenceFronts } from './residences.js'
 import { ground, addBlock } from './map.js'
 import { trim, grey, cream, sill, dark, bronze, tile } from './facade.js'
@@ -452,6 +453,7 @@ export function campusFronts(scene, kit, sign) {
     }
     flush()
   }
+  academicFronts(kit, { south, sign, doorway, railings, footprint })
   residenceFronts(kit, { south, sign, doorway, railings, footprint })
   westWing(scene, kit, { sign, doorway, footprint })
   moreHalls(kit, { south, sign, doorway, railings, footprint })

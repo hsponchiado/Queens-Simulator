@@ -13,7 +13,7 @@ The walk starts on University Avenue in Kingston, Ontario. Head toward the clock
 | F or Fly | Take off or land on nearby open ground |
 | E / Q | Climb or descend while flying |
 | Hold Shift | Run on foot or boost in flight |
-| M or minimap | Search 41 destinations by name or number, or choose open ground |
+| M or minimap | Search 68 destinations by name or number, or choose open ground |
 | Escape or gear | Settings |
 | Time display | Choose morning, afternoon, sunset or night |
 | Speaker | Toggle wind ambience and visit chimes |
@@ -29,6 +29,18 @@ Press **F** again or choose **Land** to walk. When the ground directly below is 
 ## Scope
 
 This unofficial outdoor reconstruction covers Main Campus and nearby neighbourhoods down to Lake Ontario. It uses local metres relative to Grant Hall. The terrain comes from a smoothed 20 m elevation grid. Building heights use map tags when available and estimates elsewhere. The main tour stops have custom façades. The surrounding buildings use style profiles for their masonry, glazing, roof forms, and window layouts. Dimensions, secondary elevations, landscaping, student traffic, and lighting remain artistic approximations. Buildings have exterior collision only. Courtyards and construction changes may differ from reality. West Campus and interiors are outside the model. Use the [official visitor map](https://www.queensu.ca/visit) for navigation.
+
+## Phase 2 academic buildings, arts and research
+
+[Browse all 27 street views](academic.jpg). Open the map with **M**, select the search box and enter a number from **42** to **68**. The earlier stops retain their original numbers. The nine-stop walking tour is unchanged.
+
+- **43** shows the curved galleries and bronze screens of the [Agnes Reimagined design](https://agnes.queensu.ca/agnes-reimagined/) next to Etherington House.
+- **52** faces Fleming Hall’s Jemmett Wing. Fly over the roof to see Stewart-Pollock. The model follows [the university’s update on the bridge removal](https://www.queensu.ca/gazette/stories/queen-s-upgrades-spaces-learning-and-campus-life).
+- **62** looks toward Nicol Hall’s stepped entrance and steep roof.
+- **64** looks across the School of Medicine’s stone piers and glazed corner.
+- **66** faces the glass stair tower at Robert Sutherland Hall.
+
+The [checklist](building-checklist.md) links each building to a reference. These are stylized exterior models. The gallery uses published renderings, and MacGillivray-Brown Hall’s materials and window layout are estimates based on limited references. The [Phase 2 geometry](src/academic.js) uses the campus footprints and procedural architectural details. No reference photographs are needed at runtime.
 
 ## Phase 1 residences and JDUC
 
@@ -65,6 +77,7 @@ Use Node.js 22 or newer with npm. The baked map is included.
 - `npm start` starts a local development server at http://127.0.0.1:4173 and rebuilds on refresh.
 - `npm run build` generates the standalone page.
 - `npm test` checks offline startup, input, controls, saved progress, all travel points and mobile layout in installed Chrome.
+- `node tools/review.js {41..67} && node tools/gallery.js --academic` regenerates the Phase 2 gallery in zsh or bash.
 - `npm run test:touch` checks touch movement and fast travel in mobile emulation.
 - `npm run test:flight` checks landing positions, keyboard and touch flight, altitude, travel and tour state.
 - `npm run test:tour` walks to all nine markers from the nearby arrival points, checks tour reset and samples rendering cadence.

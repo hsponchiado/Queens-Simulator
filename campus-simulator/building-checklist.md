@@ -2,14 +2,15 @@
 
 This review covers all 121 distinct nonblank building names in the simulator’s [map data](src/data.json). Multiple wings under the same name count once. The 629 unnamed footprints include surrounding homes and outbuildings. They are outside this named inventory.
 
-**Phase 1 is complete.** The 13 residence updates bring the total to 40 named buildings with custom exteriors. **44 campus updates remain** across 27 academic, arts and research sites and 17 campus services or facilities. The hospital district and other surrounding places are listed separately so you can decide whether to include them. These groups describe modeling priorities, not ownership. A checked item means a custom exterior or principal frontage exists. Secondary elevations can still be improved.
+**Phases 1 and 2 are complete.** There are 67 named sites with custom exteriors. The remaining 17 campus priorities are student life, services and facilities. The hospital district and other surrounding places are listed separately so you can decide whether to include them. These groups describe modeling priorities, not ownership. A checked item means a custom exterior or principal frontage exists. Secondary elevations can still be improved.
 
 ## Coverage checks before adding geometry
 
-- [ ] Check the two Fleming Hall wings separately when modeling the building.
+- [x] Model both Fleming Hall wings separately. The [Queen’s renovation update](https://www.queensu.ca/gazette/stories/queen-s-upgrades-spaces-learning-and-campus-life) confirms removal of the old bridge.
 - [ ] Check the [Bruce Wing](https://www.queensu.ca/facilities/accessibility/building-directory) beside Miller Hall and Earl Hall within the Biosciences Complex. Neither has its own name in the baked data.
 - [ ] Check the Art Centre Extension, GIDRU Wing, Queen’s Journal, Queen’s Enrichment Studies Unit, Queen’s Day Care, Palliative Medicine Building, Faculty of Health Sciences Advancement Office, 78 Barrie Street and 186 Barrie Street against unnamed footprints and adjoining buildings.
-- [ ] Verify the current use and exterior of the former KCVI site and the latest design of the Agnes before modeling.
+- [x] Model the [Agnes Reimagined design](https://agnes.queensu.ca/agnes-reimagined/) alongside Etherington House.
+- [ ] Verify the current use and exterior of the former KCVI site before modeling.
 - [x] Rebuild the [JDUC University Avenue wing](jduc.jpg) at stop 41 and retain the Union Street entrance at stop 23. The residence shares the student centre footprint.
 - [ ] If extending to [West Campus](https://www.queensu.ca/encyclopedia/w/west-campus), add [Jean Royce Hall](https://www.queensu.ca/residences/buildings/jean-royce), John Orr Tower, Duncan McArthur Hall and Richardson Stadium. These are outside the current map.
 
@@ -31,37 +32,39 @@ This review covers all 121 distinct nonblank building names in the simulator’s
 - [x] Waldron Tower (#39)
 - [x] Watts Hall (#40)
 
-## Academic buildings, arts and research (27)
+## Phase 2 academic buildings, arts and research (27)
 
-- [ ] Abramsky Hall
-- [ ] Agnes Etherington Art Centre / Agnes Queen’s Art Gallery
-- [ ] Botterell Hall
-- [ ] Sinclair Cancer Research Institute
-- [ ] Carruthers Hall
-- [ ] Cataraqui Building
-- [ ] Clark Hall
-- [ ] Craine Building
-- [ ] Dupuis Hall
-- [ ] Etherington Hall
-- [ ] Fleming Hall (Stewart-Pollock and Jemmett wings)
-- [ ] Harrison-LeCaine Hall
-- [ ] Humphrey Hall
-- [ ] Jackson Hall
-- [ ] Kathleen Ryan Hall
-- [ ] School of Kinesiology and Health Studies
-- [ ] LaSalle Building
-- [ ] Louise D. Acton Building
-- [ ] MacGillivray-Brown Hall
-- [ ] McLaughlin Hall
-- [ ] Nicol Hall
-- [ ] Old Medical Building
-- [ ] School of Medicine (New Medical Building)
-- [ ] Richardson Laboratory
-- [ ] Robert Sutherland Hall
-- [ ] The Law Building
-- [ ] John Watson Hall
+[View the numbered gallery](academic.jpg). Type a stop number into the map search to visit it.
 
-## Student life, services and campus facilities (17)
+- [x] Abramsky Hall (#42)
+- [x] Agnes Etherington Art Centre / Agnes Queen’s Art Gallery (#43)
+- [x] Botterell Hall (#44)
+- [x] Sinclair Cancer Research Institute (#45)
+- [x] Carruthers Hall (#46)
+- [x] Cataraqui Building (#47)
+- [x] Clark Hall (#48)
+- [x] Craine Building (#49)
+- [x] Dupuis Hall (#50)
+- [x] Etherington Hall (#51)
+- [x] Fleming Hall (Stewart-Pollock and Jemmett wings) (#52)
+- [x] Harrison-LeCaine Hall (#53)
+- [x] Humphrey Hall (#54)
+- [x] Jackson Hall (#55)
+- [x] Kathleen Ryan Hall (#56)
+- [x] School of Kinesiology and Health Studies (#57)
+- [x] LaSalle Building (#58)
+- [x] Louise D. Acton Building (#59)
+- [x] MacGillivray-Brown Hall (#60)
+- [x] McLaughlin Hall (#61)
+- [x] Nicol Hall (#62)
+- [x] Old Medical Building (#63)
+- [x] School of Medicine (New Medical Building) (#64)
+- [x] Richardson Laboratory (#65)
+- [x] Robert Sutherland Hall (#66)
+- [x] The Law Building (#67)
+- [x] John Watson Hall (#68)
+
+## Phase 3 student life, services and campus facilities (17)
 
 - [ ] ASUS Offices
 - [ ] Abramsky House (80 Barrie Street, misspelled in the simulator)
@@ -156,4 +159,34 @@ This review covers all 121 distinct nonblank building names in the simulator’s
 
 ## Sources
 
-Checked against the [Queen’s residence list](https://www.queensu.ca/residences/buildings), [facilities directory](https://www.queensu.ca/facilities/accessibility/building-directory), [Abramsky House entry](https://www.queensu.ca/encyclopedia/a/abramsky-house), and the simulator’s [building profiles](src/buildings.js), [architecture](src/architecture.js), [landmarks](src/landmarks.js), [frontages](src/fronts.js) [halls](src/halls.js), [residences](src/residences.js) and [JDUC wing](src/jduc.js).
+Checked against the [Queen’s residence list](https://www.queensu.ca/residences/buildings), [facilities directory](https://www.queensu.ca/facilities/accessibility/building-directory), [Abramsky House entry](https://www.queensu.ca/encyclopedia/a/abramsky-house), and the simulator’s [building profiles](src/buildings.js), [architecture](src/architecture.js), [landmarks](src/landmarks.js), [frontages](src/fronts.js), [halls](src/halls.js), [residences](src/residences.js) [JDUC wing](src/jduc.js) and [academic buildings](src/academic.js).
+
+### Phase 2 references
+
+- [Abramsky Hall](https://www.queensu.ca/encyclopedia/a/abramsky-hall)
+- [Agnes Etherington Art Centre / Agnes Queen’s Art Gallery](https://agnes.queensu.ca/agnes-reimagined/)
+- [Botterell Hall](https://www.queensu.ca/encyclopedia/b/botterell-hall)
+- [Sinclair Cancer Research Institute](https://www.queensu.ca/encyclopedia/c/cancer-research-institute)
+- [Carruthers Hall](https://www.queensu.ca/encyclopedia/c/carruthers-hall)
+- [Cataraqui Building](https://www.queensu.ca/encyclopedia/c/cataraqui-building)
+- [Clark Hall](https://www.queensu.ca/encyclopedia/c/clark-hall)
+- [Craine Building](https://www.queensu.ca/encyclopedia/c/craine-building)
+- [Dupuis Hall](https://www.queensu.ca/encyclopedia/d/dupuis-hall)
+- [Etherington Hall](https://www.queensu.ca/encyclopedia/e/etherington-hall)
+- [Fleming Hall (Stewart-Pollock and Jemmett wings)](https://www.queensu.ca/encyclopedia/f/fleming-hall)
+- [Harrison-LeCaine Hall](https://www.queensu.ca/encyclopedia/h/harrison-lecaine-hall)
+- [Humphrey Hall](https://www.queensu.ca/encyclopedia/h/humphrey-hall)
+- [Jackson Hall](https://www.queensu.ca/encyclopedia/j/jackson-hall)
+- [Kathleen Ryan Hall](https://www.queensu.ca/encyclopedia/k/kathleen-ryan-hall)
+- [School of Kinesiology and Health Studies](https://www.queensu.ca/encyclopedia/k/kinesiology-and-health-studies-school)
+- [LaSalle Building](https://www.queensu.ca/encyclopedia/l/lasalle-building)
+- [Louise D. Acton Building](https://www.queensu.ca/encyclopedia/l/louise-d-acton-building)
+- [MacGillivray-Brown Hall](https://www.queensu.ca/facilities/accessibility/building-directory/macgillivray-brown-hall)
+- [McLaughlin Hall](https://www.queensu.ca/encyclopedia/m/mclaughlin-hall)
+- [Nicol Hall](https://www.queensu.ca/encyclopedia/n/nicol-hall)
+- [Old Medical Building](https://www.queensu.ca/encyclopedia/o/old-medical-building)
+- [School of Medicine (New Medical Building)](https://www.szarch.com/postsecondary/school-of-medicine)
+- [Richardson Laboratory](https://www.queensu.ca/encyclopedia/r/richardson-laboratory)
+- [Robert Sutherland Hall](https://www.queensu.ca/encyclopedia/r/robert-sutherland-hall)
+- [The Law Building](https://www.queensu.ca/encyclopedia/l/law-building)
+- [John Watson Hall](https://www.queensu.ca/encyclopedia/w/watson-hall)

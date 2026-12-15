@@ -1,3 +1,4 @@
+import { academicSpec } from './academic.js'
 import { residenceSpec } from './residences.js'
 import { free, ground, clamp, buildings, stops, extra } from './map.js'
 
@@ -12,7 +13,7 @@ const roofs = buildings.map(([name, height, p]) => {
     z1 = Math.max(...zs)
   const residence = residenceSpec(name, (x0 + x1) / 2, (z0 + z1) / 2, height)
   const top = Math.max(
-    (residence?.height ?? height) + 7,
+    (residence?.height ?? academicSpec(name, height)?.height ?? height) + 7,
     name === 'Grant Hall' ? 42 : /Goodwin|Walter Light|Victoria Hall/.test(name) ? 33 : 24,
   )
   return { x0, x1, z0, z1, top: top + ground((x0 + x1) / 2, (z0 + z1) / 2) }

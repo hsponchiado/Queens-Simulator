@@ -2,9 +2,25 @@ import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { stops, extra, free } from '../src/map.js'
+import { academicSpec } from '../src/academic.js'
+import { stops, extra, free, buildings } from '../src/map.js'
 import assert from 'node:assert/strict'
 for (const s of [...stops, ...extra]) assert(free(s.x, s.z), s.name)
+const sites = buildings.filter(([name, height]) => academicSpec(name, height))
+assert.equal(new Set(sites.map(([name]) => name)).size, 27)
+assert.deepEqual(
+  sites
+    .filter(([name]) => name === 'Fleming Hall')
+    .map(([n, h]) => academicSpec(n, h).levels)
+    .sort(),
+  [3, 5],
+)
+for (const [i, a] of [...stops, ...extra].entries())
+  for (const b of [...stops, ...extra].slice(0, i))
+    assert(
+      Math.hypot(a.tx - b.tx, a.tz - b.tz) > 30.6,
+      'Overlapping map pins for ' + a.name + ' and ' + b.name,
+    )
 mkdirSync('.cache', { recursive: true })
 const browser = await chromium.launch({
   channel: 'chrome',
@@ -38,7 +54,12 @@ try {
   await search.pressSequentially('smith')
   assert.match(await results.innerText(), /David C/)
   await search.fill('')
-  assert.equal(await results.count(), 41)
+  assert.equal(await results.count(), 68)
+  await search.fill('Agnes')
+  assert.match(await results.innerText(), /43.*Agnes/s)
+  await search.fill('68')
+  assert.match(await results.innerText(), /John Watson Hall/)
+  await search.fill('')
   await click('#dismiss')
   await click('#time')
   await select('Sunset')
@@ -73,7 +94,7 @@ try {
   await shot('mobilemap')
   await click('#dismiss')
   assert.deepEqual(errors, [])
-  console.log('Offline controls, movement, tour, persistence, 41 destinations, mobile layout passed.')
+  console.log('Offline controls, movement, tour, persistence, 68 destinations, mobile layout passed.')
 } finally {
   console.log(errors)
   await browser.close()

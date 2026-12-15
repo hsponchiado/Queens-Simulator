@@ -2,23 +2,26 @@
 import { chromium } from 'playwright-core'
 import { readFileSync } from 'node:fs'
 import { stops, extra } from '../src/map.js'
+const academic = process.argv.includes('--academic')
 const residences = process.argv.includes('--residences')
 const updated = process.argv.includes('--updates')
 const halls = process.argv.includes('--halls')
-const ids = residences
-  ? Array.from({ length: 14 }, (_, i) => 27 + i)
-  : halls
-    ? ['flight', 22, 18, 16, 17, 19, 20, 21, 23, 24, 25, 26]
-    : updated
-      ? [9, 14, 15, 10, 5, 11, 6]
-      : [4, 3, 1, 2]
+const ids = academic
+  ? Array.from({ length: 27 }, (_, i) => 41 + i)
+  : residences
+    ? Array.from({ length: 14 }, (_, i) => 27 + i)
+    : halls
+      ? ['flight', 22, 18, 16, 17, 19, 20, 21, 23, 24, 25, 26]
+      : updated
+        ? [9, 14, 15, 10, 5, 11, 6]
+        : [4, 3, 1, 2]
 const places = [...stops, ...extra]
 const b = await chromium.launch({ channel: 'chrome', headless: true })
 try {
   const p = await b.newPage({
     viewport: {
-      width: halls ? 2112 : 1604,
-      height: residences ? 3538 : halls ? 1778 : updated ? 2098 : 1008,
+      width: academic || halls ? 2112 : 1604,
+      height: academic ? 4008 : residences ? 3538 : halls ? 1778 : updated ? 2098 : 1008,
     },
   })
   const tiles = ids
@@ -28,7 +31,7 @@ try {
         '<figure><img src="data:image/jpeg;base64,' +
         jpg +
         '"><figcaption>' +
-        (id === 'flight' ? 'Flight mode' : places[id].name) +
+        (id === 'flight' ? 'Flight mode' : (academic ? id + 1 + ' · ' : '') + places[id].name) +
         '</figcaption></figure>'
       )
     })
@@ -39,10 +42,18 @@ try {
  img{display:block;width:800px;height:502px;object-fit:cover}
  figcaption{position:absolute;bottom:18px;left:20px;font:700 22px Georgia;color:white;background:#132641ee;border:1px solid #ffffff70;padding:10px 19px;border-radius:32px}
  ${updated ? 'figure:first-child{grid-column:span 2} figure:first-child img{width:1604px;height:580px;object-position:50% 44%}' : ''}
- ${halls ? 'body{grid-template-columns:repeat(3,1fr);gap:6px}img{width:700px;height:440px}figcaption{font-size:21px;bottom:16px;left:16px}' : ''}
+ ${academic || halls ? 'body{grid-template-columns:repeat(3,1fr);gap:6px}img{width:700px;height:440px}figcaption{font-size:21px;bottom:16px;left:16px}' : ''}
  </style>${tiles}`)
   await p.screenshot({
-    path: residences ? 'residences.jpg' : halls ? 'halls.jpg' : updated ? 'updates.jpg' : 'landmarks.jpg',
+    path: academic
+      ? 'academic.jpg'
+      : residences
+        ? 'residences.jpg'
+        : halls
+          ? 'halls.jpg'
+          : updated
+            ? 'updates.jpg'
+            : 'landmarks.jpg',
     quality: 94,
   })
 } finally {

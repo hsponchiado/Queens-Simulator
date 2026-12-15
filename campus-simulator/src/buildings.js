@@ -1,3 +1,4 @@
+import { academicSpec, academicWall } from './academic.js'
 import { residenceSpec, residenceWall } from './residences.js'
 import * as T from 'three'
 import { ground, randGen } from './map.js'
@@ -72,7 +73,12 @@ export function buildDistricts(chunks, kit, flush) {
     for (let [n, height, ring, x, z] of group) {
       const y = ground(x, z),
         res = residenceSpec(n, x, z, height),
-        [type, h] = res ? ['residence', res.height] : profile(n, x, z, height, rnd),
+        academic = academicSpec(n, height),
+        [type, h] = academic
+          ? ['grey', academic.height]
+          : res
+            ? ['residence', res.height]
+            : profile(n, x, z, height, rnd),
         top = y + h
       let [material, color, pattern, bay, width, frac] = types[type]
       const surface = { stone: wall, panel: panels, brick, concrete: solid }[material]
@@ -117,6 +123,10 @@ export function buildDistricts(chunks, kit, flush) {
         const F = facade(X, y, Z, dx, dz),
           { block, plane, window } = F
         const bottom = Math.min(-3, ground(a, b) - y - 1, ground(u, v) - y - 1)
+        if (academic) {
+          academicWall(academic, F, kit, w, bottom)
+          continue
+        }
         if (res) {
           residenceWall(res, F, kit, w, bottom, i)
           continue

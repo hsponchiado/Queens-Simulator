@@ -3,7 +3,9 @@ export const { roads, land, trees, shore, heights } = data
 // An unnamed duplicate inside Brant House used to protrude through the roof
 // and push the flight camera up over an invisible tower.
 export const buildings = data.buildings.filter(
-  ([name, height, p]) => name || height !== 34 || p[0][0] !== -386.11,
+  // The former second-storey bridge between the Fleming wings was removed.
+  ([name, height, p]) =>
+    !(name === 'Fleming Hall' && height === 7) && (name || height !== 34 || p[0][0] !== -386.11),
 )
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 export const mix = (a, b, t) => a + (b - a) * t
@@ -150,6 +152,33 @@ export const extra = [
   ['Waldron Tower', 341, 366, 314, 327, 0.312],
   ['Watts Hall', -376, 198, -344, 206, 0.179],
   ['JDUC · University Ave', -42, -270, -20, -292, 0.201],
+  ['Abramsky Hall', 262, 56, 284, 43, 0.16],
+  ['Agnes Etherington Art Centre', -32, 86, -69, 79, 0.167],
+  ['Botterell Hall', 249, 123, 275, 154, 0.301],
+  ['Sinclair Cancer Research Institute', 332, 271, 317, 248, 0.16],
+  ['Carruthers Hall', 105, 1, 118, -24, 0.142],
+  ['Cataraqui Building', 370, 61, 345, 48, 0.097],
+  ['Clark Hall', 116, -54, 105, -66, 0.195],
+  ['Craine Building', 277, -35, 253, -47, 0.18],
+  ['Dupuis Hall', 158, -263, 181, -277, 0.153],
+  ['Etherington Hall', 100, 156, 88, 183, 0.147],
+  ['Fleming Hall', 60, -6, 59, -39, 0.153],
+  ['Harrison-LeCaine Hall', -156, 117, -140, 96, 0.16],
+  ['Humphrey Hall', 267, -97, 250, -109, 0.209],
+  ['Jackson Hall', 129, -76, 151, -65, 0.198],
+  ['Kathleen Ryan Hall', 207, -31, 211, -55, 0.15],
+  ['Kinesiology and Health Studies', 177, -320, 153, -306, 0.181],
+  ['LaSalle Building', -58, 211, -67, 238, 0.109],
+  ['Louise D. Acton Building', 251, 237, 282, 238, 0.132],
+  ['MacGillivray-Brown Hall', 337, -366, 321, -354, 0.131],
+  ['McLaughlin Hall', -34, 195, -20, 228, 0.156],
+  ['Nicol Hall', 96, -102, 110, -125, 0.272],
+  ['Old Medical Building', 135, -24, 160, -28, 0.144],
+  ['School of Medicine', 246, 122, 287, 100, 0.175],
+  ['Richardson Laboratory', 141, 151, 128, 181, 0.182],
+  ['Robert Sutherland Hall', -198, -200, -179, -171, 0.188],
+  ['The Law Building', -131, -213, -140, -187, 0.166],
+  ['John Watson Hall', -172, 81, -181, 55, 0.214],
 ].map(([name, x, z, tx, tz, pitch]) => ({ name, x, z, tx, tz, pitch }))
 export function canvas(size, paint, h = size) {
   const c = document.createElement('canvas')
