@@ -366,7 +366,7 @@ function init() {
     yaw += (down('ArrowLeft') - down('ArrowRight')) * dt * 2
     const run = running || keys.has('ShiftLeft') || keys.has('ShiftRight')
     const speed =
-      ((flight.active ? (run ? 72 : 32) : riding ? (run ? 16 : 12) : run ? 8.2 : 3.55) * dt) /
+      ((flight.active ? (run ? 72 : 32) : riding ? (run ? 25 : 12) : run ? 8.2 : 3.55) * dt) /
       Math.max(1, Math.hypot(f, r))
     const dx = (Math.sin(yaw) * f - Math.cos(yaw) * r) * speed,
       dz = (Math.cos(yaw) * f + Math.sin(yaw) * r) * speed

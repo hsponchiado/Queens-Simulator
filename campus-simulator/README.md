@@ -21,7 +21,7 @@ Touch devices have a joystick, drag to look, and a Run toggle. Tour progress and
 
 ## Cycling
 
-Press E or tap Bike to ride at 12 metres per second. Hold Shift or tap Sprint to reach 16 metres per second. Running speed is 8.2 metres per second. Map travel dismounts the rider.
+Press E or tap Bike to ride at 12 metres per second. Hold Shift or tap Sprint to reach 25 metres per second. Running speed is 8.2 metres per second. Map travel dismounts the rider.
 
 ## Offline flight edition
 
