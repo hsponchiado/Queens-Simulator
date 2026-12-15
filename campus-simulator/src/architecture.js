@@ -1,3 +1,5 @@
+import { market } from './market.js'
+import { marketLot } from './map.js'
 import { planting } from './planting.js'
 import { facades } from './facade.js'
 import { buildDistricts } from './buildings.js'
@@ -229,6 +231,7 @@ export function architecture(scene, crest) {
   }
   const chunks = new Map()
   for (let [name, height, p] of buildings) {
+    if (p === marketLot) p = [...p.slice(4), [303.45, -413.56]]
     if (name === 'Grant Hall' || name.startsWith('Campus Bookstore')) continue
     // Only the boiler hall needs a generic shell. The low limestone wing has its own pitched roof.
     if (name.startsWith('Central Heating Plant')) p = p.filter(([x]) => x >= 68)
@@ -266,6 +269,7 @@ export function architecture(scene, crest) {
   flush()
   const kit = { ...detail, wall, solid, roof, flags, front, flush }
   buildDistricts(chunks, kit, flush)
+  const lightMarket = market(scene, kit)
   landmarks(scene, kit)
   planting(scene, detail.facade)
   const lamps = batch()
@@ -285,6 +289,7 @@ export function architecture(scene, crest) {
   flush()
   const lights = lamps.mesh(scene)
   return (id) => {
+    lightMarket(id)
     lights.material.emissive.set([0x161008, 0x171209, 0xffbc59, 0xffd582][id])
     glow.value = [0, 0, 0.46, 1.4][id]
     clockMat.map.dispose()

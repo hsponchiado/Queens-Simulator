@@ -73,6 +73,18 @@ export function landscape(scene) {
       }
     }
     for (let [w, p] of roads) if (w < 6) path(c, p, null, '#bba785', w + 0.62)
+    path(
+      c,
+      [
+        [303, -404],
+        [317, -402],
+        [317, -414.5],
+        [324.7, -415],
+        [325.5, -398.2],
+        [303, -400],
+      ],
+      '#c8bfb1',
+    )
     for (let [w, p] of roads) if (w < 6) path(c, p, null, walk, w)
     path(
       c,

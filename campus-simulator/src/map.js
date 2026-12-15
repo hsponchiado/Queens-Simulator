@@ -78,6 +78,12 @@ export const box = (x, z, w, d) => [
   [x + w / 2, z + d / 2],
   [x - w / 2, z + d / 2],
 ]
+// The shop and the adjoining Earl Street house share a mapped roof outline.
+export const marketLot = buildings.find(([, , p]) => p[0][0] === 318.14 && p[0][1] === -414.4)[2]
+export const marketEntry = [
+  [315.02, -402.51],
+  [318.61, -406.04],
+]
 const blocks = new Map()
 const key = (x, z) => x * 1000 + z
 export function addBlock(p) {
@@ -95,7 +101,10 @@ for (const [name, , p] of buildings) {
   if (name.includes('Recreation Centre') && p.some(([x, z]) => x === 44.47 && z === -324.41)) {
     p.splice(7, 4, [52.2, -338.4], [41.54, -339.28])
   }
-  addBlock(p)
+  if (p === marketLot) {
+    addBlock([p[0], marketEntry[1], marketEntry[0], ...p.slice(4)])
+    addBlock(box(318.61, -402.47, 0.16, 0.16))
+  } else addBlock(p)
 }
 addBlock(box(-12, 27, 3, 7))
 export const blocked = (x, z, r = 0.34) => (onWest ? westBlocked(x, z, r) : mainBlocked(x, z, r))
