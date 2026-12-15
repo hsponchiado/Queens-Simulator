@@ -1,3 +1,4 @@
+import { onTrack } from './fields.js'
 import * as T from 'three'
 import { parkedCar } from './divisionLot.js'
 import { batch } from './mesh.js'
@@ -85,6 +86,7 @@ export function parking(scene) {
           n++
           continue
         }
+        if (onTrack(x, z, 3.1)) continue
         if (destinations.some((p) => Math.hypot(p.x - x, p.z - z) < 5)) continue
         if (
           ![-2.65, 2.65].every((U) =>
@@ -118,6 +120,7 @@ export function parking(scene) {
         for (let v = Math.min(...vs) + 1.2; v < Math.max(...vs) - 1; v += 1.3) {
           const x = u * c - v * s,
             z = u * s + v * c
+          if (onTrack(x, z, 3.1)) continue
           if (destinations.some((p) => Math.hypot(p.x - x, p.z - z) < 5)) continue
           if (
             ![-2.4, 2.4].every((U) =>
@@ -229,7 +232,7 @@ export function traffic(scene) {
       if (!nearPlayer && !conflict)
         car.distance = (car.distance + direction * 7.8 * dt + path.total) % path.total
       occupied.push(p)
-      if (Math.hypot(p.x - x, p.z - z) > 260 || !free(p.x, p.z)) continue
+      if (Math.hypot(p.x - x, p.z - z) > 260 || onTrack(p.x, p.z, 2.6) || !free(p.x, p.z)) continue
       const scale = Math.min(1, car.distance / 8, (path.total - car.distance) / 8)
       dummy.position.set(p.x, ground(p.x, p.z), p.z)
       dummy.rotation.set(0, -p.angle, 0)

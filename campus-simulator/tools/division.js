@@ -12,7 +12,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1760, height: 850 } })
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
-  await page.goto(pathToFileURL(resolve('dist/index.html')).href)
+  await page.goto(pathToFileURL(resolve('.cache/local-flight/index.html')).href)
   await page.waitForSelector('#loading', { state: 'hidden' })
   await page.keyboard.press('m')
   await page.fill('#findPlace', '86')

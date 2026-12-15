@@ -1,3 +1,4 @@
+import { bicycle } from './bike.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { paint } from './mesh.js'
@@ -103,9 +104,10 @@ export function walker(scene, coat = navy, hat = red, skin = 0xd48c58) {
   shadow.rotation.x = -Math.PI / 2
   shadow.position.y = 0.022
   root.add(shadow)
+  const ride = bicycle(root, box)
   let phase = 0,
     weight = 0
-  function move(x, z, yaw, dist, time, run = false) {
+  function move(x, z, yaw, dist, time, run = false, riding = false) {
     phase += dist * (run ? 2.9 : 4.08)
     weight += (Number(dist > 0.0001) - weight) * 0.32
     root.position.set(x, ground(x, z), z)
@@ -120,6 +122,7 @@ export function walker(scene, coat = navy, hat = red, skin = 0xd48c58) {
       leg.rotation.x = stride + 0.14 * weight
       shin.rotation.x = -Math.max(0, -Math.cos(a)) * (run ? 1.32 : 0.85) * weight
     }
+    ride(body, head, sides, dist, riding)
   }
   return { move, root }
 }

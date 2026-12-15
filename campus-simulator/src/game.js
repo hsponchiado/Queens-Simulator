@@ -105,7 +105,21 @@ function init() {
     descending = false,
     goal = stops.find((s) => !cfg.visited.includes(s.id)),
     elapsed = 0
-  const flight = flightControls(toggleFlight)
+  const flight = LOCAL_FLIGHT ? flightControls(toggleFlight) : { active: false, reset() {} }
+  let riding = false
+  const bike = $('#bike')
+  function setBike(on) {
+    riding = on
+    bike.setAttribute('aria-pressed', String(on))
+    bike.querySelector('span').textContent = on ? 'Get off' : 'Bike'
+    bike.title = on ? 'Get off bike (E)' : 'Ride bike (E)'
+    $('#speedHint').textContent = on ? 'Sprint' : 'Run'
+    $('#run').textContent = on ? 'Sprint' : 'Run'
+    bike.blur()
+  }
+  bike.onclick = () => {
+    if (!flight.active && !panel.open) setBike(!riding)
+  }
   function toggleFlight() {
     if (panel.open) return
     if (flight.active) {
@@ -119,11 +133,13 @@ function init() {
       pitch = -0.62
       overlook = 0
     }
+    setBike(false)
     flight.set(!flight.active)
     lastX = Infinity
     $('#fly').blur()
   }
   function jump(s) {
+    if (riding) setBike(false)
     if (flight.active) flight.set(false)
     x = s.x
     z = s.z
@@ -326,7 +342,11 @@ function init() {
       return
     }
     if (panel.open || e.metaKey || e.ctrlKey || e.altKey) return
-    if (e.code === 'KeyF') {
+    if (e.code === 'KeyE' && !flight.active) {
+      if (!e.repeat) setBike(!riding)
+      return
+    }
+    if (LOCAL_FLIGHT && e.code === 'KeyF') {
       if (!e.repeat) toggleFlight()
       return
     }
@@ -345,7 +365,9 @@ function init() {
     let r = down('KeyD') - down('KeyA') + touchX
     yaw += (down('ArrowLeft') - down('ArrowRight')) * dt * 2
     const run = running || keys.has('ShiftLeft') || keys.has('ShiftRight')
-    const speed = ((flight.active ? (run ? 72 : 32) : run ? 8.2 : 3.55) * dt) / Math.max(1, Math.hypot(f, r))
+    const speed =
+      ((flight.active ? (run ? 72 : 32) : riding ? (run ? 16 : 12) : run ? 8.2 : 3.55) * dt) /
+      Math.max(1, Math.hypot(f, r))
     const dx = (Math.sin(yaw) * f - Math.cos(yaw) * r) * speed,
       dz = (Math.cos(yaw) * f + Math.sin(yaw) * r) * speed
     const ox = x,
@@ -363,7 +385,7 @@ function init() {
       face += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 13)
       checkTour()
     }
-    if (!flight.active) player.move(x, z, face, dist, elapsed, run)
+    if (!flight.active) player.move(x, z, face, dist, elapsed, run, riding)
     const ux = Math.sin(yaw),
       uz = Math.cos(yaw),
       y = ground(x, z)
@@ -495,7 +517,9 @@ function init() {
     }
     section(
       '',
-      '<p>Walk with WASD or use the touch joystick. Press F or tap Fly to take off and land. In flight, use E to rise, Q to descend and Shift to boost. You can also scroll or hold the altitude arrows. Map travel returns you to walking. Drag to turn, scroll to zoom and hold Shift to run. Press M for the map. Escape opens or closes settings.</p>',
+      '<p>Walk with WASD or use the touch joystick. Press E or tap Bike to ride. Press E again or tap Get off to walk. Hold Shift to sprint on the bike. ' +
+        (LOCAL_FLIGHT ? 'Press F to fly or land. Use E and Q to change altitude. ' : '') +
+        ' Map travel returns you to walking. Drag to turn, scroll to zoom and hold Shift to run. Press M for the map. Escape opens or closes settings.</p>',
     )
     button(contents, 'Return to University Avenue', () => travel(stops[0]))
     section(

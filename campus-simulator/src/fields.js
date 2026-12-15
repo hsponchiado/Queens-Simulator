@@ -38,13 +38,13 @@ function local(s, u, v) {
     b = Math.sin(s.angle)
   return [s.x + a * u - b * v, s.z + b * u + a * v]
 }
-export function onTrack(x, z) {
+export function onTrack(x, z, margin = 0) {
   const s = sites[1],
     a = Math.cos(s.angle),
     b = Math.sin(s.angle)
   const u = (x - s.x) * a + (z - s.z) * b,
     v = (z - s.z) * a - (x - s.x) * b
-  return Math.hypot(Math.max(0, Math.abs(u) - 34), v) < 37
+  return Math.hypot(Math.max(0, Math.abs(u) - 34), v) < 37 + margin
 }
 function drawTurf(c, rugby) {
   c.translate(1024, 640)

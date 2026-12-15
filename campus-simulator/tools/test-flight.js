@@ -23,7 +23,7 @@ const b = await chromium.launch({
   args: ['--use-angle=metal', '--enable-unsafe-swiftshader'],
 })
 try {
-  const url = pathToFileURL(resolve('dist/index.html')).href
+  const url = pathToFileURL(resolve('.cache/local-flight/index.html')).href
   const p = await b.newPage({ viewport: { width: 1360, height: 800 } })
   const errors = []
   p.on('pageerror', (e) => errors.push(e.message))

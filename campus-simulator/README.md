@@ -10,9 +10,8 @@ The walk starts on University Avenue in Kingston, Ontario. Head toward the clock
 | Left and right arrows | Turn |
 | Drag | Look around |
 | Scroll | Change camera distance |
-| F or Fly | Take off or land on nearby open ground |
-| E / Q | Climb or descend while flying |
-| Hold Shift | Run on foot or boost in flight |
+| E or Bike | Mount or dismount the bike |
+| Hold Shift | Run on foot or sprint on the bike |
 | M or minimap | Search 86 destinations by name or number, or choose open ground |
 | Escape or gear | Settings |
 | Time display | Choose morning, afternoon, sunset or night |
@@ -20,7 +19,14 @@ The walk starts on University Avenue in Kingston, Ontario. Head toward the clock
 
 Touch devices have a joystick, drag to look, and a Run toggle. Tour progress and preferences are stored in browser local storage where available.
 
-## Flight mode
+## Cycling
+
+Press E or tap Bike to ride at 12 metres per second. Hold Shift or tap Sprint to reach 16 metres per second. Running speed is 8.2 metres per second. Map travel dismounts the rider.
+
+## Offline flight edition
+
+The public build excludes flight controls. Run `node tools/build.js --local-flight` to generate a separate offline copy in `.cache/local-flight/index.html`. Flight references below apply to that edition.
+
 
 Press **F** or choose **Fly**. Use the movement controls and drag to look around. You can also change altitude by scrolling or holding the on-screen arrows. Flight speed is 32 metres per second and rises to 72 with Shift or Boost. The altitude indicator shows metres above local terrain. The camera rises automatically near tall roofs. The header names a nearby map destination when one is within 85 metres.
 

@@ -662,22 +662,22 @@ dialog.wide {
     display: none;
   }
 }
-#fly svg {
+:is(#bike,#fly) svg {
   color: var(--gold);
 }
-#fly {
+:is(#bike,#fly) {
   padding: 0 14px;
   gap: 7px;
 }
-#fly[aria-pressed='true'] {
+:is(#bike,#fly)[aria-pressed='true'] {
   background: var(--gold);
   color: #132641;
 }
-#fly[aria-pressed='true'] svg {
+:is(#bike,#fly)[aria-pressed='true'] svg {
   color: inherit;
   transform: rotate(180deg);
 }
-#fly kbd {
+:is(#bike,#fly) kbd {
   font-size: 11px;
   color: inherit;
 }
@@ -727,23 +727,23 @@ dialog.wide {
   }
 }
 @media (max-width: 800px), (pointer: coarse) {
-  #fly kbd {
+  :is(#bike,#fly) kbd {
     display: none;
   }
-  #fly {
+  :is(#bike,#fly) {
     padding: 0 11px;
     font-size: 13px;
   }
 }
 @media (max-width: 580px) {
-  #fly {
+  :is(#bike,#fly) {
     position: absolute;
     top: 51px;
     right: 107px;
     height: 33px;
     font-size: 12px;
   }
-  #fly svg {
+  :is(#bike,#fly) svg {
     width: 17px;
   }
 }
@@ -782,3 +782,7 @@ dialog.wide {
     width: 32px;
   }
 }
+
+#bike[aria-pressed=true] svg{transform:none}
+@media(max-width:580px){#fly{right:200px}}
+.airborne #bike{display:none}
