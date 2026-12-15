@@ -211,6 +211,8 @@ export function landscape(scene) {
     // Paved approach from the north sidewalk to the Queen’s Centre lobby.
     c.fillStyle = '#d6cbbd'
     c.fillRect(40, -414, 22, 51)
+    c.fillRect(7, -328, 48, 13)
+    c.fillRect(40, -340, 12, 15)
     c.fillStyle = '#b6ada4'
     for (let z = -413; z < -363; z += 3) c.fillRect(40, z, 22, 0.09)
     for (let x of [45, 46, 56, 57]) c.fillRect(x, -414, 0.16, 51)

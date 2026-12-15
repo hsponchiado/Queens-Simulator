@@ -47,9 +47,9 @@ function frame(solid, x = 0, z = 0, angle = 0, y = 0) {
     },
   }
 }
-// The mapped garage extends under the pedestrian court between the gyms.
+// The mapped garage extends under both pedestrian approaches to the ARC.
 function arcCourt(x, z) {
-  return x > 37 && x < 65 && z > -416 && z < -354
+  return (x > 37 && x < 65 && z > -416 && z < -354) || (x > 5 && x < 56 && z > -344 && z < -312)
 }
 export function parking(scene) {
   const solid = batch()

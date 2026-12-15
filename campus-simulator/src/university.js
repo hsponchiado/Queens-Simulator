@@ -45,18 +45,18 @@ export function arcCourt({ solid, panels, wall, flush }, { south, sign, doorway,
     lamp(solid, lobby, s * 6, 22)
     lamp(solid, lobby, s * 7, 39)
   }
-  const gym = south(59.45, -376, west + 0.079, y)
-  gym.block(0, -1, 19, 11.4, 1.45, 2, steel, panels)
-  for (let i = 0; i < 8; i++)
+  const gym = south(60.2, -385.5, west + 0.079, y)
+  gym.block(0, -1, 38, 11.4, 1.45, 2, steel, panels)
+  for (let i = 0; i < 16; i++)
     for (let level = 0; level < 2; level++) {
-      const u = (i - 3.5) * 2.34,
+      const u = (i - 7.5) * 2.36,
         v = 0.14 + level * 4.7
       gym.window('fire', u, v, 2.29, 4.26, 1.52)
       gym.block(u, v + 3.67, 1.24, 0.08, 1.58, 0.1, 0xffe1a2)
       gym.block(u - 1.15, v, 0.12, 4.5, 1.69, 0.26, dark)
     }
-  for (const v of [4.35, 9.1]) gym.block(0, v, 19.3, 0.59, 1.97, 2.1, dark)
-  hedge(gym, 0, 17, 3)
+  for (const v of [4.35, 9.1]) gym.block(0, v, 38.3, 0.59, 1.97, 2.1, dark)
+  hedge(gym, 0, 36, 3)
   const opposite = south(41.75, -388, east - 0.032, y)
   opposite.block(0, -1, 43, 11.15, 1, 2, stone, wall)
   opposite.block(0, 10, 43.3, 0.37, 1.44, 2.4, dark)
@@ -69,13 +69,17 @@ export function arcCourt({ solid, panels, wall, flush }, { south, sign, doorway,
     for (const d of [1.8, 2.65]) opposite.block(u, -0.3, 0.066, 1.22, d, 0.07, bronze)
     opposite.block(u, 0.89, 0.07, 0.069, 2.65, 0.92, bronze)
   }
-  footprint(gym, 0, 19, 1.5)
+  footprint(gym, 0, 38, 1.5)
   footprint(opposite, 0, 43, 1)
   flush()
 
-  // Terracotta wraps the north-west corner above a pale stone plinth.
-  const court = south(61.7, -404.9, west + 0.079, y),
-    street = south(61.91, -407.59, north + 0.079, y)
+  // The orange wing wraps the southwest corner, left of the main ARC entrance.
+  const frontY = ground(8.5, -327.4)
+  const court = south(8.5, -327.4, 0.083, frontY),
+    street = south(8.5, -327.4, west + 0.083, frontY)
+  // Close the roof and both returns behind the two street elevations.
+  court.block(10.1, 10.2, 20.6, 9.1, 0.1, 27, steel, panels)
+  court.block(10.1, 19.3, 20.6, 0.1, 0.1, 27, bronze)
   function bay(f, u, v, w, h) {
     f.block(u, v, w, h, 1.29, 0.5, dark)
     f.window('glass', u, v + 0.12, w - 0.25, h - 0.24, 1.33)
@@ -96,9 +100,6 @@ export function arcCourt({ solid, panels, wall, flush }, { south, sign, doorway,
     for (let i = 1; i < w; i += 1.25) f.block(s * i, 5, 0.032, 14.34, 1.024, 0.04, 0x89452e)
     for (let i = 7; i < 19; i += 2) f.block((s * w) / 2, i, w, 0.045, 1.026, 0.05, 0x89452e)
   }
-  court.block(-2.33, 5, 2.7, 14.34, 1, 4, 0xbc613e, panels)
-  court.block(-2.33, -1, 2.7, 6, 0.77, 3, stone, wall)
-  court.block(-2.33, 19.34, 2.7, 0.19, 1.07, 4.1, silver)
   for (let i = 0; i < 4; i++) {
     const u = 2 + i * 3.72
     bay(court, u, 6.8, 3.05, 10.6)

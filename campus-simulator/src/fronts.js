@@ -433,18 +433,18 @@ export function campusFronts(scene, kit, sign) {
           for (let t of both) g.block(j * 1.26, -0.59, 0.055, 1.42, 1.68 + t * 0.38, 0.055, dark)
           g.block(j * 1.26, 0.79, 0.056, 0.058, 2.07, 0.84, dark)
         }
-      const outer = left ? south(24.45, -326.1) : south(86.03, -324.75)
-      const width = left ? 32.1 : 71.62
-      if (left) outer.block(0, -1.5, width, 12.31, 0.46, 3.21, steel, panels)
       if (left) {
-        outer.curtain(0, -0.22, width, 9.96, 0.54, 12, 2)
-        outer.block(0, 4.18, width, 0.72, 1.03, 1.31, dark)
-        outer.block(0, 9.79, width, 0.86, 1.06, 1.71, cream)
-        doorway(outer, 3, 0, 5.82, 3.77, 1.02, 3)
-        sign(outer, 'QUEEN’S CENTRE', 4.15, 7.82, 1.1, 3, true)
-        outer.block(-0.44, 10.77, 25, 8.45, -11, 18, steel, panels)
-        for (let j of [-8, 5]) outer.window('black', j, 11.04, 1.13, 6.84, -10.89)
+        // Grey link between the terracotta corner and the recessed entrance.
+        const link = south(34.4, -325.25)
+        link.block(0, -1, 12.1, 20.55, 0.68, 23, steel, panels)
+        for (let v of [5, 9, 13, 17]) link.block(0, v, 12.1, 0.09, 0.74, 0.12, bronze)
+        for (let j of [-4.8, -3.35]) link.window('glass', j, 8.3, 1.06, 2.5, 0.8)
+        doorway(link, -2.9, -0.16, 3.7, 3.58, 0.9)
+        sign(link, 'QUEEN’S CENTRE', 3.74, 5.5, 1.09, -2.9, true)
+        for (let j = 0; j < 4; j++) link.window('pine', 0.6 + j * 1.44, 0.35, 1, 2.9, 0.79)
       } else {
+        const outer = south(86.03, -324.75),
+          width = 71.62
         outer.block(0, -1.2, width, 12.89, 0.55, 4, grey, wall)
         for (let i = -5; i <= 5; i++) {
           outer.window(i % 3 ? 'opal' : 'glass', i * 6.39, 0.88, 5.24, 7.97, 0.68)
