@@ -106,8 +106,6 @@ export const westRoads = [
     [
       [95, -104],
       [-6, -104],
-      [-6, -90],
-      [-179, -90],
     ],
   ],
   [
@@ -183,8 +181,8 @@ export const westRoads = [
     [
       [-115, 119],
       [-126, 34],
-      [-126, -87],
-      [-26, -87],
+      [-126, -75],
+      [-26, -75],
     ],
   ],
   [
@@ -261,7 +259,21 @@ export const bowl = { x: -90, z: -184, halfWidth: 38, halfLength: 73, rows: 18, 
 const { x: cx, z: cz, halfWidth: w, halfLength: d, rows, run, rise } = bowl
 export const depth = rows * rise
 export const bank = rows * run
+// Only the practice-field end continues above the original concourse.
+export const south = { start: cz + d + bank, rows: 10, deck: 2.4, stairs: (w * 2) / 3, stairWidth: 2.6 }
+south.run = south.rows * run
+south.height = south.rows * rise
+south.back = south.start + south.run + south.deck
+export function southHeight(x, z) {
+  const u = Math.abs(x - cx),
+    v = z - south.start
+  const up = Math.min(1, Math.max(0, v / south.run))
+  const down = Math.max(0, z - south.back)
+  // Grass shoulders slope away from the deck into the practice lawn.
+  return south.height * Math.max(0, up - down / south.run) * Math.max(0, 1 - Math.max(0, u - w) / 18)
+}
 export function westGround(x, z) {
+  if (z > south.start) return southHeight(x, z)
   const out = Math.max(Math.abs(x - cx) - w, Math.abs(z - cz) - d)
   // Interpolate between half-steps for a smooth camera and bike ride.
   return Math.min(0, (Math.max(0, out) * rise) / run - depth)
@@ -273,6 +285,15 @@ for (const side of [-1, 1]) {
     [cx + side * (w + bank / 2), cz, bank, 2 * d, side < 0 ? 9 : 5, 'stand'],
     [cx, cz + side * (d + bank / 2), 2 * (w + bank), bank, 1, 'stand'],
   )
+  if (side === 1)
+    stands.push([
+      cx,
+      south.start + (south.run + south.deck) / 2,
+      2 * w,
+      south.run + south.deck,
+      south.height + 1,
+      'stand',
+    ])
   // Leave a broad central stair and regular aisles in every section.
   for (const end of [true, false]) {
     const count = end ? 3 : 6
@@ -280,10 +301,11 @@ for (const side of [-1, 1]) {
     for (let i = -count; i < count; i++) {
       const u = (i + 0.5) * span
       const width = span - 2.3
-      const offset = (end ? d : w) + bank / 2
+      const extent = bank + (end && side === 1 ? south.run : 0)
+      const offset = (end ? d : w) + extent / 2
       seats.push(
         end
-          ? [cx + u, cz + side * offset, width, bank, side, end]
+          ? [cx + u, cz + side * offset, width, extent, side, end]
           : [cx + side * offset, cz + u, bank, width, side, end],
       )
     }
@@ -291,8 +313,26 @@ for (const side of [-1, 1]) {
 }
 export const footprints = [...halls, ...stands]
 export const obstacles = [...halls]
+// The back edge of the deck is fenced except at the two stair landings.
+const opening = south.stairWidth / 2
+const outer = w - south.stairs - opening
+obstacles.push([cx, south.back, 2 * (south.stairs - opening), 0.14])
+for (const dir of [-1, 1]) {
+  obstacles.push([cx + dir * (w - outer / 2), south.back, outer, 0.14])
+  for (const side of [-1, 1])
+    obstacles.push([cx + dir * south.stairs + side * opening, south.back + south.run / 2, 0.12, south.run])
+}
 const overlaps = (x, z, r, items) =>
   items.some(([a, b, w, d]) => Math.abs(x - a) < w / 2 + r && Math.abs(z - b) < d / 2 + r)
 export const westBlocked = (x, z, r = 0.34) => overlaps(x, z, r, obstacles)
 export const westFree = (x, z) =>
-  Math.abs(x) < 230 && Math.abs(z) < 313 && !westBlocked(x, z) && !overlaps(x, z, 0.27, seats)
+  Math.abs(x) < 230 &&
+  Math.abs(z) < 313 &&
+  !(
+    z > south.back &&
+    z < south.back + south.run &&
+    Math.abs(x - cx) < w + 0.3 &&
+    Math.abs(Math.abs(x - cx) - south.stairs) > opening
+  ) &&
+  !westBlocked(x, z) &&
+  !overlaps(x, z, 0.27, seats)

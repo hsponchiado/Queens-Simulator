@@ -1,7 +1,17 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
-import { westStops, westExtra, westGround, westFree, bowl, depth, bank } from '../src/westPlan.js'
+import {
+  westStops,
+  westExtra,
+  westGround,
+  westFree,
+  bowl,
+  depth,
+  bank,
+  south,
+  westRoads,
+} from '../src/westPlan.js'
 // The gate, upper walkway and surrounding campus share one elevation.
 const gate = westStops.find((s) => s.name === 'Richardson Stadium')
 assert.equal(westGround(gate.x, gate.z), 0)
@@ -18,6 +28,35 @@ for (const sign of [-1, 1]) {
   assert(!westFree(x, bowl.z + 5), 'A seat block should stop the player')
   assert(westFree(x, bowl.z), 'The centre aisle must stay open')
 }
+// Both rear stairs connect the practice lawn to the upper deck and the turf.
+for (const sign of [-1, 1]) {
+  const x = bowl.x + sign * south.stairs
+  assert.equal(westGround(x, south.back), south.height)
+  let last = 0
+  for (let z = south.back + south.run + 1; z > bowl.z + bowl.halfLength - 1; z -= 0.1) {
+    assert(westFree(x, z), 'Blocked south aisle ' + [x, z])
+    const y = westGround(x, z)
+    assert(Math.abs(y - last) < 0.05)
+    last = y
+  }
+  assert.equal(last, -depth)
+}
+for (const [width, line] of westRoads)
+  if (width >= 6)
+    for (let i = 1; i < line.length; i++) {
+      const [x, z] = line[i - 1],
+        [a, b] = line[i]
+      for (let j = 0; j <= 100; j++) {
+        const u = x + ((a - x) * j) / 100,
+          v = z + ((b - z) * j) / 100
+        assert(
+          Math.abs(u - bowl.x) > bowl.halfWidth + bank + width / 2 ||
+            v < south.start - width / 2 ||
+            v > south.back + south.run + width / 2,
+          'Road behind south stands',
+        )
+      }
+    }
 mkdirSync('.cache', { recursive: true })
 const browser = await chromium.launch({
   channel: 'chrome',

@@ -1,4 +1,4 @@
-import { bowl, bank } from './westPlan.js'
+import { bowl, bank, south, southHeight } from './westPlan.js'
 import { gaels } from './fields.js'
 import * as T from 'three'
 import { batch, masonry, paint, white } from './mesh.js'
@@ -107,6 +107,27 @@ export function buildWest(scene) {
 
   // Cut through both the textured ground and the distant grass fallback.
   const { x, z, halfWidth: w, halfLength: d } = bowl
+  const grass = batch()
+  for (const side of [-1, 1]) {
+    const point = (u, v) => {
+      const X = x + side * (w + u)
+      return [X, southHeight(X, v), v]
+    }
+    const levels = [south.start, south.start + south.run, south.back, south.back + south.run]
+    for (let i = 1; i < levels.length; i++)
+      for (let u = 0; u < 18; u++) {
+        const a = levels[i - 1],
+          b = levels[i]
+        const pts = [point(u, a), point(u, b), point(u + 1, b), point(u + 1, a)]
+        if (side < 0) pts.reverse()
+        grass.face(
+          pts,
+          0xf5ffee,
+          pts.map(([X, , Z]) => [0.5 + X / 704, 0.5 - Z / 704]),
+        )
+      }
+  }
+  grass.mesh(scene, texture)
   for (const size of [704, 1800]) {
     const shape = new T.Shape(box(0, 0, size, size).map(([u, v]) => new T.Vector2(u, v)))
     shape.holes.push(
@@ -262,7 +283,7 @@ export function buildWest(scene) {
         line.slice(1).some((p, i) => segmentDistance(x, z, line[i], p) < width / 2 + 3),
       ) ||
       [...westStops, ...westExtra].some((p) => segmentDistance(x, z, [p.x, p.z], [p.tx, p.tz]) < 6) ||
-      (x > -160 && x < -20 && z < -89 && z > -280)
+      (x > -160 && x < -20 && z < -74 && z > -280)
     )
       continue
     const h = 5 + rnd() * 6,
