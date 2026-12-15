@@ -220,7 +220,7 @@ export function buildDistricts(chunks, kit, flush) {
           (n === 'Goodes Hall' && Z > -231 && X < -177) ||
           (n === 'Summerhill' && Z > 2.9) ||
           (n === 'Stauffer Library' &&
-            ((Z > -242 && X > -119) || (X > -67 && Z > -251) || (Z < -249 && X > -62 && Z > -312))) ||
+            ((Z > -242 && X > -119) || (X > -67 && Z > -251) || (Z < -249 && X > -62 && Z > -334))) ||
           (n === 'Mitchell Hall' && Z > -228) ||
           (n.includes('Deutsch') && (Z > -234 || (X < -11 && Z > -271))) ||
           n === 'Jeffery Hall' ||
@@ -236,7 +236,7 @@ export function buildDistricts(chunks, kit, flush) {
           (n === 'Ellis Hall' && X > -66) ||
           (n === 'Richardson Hall' && X > -60) ||
           (n.includes('Biosciences') && ((X > 330 && Z > -25 && Z < 8) || (X < 289 && Z > -19 && Z < 1))) ||
-          (n.includes('Recreation Centre') && Z > -350) ||
+          (n.includes('Recreation Centre') && (Z > -350 || (X > 38 && X < 89) || X > 125)) ||
           (n === 'Gordon Hall' && Z < -170)
         )
           continue

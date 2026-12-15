@@ -47,6 +47,10 @@ function frame(solid, x = 0, z = 0, angle = 0, y = 0) {
     },
   }
 }
+// The mapped garage extends under the pedestrian court between the gyms.
+function arcCourt(x, z) {
+  return x > 37 && x < 65 && z > -416 && z < -354
+}
 export function parking(scene) {
   const solid = batch()
   let count = 0,
@@ -86,7 +90,7 @@ export function parking(scene) {
           n++
           continue
         }
-        if (onTrack(x, z, 3.1)) continue
+        if (arcCourt(x, z) || onTrack(x, z, 3.1)) continue
         if (destinations.some((p) => Math.hypot(p.x - x, p.z - z) < 5)) continue
         if (
           ![-2.65, 2.65].every((U) =>
@@ -120,7 +124,7 @@ export function parking(scene) {
         for (let v = Math.min(...vs) + 1.2; v < Math.max(...vs) - 1; v += 1.3) {
           const x = u * c - v * s,
             z = u * s + v * c
-          if (onTrack(x, z, 3.1)) continue
+          if (arcCourt(x, z) || onTrack(x, z, 3.1)) continue
           if (destinations.some((p) => Math.hypot(p.x - x, p.z - z) < 5)) continue
           if (
             ![-2.4, 2.4].every((U) =>

@@ -208,10 +208,9 @@ export function landmarks(scene, kit) {
       rod(x + 11.31 * Math.cos(a), y - 0.39, z + 11.31 * Math.sin(a), 0.25, 5.24, bronze)
     }
     addBlock(box(-51, -234, 6, 6))
-    for (const [f, len] of [
-      [east(-59.45, -281, y), 64],
-      [facade(-92.4, y, -232.4, 0.969, -0.247), 53],
-    ]) {
+    {
+      const f = facade(-92.4, y, -232.4, 0.969, -0.247),
+        len = 53
       const n = Math.round(len / 6.38),
         w = len / n
       f.block(0, -2, len, 19.29, 0.37, 3.7, stone, wall)

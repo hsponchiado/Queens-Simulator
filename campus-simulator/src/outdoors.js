@@ -208,6 +208,18 @@ export function landscape(scene) {
         walk,
         w,
       )
+    // Paved approach from the north sidewalk to the Queen’s Centre lobby.
+    c.fillStyle = '#d6cbbd'
+    c.fillRect(40, -414, 22, 51)
+    c.fillStyle = '#b6ada4'
+    for (let z = -413; z < -363; z += 3) c.fillRect(40, z, 22, 0.09)
+    for (let x of [45, 46, 56, 57]) c.fillRect(x, -414, 0.16, 51)
+    c.fillStyle = walk
+    // Library colonnade and the Division Street service walk.
+    c.fillRect(-61, -314, 21, 66)
+    c.fillRect(-51, -333, 11, 20)
+    c.fillRect(128, -398, 8, 54)
+    c.fillRect(134, -373, 24, 4)
     divisionPaving(c)
     for (let [w, p] of roads) if (w >= 6) path(c, p, null, '#ede2ca', w + 1)
     for (let [w, p] of roads) if (w >= 6) path(c, p, null, asphalt, w)
