@@ -7,6 +7,7 @@ import {
   canvas,
   randGen,
   roads,
+  overlapsStreet,
   land,
   buildings,
   trees,
@@ -293,8 +294,9 @@ export function landscape(scene) {
     [-25, 89],
     [102, 59],
     [191, 41],
-    [-75, -214],
   ]) {
+    // Include the seat ends and backrest, not just the bench centre.
+    if (overlapsStreet(x, z, 1.35)) continue
     const y = ground(x, z)
     for (let j = -2; j <= 2; j++) {
       furniture.cube(x + 0.13 * j, y + 0.5, z, 0.113, 0.09, 2.48, 0xa4582d)
@@ -355,6 +357,8 @@ export function landscape(scene) {
     if (z > -179 && z < -159 && x > 181 && x < 203) x += x < 191 ? -13 : 14
     if (z > -230 && z < -210 && x > -21 && x < 3) x -= 17
     if (z > -226 && z < -201 && x > 164 && x < 182) z -= 19
+    // Check the final trunk location even for hand-placed and shifted trees.
+    if (overlapsStreet(x, z, h * 0.036 + 0.25)) return
     if (!forced && blocked(x, z, 0.45)) return
     let { foliage, trunks } = cluster(x, z),
       y = ground(x, z)
@@ -399,7 +403,6 @@ export function landscape(scene) {
     [-45, 28, 12, 0xf79516],
     [-22, 43, 13, 0xe04420],
     [-18, -31, 13, 0xc8431a],
-    [-34, -11, 12, 0xe85617],
     [-22, -38, 12, 0xf5ad16],
     [-51, -48, 11, 0xffb116],
   ])

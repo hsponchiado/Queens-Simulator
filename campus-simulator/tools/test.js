@@ -4,8 +4,13 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { academicSpec } from '../src/academic.js'
 import { serviceSpec } from '../src/services.js'
-import { stops, extra, free, buildings, mapPin } from '../src/map.js'
+import { stops, extra, free, buildings, mapPin, overlapsStreet } from '../src/map.js'
 import assert from 'node:assert/strict'
+// Grant Hall, the Stauffer crossing and the Union Street bench.
+assert(overlapsStreet(-34, -11, 0.7))
+assert(overlapsStreet(-37, -230, 0.7))
+assert(overlapsStreet(-75, -214, 1.35))
+assert(!overlapsStreet(-25, 5, 1.35))
 for (const s of [...stops, ...extra]) assert(free(s.x, s.z), s.name)
 const services = buildings.filter(([name]) => serviceSpec(name))
 assert.equal(services.length, 18)

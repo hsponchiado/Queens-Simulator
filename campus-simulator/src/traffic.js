@@ -4,6 +4,7 @@ import { parkedCar } from './divisionLot.js'
 import { batch } from './mesh.js'
 import {
   roads,
+  segmentDistance,
   land,
   inside,
   free,
@@ -20,12 +21,6 @@ const colors = [0xe3e5df, 0x425875, 0x9ba8af, 0x9b3d3a, 0x364048, 0xc3b5a0, 0x54
 const random = randGen(771)
 const destinations = [...stops, ...extra]
 const division = (x, z) => x > 118 && x < 165 && z > -270 && z < -207
-function segmentDistance(x, z, a, b) {
-  const dx = b[0] - a[0],
-    dz = b[1] - a[1],
-    t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)))
-  return Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz)
-}
 const pitches = land.filter(([k]) => k === 'pitch').map(([, p]) => p)
 const surfaceFree = (x, z) =>
   !blocked(x, z, 0.45) && !inside(x, z, water) && !pitches.some((p) => inside(x, z, p))

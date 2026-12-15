@@ -1,5 +1,19 @@
 import data from './data.json' with { type: 'json' }
 export const { roads, land, trees, shore, heights } = data
+export function segmentDistance(x, z, a, b) {
+  const dx = b[0] - a[0],
+    dz = b[1] - a[1],
+    t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)))
+  return Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz)
+}
+
+// Use the same widths and rounded ends as the asphalt painted in landscape().
+const streets = roads.filter(([width]) => width >= 6)
+export function overlapsStreet(x, z, radius) {
+  return streets.some(([width, points]) =>
+    points.some((b, i) => i > 0 && segmentDistance(x, z, points[i - 1], b) <= width / 2 + radius),
+  )
+}
 // An unnamed duplicate inside Brant House used to protrude through the roof
 // and push the flight camera up over an invisible tower.
 export const buildings = data.buildings
