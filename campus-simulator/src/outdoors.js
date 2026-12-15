@@ -220,6 +220,13 @@ export function landscape(scene) {
     c.fillStyle = '#b6ada4'
     for (let z = -413; z < -363; z += 3) c.fillRect(40, z, 22, 0.09)
     for (let x of [45, 46, 56, 57]) c.fillRect(x, -414, 0.16, 51)
+    // Athlete’s Walk and the paved apron below the JDUC overhang.
+    c.fillStyle = '#d3ccc2'
+    c.fillRect(-32, -325, 40, 14)
+    c.fillRect(-31, -311, 12, 28)
+    c.fillStyle = '#bbb6b1'
+    for (let x = -30; x < 9; x += 5) c.fillRect(x, -325, 0.63, 14)
+    for (let z of [-322, -316]) c.fillRect(-32, z, 40, 0.65)
     c.fillStyle = walk
     // Library colonnade and the Division Street service walk.
     c.fillRect(-61, -314, 21, 66)
@@ -346,6 +353,7 @@ export function landscape(scene) {
       !forced &&
       (!isGrass(x, z) ||
         // Keep the broad museum frontage and the glass stair and entrance towers visible.
+        (x > -32 && x < 10 && z > -326 && z < -306) ||
         (x > -242 && x < -147 && z > -235 && z < -181) ||
         (x > -155 && x < -101 && z > -203 && z < -180) ||
         (x > 107 && x < 174 && z < -215 && z > -321) ||

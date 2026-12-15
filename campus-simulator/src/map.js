@@ -1,5 +1,11 @@
 import data from './data.json' with { type: 'json' }
-export const { roads, trees, shore, heights } = data
+export const { trees, shore, heights } = data
+// The short segment past the JDUC rear doors is part of Athlete’s Walk.
+export const roads = data.roads.map(([width, points]) =>
+  width === 7 && points[0][0] === -36.7 && points.at(-1)[1] === -320.41
+    ? [4.4, points.slice(1)]
+    : [width, points],
+)
 // The parking polygon at Goodes overlaps the school and its west lawn.
 export const land = data.land.filter(([k, p]) => !(k === 'lot' && p[0][0] === -213.39 && p[0][1] === -280.72))
 export function segmentDistance(x, z, a, b) {
