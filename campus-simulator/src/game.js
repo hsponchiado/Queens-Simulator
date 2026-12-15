@@ -1,3 +1,4 @@
+import crestUrl from './queens-crest.png'
 import { parking, traffic } from './traffic.js'
 import { flightControls, landing } from './flight.js'
 import { life } from './life.js'
@@ -21,7 +22,7 @@ function save() {
     localStorage.setItem('queensWalkV1', JSON.stringify(cfg))
   } catch {}
 }
-function init() {
+function init(crest) {
   const renderer = new T.WebGLRenderer({ canvas: view, antialias: true, powerPreference: 'high-performance' })
   renderer.shadowMap.enabled = cfg.shadows
   renderer.shadowMap.type = T.PCFSoftShadowMap
@@ -45,7 +46,7 @@ function init() {
   }
   addEventListener('resize', resize)
   resize()
-  const changeLights = architecture(scene)
+  const changeLights = architecture(scene, crest)
   parking(scene)
   landscape(scene)
   const player = walker(scene),
@@ -737,10 +738,13 @@ function init() {
   loading.hidden = true
   requestAnimationFrame(frame)
 }
-try {
-  init()
-} catch (e) {
-  console.error(e)
-  $('#loading p').textContent =
-    'Could not load the walk. ' + e.message + ' · This experience requires WebGL 2.'
-}
+const crest = new Image()
+crest.src = crestUrl
+crest
+  .decode()
+  .then(() => init(crest))
+  .catch((e) => {
+    console.error(e)
+    $('#loading p').textContent =
+      'Could not load the walk. ' + e.message + ' · This experience requires WebGL 2.'
+  })

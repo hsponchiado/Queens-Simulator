@@ -4,19 +4,18 @@ import { buildDistricts } from './buildings.js'
 import { landmarks } from './landmarks.js'
 import * as T from 'three'
 import { buildings, ground } from './map.js'
-import { batch, crestBanner, masonry, paint, white } from './mesh.js'
+import { batch, crestBanners, masonry, paint, white } from './mesh.js'
 const limestone = 0xe5dfd5,
   cap = 0xf6edda,
   base = 0xb9ad9e,
   slate = 0x40546a,
   copper = 0x467c78,
   iron = 0x293241
-export function architecture(scene) {
-  const stone = masonry(),
-    banner = crestBanner()
+export function architecture(scene, crest) {
+  const stone = masonry()
   const wall = batch(),
     solid = batch(),
-    flags = batch()
+    flags = crestBanners(crest)
   const { cube, rod, face, quad } = solid
   function front(b, x, y, z, w, h, angle = 0) {
     let u = (Math.sin(angle) * w) / 2,
@@ -261,8 +260,7 @@ export function architecture(scene) {
     detail.flush()
     wall.mesh(scene, stone)
     solid.mesh(scene)
-    const m = flags.mesh(scene, banner)
-    if (m) m.castShadow = false
+    flags.flush(scene)
   }
   grant()
   flush()

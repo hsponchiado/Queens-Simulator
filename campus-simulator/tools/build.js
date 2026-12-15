@@ -8,6 +8,7 @@ async function bundle() {
   const result = await build({
     entryPoints: ['src/game.js'],
     bundle: true,
+    loader: { '.png': 'dataurl' },
     define: { LOCAL_FLIGHT: String(admin) },
     minify: true,
     write: false,

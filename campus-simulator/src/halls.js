@@ -269,6 +269,8 @@ export function moreHalls(kit, { south, sign, doorway, railings, footprint }) {
           [0xf0b957, 0xa84239, 0x778895, 0xdcdbbb, 0x3c7480, 0x68608a][(j * k + j + 3 * k) % 6],
         )
       }
+    // Retain the multicolour diamond border around the central crest.
+    banner(f, 11.31, 4.45, 1.92, 3.62, 6.43)
     sign(f, 'MACKINTOSH-CORRY HALL', 14.51, 5.63, 1.94, 11.33, true)
     banner(f, 11.33, 15.58, 1.94, 1.32, 1.69)
     doorway(f, -2.05, 1.37, 5.61, 3.41, 1.14)

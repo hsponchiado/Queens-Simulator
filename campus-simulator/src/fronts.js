@@ -439,8 +439,6 @@ export function campusFronts(scene, kit, sign) {
         link.block(0, -1, 12.1, 20.55, 0.68, 23, steel, panels)
         for (let v of [5, 9, 13, 17]) link.block(0, v, 12.1, 0.09, 0.74, 0.12, bronze)
         for (let j of [-4.8, -3.35]) link.window('glass', j, 8.3, 1.06, 2.5, 0.8)
-        doorway(link, -2.9, -0.16, 3.7, 3.58, 0.9)
-        sign(link, 'QUEEN’S CENTRE', 3.74, 5.5, 1.09, -2.9, true)
         for (let j = 0; j < 4; j++) link.window('pine', 0.6 + j * 1.44, 0.35, 1, 2.9, 0.79)
       } else {
         const outer = south(86.03, -324.75),

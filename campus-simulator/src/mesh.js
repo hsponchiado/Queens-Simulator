@@ -135,32 +135,61 @@ export function masonry() {
   t.wrapS = t.wrapT = T.RepeatWrapping
   return t
 }
-export function crestBanner() {
-  return paint(
-    256,
-    (c) => {
-      c.fillStyle = '#162e56'
-      c.fillRect(0, 0, 256, 640)
-      for (let y of [0, 478])
-        for (let [j, k] of ['#c62338', '#ffbc30', '#b21b33'].entries()) {
-          c.fillStyle = k
-          c.beginPath()
-          c.moveTo(0, y + 52 * j)
-          c.lineTo(256, y + j * 52 - 103)
-          c.lineTo(256, y + 52 * j - 50)
-          c.lineTo(0, y + 52 * j + 53)
-          c.fill()
-        }
-      c.fillStyle = '#ffca51'
-      c.textAlign = 'center'
-      c.font = 'bold 185px Georgia'
-      c.fillText('Q', 128, 326)
-      c.font = 'bold 42px Georgia'
-      c.fillStyle = '#fff2d9'
-      c.fillText('Queen’s', 128, 402)
-      c.fillStyle = '#ffbd33'
-      c.fillRect(0, 628, 256, 12)
-    },
-    640,
-  )
+// Keep the supplied crest proportional on both tall street flags and short plaques.
+export function crestBanners(image) {
+  const groups = new Map()
+  const mark = canvas(image.width, (c) => c.drawImage(image, 0, 0), image.height)
+  const ctx = mark.getContext('2d')
+  // Key out the white paper surrounding the shield on the original PNG.
+  const pixels = ctx.getImageData(0, 0, mark.width, mark.height)
+  const data = pixels.data
+  for (let i = 0; i < data.length; i += 4) {
+    const paper = Math.min(data[i], data[i + 1], data[i + 2])
+    if (paper > 185) data[i + 3] = ((255 - paper) * 255) / 70
+  }
+  ctx.putImageData(pixels, 0, 0)
+
+  function texture(height) {
+    return paint(
+      256,
+      (c) => {
+        c.fillStyle = '#162e56'
+        c.fillRect(0, 0, 256, height)
+        const band = Math.min(1, height / 640)
+        c.save()
+        c.scale(1, band)
+        for (const y of [0, height / band - 162])
+          for (const [j, k] of ['#c62338', '#ffbc30', '#b21b33'].entries()) {
+            c.fillStyle = k
+            c.beginPath()
+            c.moveTo(0, y + 52 * j)
+            c.lineTo(256, y + j * 52 - 103)
+            c.lineTo(256, y + 52 * j - 50)
+            c.lineTo(0, y + 52 * j + 53)
+            c.fill()
+          }
+        c.fillStyle = '#ffbd33'
+        c.fillRect(0, height / band - 12, 256, 12)
+        c.restore()
+        // Centre the shield between the two slanted bands.
+        const h = Math.min(height * (height < 400 ? 0.56 : 0.46), 320)
+        const w = (h * mark.width) / mark.height
+        c.drawImage(mark, (256 - w) / 2, (height - h) / 2 - 52 * band, w, h)
+      },
+      height,
+    )
+  }
+  function quad(a, b, c, d, color) {
+    const width = Math.hypot(b[0] - a[0], b[2] - a[2])
+    const height = Math.round((256 * (d[1] - a[1])) / width)
+    if (!groups.has(height)) groups.set(height, { geometry: batch(), map: texture(height) })
+    groups.get(height).geometry.quad(a, b, c, d, color)
+  }
+  function flush(scene) {
+    for (const { geometry, map } of groups.values()) {
+      const mesh = geometry.mesh(scene, map)
+      if (mesh) mesh.castShadow = false
+    }
+  }
+  return { quad, flush }
 }
