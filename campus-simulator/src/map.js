@@ -1,4 +1,4 @@
-import { westBlocked, westFree } from './westPlan.js'
+import { westGround, westBlocked, westFree } from './westPlan.js'
 export let onWest = false
 export function setWest(value) {
   onWest = value
@@ -40,7 +40,7 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 export const mix = (a, b, t) => a + (b - a) * t
 export const randGen = (s) => () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296
 export function ground(x, z) {
-  if (onWest) return 0
+  if (onWest) return westGround(x, z)
   const u = clamp((x + 600) / 20, 0, 59.999),
     v = clamp((z + 600) / 20, 0, 59.999),
     i = u | 0,

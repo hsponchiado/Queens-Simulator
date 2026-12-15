@@ -23,7 +23,7 @@ Touch devices have a joystick, drag to look, and a Run toggle. Tour progress and
 
 Open the map with **M** or tap the minimap. Select **West Campus** to browse eight destinations, then choose a pin, a search result or open ground to travel. Use **Main Campus** to return to the original 86 destinations. The two tours save progress separately.
 
-West Campus uses a flat, approximate site plan based on reference images. Explore both phases of [Jean Royce Hall](https://www.queensu.ca/residences/buildings/jean-royce), Duncan McArthur Hall, John Orr Tower, the practice field and Richardson Stadium. Walk through the east gate or select the midfield or south end zone views. Run `node tools/test-west.js` after building to check travel between campuses.
+West Campus uses an approximate site plan based on reference images. Explore both phases of [Jean Royce Hall](https://www.queensu.ca/residences/buildings/jean-royce), Duncan McArthur Hall, John Orr Tower, the practice field and Richardson Stadium. Enter Richardson Stadium at the top of the east stands and follow the centre aisle down to the turf. The field sits an estimated 6.3 metres below campus grade. The midfield and south end zone pins take you directly to field level. Run `node tools/test-west.js` after building to check travel between campuses.
 
 ## Cycling
 

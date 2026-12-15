@@ -1,3 +1,4 @@
+import { bowl, bank } from './westPlan.js'
 import { gaels } from './fields.js'
 import * as T from 'three'
 import { batch, masonry, paint, white } from './mesh.js'
@@ -51,6 +52,8 @@ function surface(c, map) {
     c.stroke()
     for (const s of [-1, 1]) c.strokeRect(x - 20, z + s * (d / 2 - 2), 40, -s * 16)
   }
+  if (!map)
+    path(c, box(bowl.x, bowl.z, 2 * (bowl.halfWidth + bank + 5), 2 * (bowl.halfLength + bank + 3)), '#c1bcb1')
   c.lineCap = c.lineJoin = 'round'
   for (let [w, p] of westRoads.slice().reverse()) {
     path(c, p, null, map ? '#fffdf2' : '#e2d2b6', w + (w >= 6 ? 3 : 0))
@@ -101,14 +104,26 @@ export function buildWest(scene) {
     c.translate(352, 352)
     surface(c, false)
   })
-  const plane = new T.Mesh(new T.PlaneGeometry(704, 704), new T.MeshLambertMaterial({ map: texture }))
-  plane.rotation.x = -Math.PI / 2
-  plane.receiveShadow = true
-  scene.add(plane)
-  const base = new T.Mesh(new T.PlaneGeometry(1800, 1800), new T.MeshLambertMaterial({ color: 0x9db95e }))
-  base.rotation.x = -Math.PI / 2
-  base.position.y = -0.035
-  scene.add(base)
+
+  // Cut through both the textured ground and the distant grass fallback.
+  const { x, z, halfWidth: w, halfLength: d } = bowl
+  for (const size of [704, 1800]) {
+    const shape = new T.Shape(box(0, 0, size, size).map(([u, v]) => new T.Vector2(u, v)))
+    shape.holes.push(
+      new T.Path(box(x, -z, 2 * (w + bank), 2 * (d + bank)).map(([u, v]) => new T.Vector2(u, v))),
+    )
+    const geo = new T.ShapeGeometry(shape)
+    const uv = geo.attributes.uv
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / size + 0.5, uv.getY(i) / size + 0.5)
+    const plane = new T.Mesh(
+      geo,
+      new T.MeshLambertMaterial(size === 704 ? { map: texture } : { color: 0x9db95e }),
+    )
+    plane.rotation.x = -Math.PI / 2
+    plane.position.y = size === 704 ? 0 : -0.035
+    plane.receiveShadow = true
+    scene.add(plane)
+  }
   function sign(text, x, y, z, w, h, angle = 0, bg = '#102747', fg = '#ffcc4d') {
     const t = paint(
       1024,

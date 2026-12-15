@@ -20,12 +20,12 @@ export const westStops = [
   ],
   [
     'Richardson Stadium',
-    -12,
+    -37,
     -184,
-    -39,
+    -49,
     -184,
-    'Enter through the east midfield tunnel and step onto the turf.',
-    0.08,
+    'Start at the east concourse and follow the centre stairs down to the turf.',
+    -0.21,
   ],
   [
     'Duncan McArthur Hall',
@@ -255,14 +255,44 @@ halls.push(
   [71, 167, 26, 9, 7, 'link'],
   [49, -50, 22, 22, 52, 'tower'],
 )
-export const stands = []
+
+// Distances from midfield. The top landing is flush with the campus paths.
+export const bowl = { x: -90, z: -184, halfWidth: 38, halfLength: 73, rows: 18, run: 0.8, rise: 0.35 }
+const { x: cx, z: cz, halfWidth: w, halfLength: d, rows, run, rise } = bowl
+export const depth = rows * rise
+export const bank = rows * run
+export function westGround(x, z) {
+  const out = Math.max(Math.abs(x - cx) - w, Math.abs(z - cz) - d)
+  // Interpolate between half-steps for a smooth camera and bike ride.
+  return Math.min(0, (Math.max(0, out) * rise) / run - depth)
+}
+const stands = []
+export const seats = []
 for (const side of [-1, 1]) {
-  for (const dz of side === 1 ? [-37, 37] : [0])
-    stands.push([-90 + side * 46, -184 + dz, 15, dz ? 66 : 140, 7, 'stand'])
-  stands.push([-90, -184 + side * 81, 76, 13, 6, 'stand'])
+  stands.push(
+    [cx + side * (w + bank / 2), cz, bank, 2 * d, side < 0 ? 9 : 5, 'stand'],
+    [cx, cz + side * (d + bank / 2), 2 * (w + bank), bank, 1, 'stand'],
+  )
+  // Leave a broad central stair and regular aisles in every section.
+  for (const end of [true, false]) {
+    const count = end ? 3 : 6
+    const span = (end ? w : d) / count
+    for (let i = -count; i < count; i++) {
+      const u = (i + 0.5) * span
+      const width = span - 2.3
+      const offset = (end ? d : w) + bank / 2
+      seats.push(
+        end
+          ? [cx + u, cz + side * offset, width, bank, side, end]
+          : [cx + side * offset, cz + u, bank, width, side, end],
+      )
+    }
+  }
 }
 export const footprints = [...halls, ...stands]
-export const obstacles = [...footprints]
-export const westBlocked = (x, z, r = 0.34) =>
-  obstacles.some(([a, b, w, d]) => Math.abs(x - a) < w / 2 + r && Math.abs(z - b) < d / 2 + r)
-export const westFree = (x, z) => Math.abs(x) < 230 && Math.abs(z) < 313 && !westBlocked(x, z)
+export const obstacles = [...halls]
+const overlaps = (x, z, r, items) =>
+  items.some(([a, b, w, d]) => Math.abs(x - a) < w / 2 + r && Math.abs(z - b) < d / 2 + r)
+export const westBlocked = (x, z, r = 0.34) => overlaps(x, z, r, obstacles)
+export const westFree = (x, z) =>
+  Math.abs(x) < 230 && Math.abs(z) < 313 && !westBlocked(x, z) && !overlaps(x, z, 0.27, seats)

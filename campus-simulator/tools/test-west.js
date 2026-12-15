@@ -1,7 +1,23 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
-import { westStops, westExtra } from '../src/westPlan.js'
+import { westStops, westExtra, westGround, westFree, bowl, depth, bank } from '../src/westPlan.js'
+// The gate, upper walkway and surrounding campus share one elevation.
+const gate = westStops.find((s) => s.name === 'Richardson Stadium')
+assert.equal(westGround(gate.x, gate.z), 0)
+assert.equal(westGround(bowl.x, bowl.z), -depth)
+let previous = 0
+for (let x = gate.x + 12; x >= bowl.x; x -= 0.1) {
+  assert(westFree(x, gate.z), 'Obstruction in the east aisle at ' + x)
+  const h = westGround(x, gate.z)
+  assert(h <= previous && previous - h < 0.05, 'Unexpected drop at ' + x)
+  previous = h
+}
+for (const sign of [-1, 1]) {
+  const x = bowl.x + sign * (bowl.halfWidth + bank / 2)
+  assert(!westFree(x, bowl.z + 5), 'A seat block should stop the player')
+  assert(westFree(x, bowl.z), 'The centre aisle must stay open')
+}
 mkdirSync('.cache', { recursive: true })
 const browser = await chromium.launch({
   channel: 'chrome',
@@ -37,6 +53,16 @@ try {
     await page.waitForSelector('#panel', { state: 'hidden' })
     assert.equal(await page.locator('.where').textContent(), 'West Campus')
     await shot(i)
+    if (points[i] === gate) {
+      await page.keyboard.down('w')
+      await page.waitForFunction(() => document.querySelector('#tour span').textContent === '1 / 6')
+      await page.keyboard.up('w')
+      await page.keyboard.press('e')
+      await page.keyboard.down('w')
+      await page.waitForTimeout(1600)
+      await page.keyboard.up('w')
+      await shot('descent')
+    }
   }
   await page.keyboard.press('e')
   assert.equal(await page.locator('#bike').getAttribute('aria-pressed'), 'true')

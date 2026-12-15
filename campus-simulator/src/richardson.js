@@ -1,6 +1,6 @@
 import { gaels } from './fields.js'
 import { batch, paint, white } from './mesh.js'
-import { stands, obstacles } from './westPlan.js'
+import { bowl, bank, depth, seats, obstacles } from './westPlan.js'
 import { randGen } from './map.js'
 function turf(c) {
   c.scale(16, 16)
@@ -64,68 +64,82 @@ export function stadium({ scene, solid, glass, sign, lights }) {
     red = 0xc62841,
     steel = 0xb8c4cc
   const field = batch()
-  field.quad([-128, 0.024, -111], [-52, 0.024, -111], [-52, 0.024, -257], [-128, 0.024, -257], white)
+
+  const { x: cx, z: cz, halfWidth: w, halfLength: d, rows, run, rise } = bowl
+  field.quad(
+    [cx - w, -depth, cz + d],
+    [cx + w, -depth, cz + d],
+    [cx + w, -depth, cz - d],
+    [cx - w, -depth, cz - d],
+    white,
+  )
   field.mesh(scene, paint(1216, turf, 2336)).castShadow = false
   const { cube, rod } = solid
-  for (const [x, z, w, d] of stands) {
-    const side = w < d,
-      dir = side ? Math.sign(x + 90) : Math.sign(z + 184),
-      length = Math.max(w, d),
-      depth = Math.min(w, d)
-    const part = (u, y, v, a, b, h, k) =>
-      side
-        ? cube(x + dir * (v - depth / 2), y, z + u, h, b, a, k)
-        : cube(x + u, y, z + dir * (v - depth / 2), a, b, h, k)
-    part(0, 0.81, depth / 2, length, 1.62, depth, navy)
-    const n = Math.round(length / 11),
-      bay = length / n
-    for (let row = 0; row < 14; row++) {
-      const y = 1.65 + row * 0.34,
-        v = 0.46 + row * 0.86
-      part(0, y / 2, v, length, y, 0.87, 0xbfc4c5)
-      for (let i = 0; i < n; i++) {
-        const u = (i + 0.5) * bay - length / 2
-        const colour = !side ? red : Math.abs(z + u + 184) < 19 ? gold : navy
-        part(u, y + 0.16, v, bay - 1.12, 0.22, 0.55, colour)
-        part(u, y + 0.37, v + 0.24, bay - 1.12, 0.44, 0.09, colour)
-        part(u, y + 0.04, v - 0.37, bay - 0.9, 0.06, 0.08, steel)
-      }
+  // Nested rectangular terraces meet at the corners with no vertical drops.
+  for (let step = 0; step < 2 * rows; step++) {
+    const start = (step * run) / 2
+    const y = -depth + ((step + 0.5) * rise) / 2
+    const mid = start + run / 4
+    for (const side of [-1, 1]) {
+      const shade = step % 2 ? 0xc2c6c7 : 0xd6d9d8
+      cube(cx + side * (w + mid), y - 0.15, cz, run / 2, 0.3, 2 * (d + start), shade)
+      cube(cx, y - 0.15, cz + side * (d + mid), 2 * (w + start + run / 2), 0.3, run / 2, shade)
     }
-    for (let u = -length / 2; u <= length / 2 + 0.1; u += bay) {
-      for (let j = 0; j < 14; j += 2) part(u, 2.15 + 0.34 * j, 0.48 + 0.86 * j, 0.055, 1, 0.055, steel)
-      part(u, 6.58, 12, 0.07, 1.4, 0.07, steel)
+  }
+  for (const [x, z, width, length, side, end] of seats) {
+    const span = end ? width : length
+    const color = end ? red : Math.abs(z - cz) < 19 ? gold : navy
+    const part = (v, y, h, t, k) =>
+      end
+        ? cube(x, y, z + side * (v - bank / 2), span, h, t, k)
+        : cube(x + side * (v - bank / 2), y, z, t, h, span, k)
+    for (let i = 0; i < rows; i++) {
+      const v = (i + 0.5) * run,
+        y = -depth + (i + 0.5) * rise
+      part(v, y + 0.06, 0.38, 0.48, 0x485363)
+      part(v, y + 0.25, 0.13, 0.51, color)
+      part(v + 0.23, y + 0.46, 0.41, 0.08, color)
     }
-    part(0, 6.1, 12, length, 0.9, 0.12, navy)
-    part(0, 7.24, 12, length, 0.07, 0.08, steel)
-    part(0, 6.84, 12, length, 0.06, 0.08, steel)
-    part(0, 1.6, 0, length, 0.09, 0.13, steel)
+    part(0.05, -depth + 0.44, 0.9, 0.14, navy)
+    part(0.05, -depth + 0.91, 0.055, 0.16, steel)
+    // Guard rail at the rim, broken at each stair opening.
+    for (let j = -2; j <= 2; j++) {
+      const u = (j * (span - 0.12)) / 4
+      if (end) cube(x + u, 0.5, z + (side * bank) / 2, 0.068, 1, 0.068, steel)
+      else cube(x + (side * bank) / 2, 0.5, z + u, 0.068, 1, 0.068, steel)
+    }
+    for (const y of [0.54, 1]) part(bank, y, 0.06, 0.06, steel)
   }
   // Frame the open east access with tricolour piers and a deep fascia.
   for (const s of [-1, 1]) {
     cube(-35.8, 3.6, -184 + s * 5, 1.5, 7.2, 1.8, navy)
     cube(-34.98, 3.6, -184 + s * 5, 0.18, 7.2, 0.22, gold)
     cube(-34.98, 3.6, -184 + s * 5.35, 0.18, 7.2, 0.38, red)
-    for (let i = 0; i < 10; i++) cube(-34.8, 2.95, -184 + s * (9 + i * 6), 0.4, 5.9, 0.34, steel)
+    obstacles.push([-35.8, -184 + s * 5, 1.5, 1.8])
   }
   cube(-35.8, 6.6, -184, 2.5, 2.2, 19, navy)
   sign('RICHARDSON STADIUM', -34.49, 6.64, -184, 17, 1.75, Math.PI / 2)
   // West press box and the opposite sheltered concourse.
   for (let s of [-1, 1]) {
-    const x = -90 + 51 * s
-    for (let i = -24; i <= 24; i += 8) if (i || s < 0) cube(x, 4, -184 + i, 0.36, 8, 0.36, steel)
-    cube(x, 8.1, -184, 7, 0.42, 51, 0xe6e6dd)
+    const x = -90 + 56 * s
+    for (let i = -24; i <= 24; i += 8)
+      if (i || s < 0) {
+        cube(x, 2.35, -184 + i, 0.36, 4.7, 0.36, steel)
+        obstacles.push([x, -184 + i, 0.36, 0.36])
+      }
+    cube(x, 4.7, -184, 7, 0.42, 51, 0xe6e6dd)
     if (s === 1) continue
-    cube(x, 10, -184, 6, 3.7, 50, 0xf1eee4)
-    cube(x, 11.93, -184, 6.5, 0.18, 50.6, steel)
+    cube(x, 6.6, -184, 6, 3.7, 50, 0xf1eee4)
+    cube(x, 8.53, -184, 6.5, 0.18, 50.6, steel)
     for (let i = -6; i <= 6; i++) {
-      glass.cube(x + 3, 9.7, -184 + i * 3.74, 0.14, 1.65, 3.49, 0x477592)
-      cube(x + 3.09, 9.7, -184 + i * 3.74, 0.05, 0.065, 3.5, steel)
-      for (let a of [-0.83, 0, 0.83]) cube(x + 3.09, 9.7, -184 + i * 3.74 + a, 0.05, 1.68, 0.055, steel)
+      glass.cube(x + 3, 6.3, -184 + i * 3.74, 0.14, 1.65, 3.49, 0x477592)
+      cube(x + 3.09, 6.3, -184 + i * 3.74, 0.05, 0.065, 3.5, steel)
+      for (let a of [-0.83, 0, 0.83]) cube(x + 3.09, 6.3, -184 + i * 3.74 + a, 0.05, 1.68, 0.055, steel)
     }
     sign(
       'R I C H A R D S O N   S T A D I U M',
       x + 3.12,
-      11.18,
+      7.78,
       -184,
       30,
       1.18,
@@ -136,20 +150,29 @@ export function stadium({ scene, solid, glass, sign, lights }) {
   }
   for (let s of [-1, 1]) {
     const z = -184 + s * 50.3
-    rod(-90, 0, z + s * 1.2, 0.25, 2.2, red)
-    rod(-90, 2, z + s * 1.2, 0.092, 1.09, gold)
-    cube(-90, 3.05, z + s * 0.6, 0.14, 0.14, 1.35, gold)
-    cube(-90, 3.05, z, 5.66, 0.14, 0.14, gold)
+    rod(-90, -depth, z + s * 1.2, 0.25, 2.2, red)
+    rod(-90, 2 - depth, z + s * 1.2, 0.092, 1.09, gold)
+    cube(-90, 3.05 - depth, z + s * 0.6, 0.14, 0.14, 1.35, gold)
+    cube(-90, 3.05 - depth, z, 5.66, 0.14, 0.14, gold)
     obstacles.push([-90, z + s * 1.2, 0.55, 0.55])
     for (let a of [-1, 1]) {
-      rod(-90 + a * 2.8, 3, z, 0.071, 9.6, gold)
+      rod(-90 + a * 2.8, 3 - depth, z, 0.071, 9.6, gold)
       const X = -90 + a * 55,
         Z = -184 + s * 50
+      obstacles.push([X, Z, 0.7, 0.7])
       rod(X, 0, Z, 0.35, 30, steel, 0.19)
       cube(X, 30, Z, 0.5, 3.15, 7, 0x344457)
       for (let i = -4; i <= 4; i++)
         for (let j = -1; j <= 1; j++) lights.cube(X - a * 0.35, 30 + j, Z + i * 0.76, 0.35, 0.75, 0.63, white)
-      sign('QUEEN’S   •   GAELS', -90 + a * 38.39, 0.84, -184 + s * 28, 10, 1.1, (-a * Math.PI) / 2)
+      sign(
+        'QUEEN’S   •   GAELS',
+        -90 + a * 37.95,
+        0.47 - depth,
+        -184 + (s * d * 2.5) / 6,
+        9,
+        0.79,
+        (-a * Math.PI) / 2,
+      )
     }
   }
 }
