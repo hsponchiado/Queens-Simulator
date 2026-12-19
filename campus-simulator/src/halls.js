@@ -1,3 +1,4 @@
+import { lamp } from './university.js'
 import { ground } from './map.js'
 import { cream, trim, grey, sill, bronze, dark, tile } from './facade.js'
 
@@ -512,56 +513,142 @@ export function moreHalls(kit, { south, sign, doorway, railings, footprint }) {
   }
   function jduc() {
     const y = ground(-12, -231)
-    const finWing = (f, w, d, n, side) => {
-      f.block(0, -1.83, w, 19.48, d, 5.15, 0x66584a, panels)
-      f.curtain(0, -0.31, w, 17.83, d + 0.12, Math.round(w / 2.75), 4, 0x323f41)
-      f.block(0, 17.43, w + 0.41, 0.38, d + 1.84, 7.12, cream)
-      f.block(0, 3.81, w + 0.59, 0.42, d + 1.79, 4.16, trim)
-      const start = -w / 2 + (side ? 5.23 : 1.53),
-        end = w / 2 - (side ? 0.11 : 7.9)
-      for (let i = 0; i <= n; i++) {
-        const a = start + (i * (end - start)) / n
-        f.block(a, 4.03, 0.46, 13.69, d + 1.83, 2.24, 0xf4f1e9)
-        for (let s of both) {
-          const p = (v, t) => f.pt(a + s * (t === 0 ? 0.67 : 0.23), v, d + (t === 0 ? 0.33 : 1.86))
-          solid.quad(p(4, 0), p(4, 1), p(17.54, 1), p(17.54, 0), s < 0 ? 0xded9cd : 0xf6f5ec)
-        }
+    const f = south(-14.68, -231.02, 0.079, y)
+    const g = west(-14.68, -231.02, 0.079, y)
+    const stone = 0xffe4b8,
+      cap = 0x68726b
+    function wing(face, u, w, d, h) {
+      face.block(u, -1.8, w, h + 1.8, d, 5, stone, wall)
+      face.block(u, -1.81, w, 3.69, d + 0.06, 0.3, 0xc6b99f, wall)
+      for (const v of [1.84, 12.49]) {
+        face.block(u, v, w + 0.12, 0.23, d + 0.29, 0.47, trim)
+        face.block(u, v - 0.14, w + 0.08, 0.14, d + 0.18, 0.39, 0xbba98a)
       }
-      for (let v of [7.58, 12.28]) f.block(0, v, w, 0.23, d + 0.34, 0.51, 0x453c33)
-      footprint(f, 0, w, d + 0.31)
+      face.block(u, h, w + 0.2, 0.16, d + 0.12, 5.2, cap)
+      footprint(face, u, w, d)
     }
-    const f = south(-2.33, -230.66, 0.079, y),
-      g = west(-13.43, -243.62, 0.079, y)
-    finWing(f, 25.48, 1.33, 6, true)
-    finWing(g, 26.57, 2.06, 6, false)
-    doorway(g, 6.36, -0.14, 5.42, 3.3, 2.56, 3)
-    g.block(6.36, 3.47, 9.48, 0.36, 5.33, 4.11, dark)
-    sign(g, 'JOHN DEUTSCH UNIVERSITY CENTRE', 3.66, 9.42, 5.38, 6.36, true)
-    doorway(f, -8.3, -0.18, 5.92, 3.51, 1.71, 3)
-    f.block(-8.26, 3.38, 8.13, 0.38, 4.7, 4.02, bronze)
-    sign(f, 'J D U C', 3.36, 4.83, 4.75, -8.3, true)
-    // Limestone hall on Union and the glass joint between old and new construction.
-    const corner = south(-16.42, -229.71, 0.079, y)
-    corner.block(0, -1.24, 3.01, 18.79, 0.29, 3.01, dark)
-    corner.curtain(0, -0.18, 3.01, 17.63, 0.33, 1, 4)
-    corner.block(0, 17.43, 3.19, 0.38, 0.57, 3.32, trim)
-    const old = south(21.32, -229.14, 0.079, y)
-    old.block(0, -2, 22.3, 17.25, 0.68, 4.71, grey, wall)
-    old.block(0, 15, 22.72, 0.45, 0.93, 5.11, trim)
-    for (let i = -2; i <= 2; i++) {
-      const u = 4.17 * i
-      old.window('lancet', u, 4.26, 2.55, 8.77, 0.79)
-      old.block(u, 4.09, 2.79, 0.21, 1.02, 0.51, cream)
-      old.block(u - 2.09, -0.34, 0.69, 15.87, 1.48, 1.24, grey, wall)
-      old.block(u - 2.09, 14.87, 0.84, 0.31, 1.59, 1.58, trim)
-      if (i !== -1) stoneBay(old, u, 0.73, 2.12, 2.42, 0.81)
+    function sash(face, u, v, d, w = 1.85, h = 2.52) {
+      face.block(u, v - 0.12, w + 0.29, h + 0.27, d + 0.1, 0.2, cream)
+      face.window('sash', u, v, w, h, d + 0.13)
+      face.block(u, v - 0.16, w + 0.47, 0.16, d + 0.26, 0.35, trim)
     }
-    doorway(old, -4.17, 0.03, 3.02, 3.32, 1.02)
-    old.block(-4.17, 3.36, 5.03, 0.34, 2.64, 2.14, bronze)
-    const roofLight = south(6.87, -245.35, 0.079, y)
-    roofLight.block(0, 16.44, 13.29, 2.61, 0, 9.47, 0x766c60, panels)
-    roofLight.curtain(0, 17.81, 12.91, 1.19, 0.03, 5, 1)
-    roofLight.block(0, 19.05, 13.63, 0.24, 0.18, 9.88, bronze)
+    function lights(face, u, v, w, h, d, n) {
+      const span = w / n
+      for (let i = 0; i < n; i++) {
+        const a = u + (i - (n - 1) / 2) * span
+        face.window('narrow', a, v, span - 0.06, h - (0.82 * Math.abs(a - u)) / w, d + 0.06)
+      }
+      for (let i = 0; i <= n; i++) {
+        const x = (i - n / 2) * span
+        face.block(u + x, v, 0.135, h - (0.99 * Math.abs(x)) / w, d + 0.19, 0.24, cream)
+      }
+      for (const t of [1, 2]) face.block(u, v + (h * t) / 3, w, 0.12, d + 0.17, 0.21, cream)
+      face.block(u, v - 0.2, w + 0.51, 0.21, d + 0.31, 0.43, trim)
+      for (const s of both) face.beam(u, v + h + 0.1, u + s * w * 0.56, v + h - 0.46, d + 0.23, 0.11, trim)
+    }
+    function pier(face, u, d, h) {
+      face.block(u, -1.6, 0.78, h + 1.6, d + 0.54, 0.78, stone, wall)
+      face.block(u, -1.6, 1.05, 8.9, d + 0.92, 1, stone, wall)
+      face.block(u, 1.84, 1.21, 0.23, d + 1.02, 1.09, trim)
+      face.gable(u, 7.3, 1.14, 0.77, d + 0.97, 0.8, cream, wall, trim)
+      face.gable(u, h, 0.93, 0.66, d + 0.58, 0.76, cream, wall, trim)
+    }
+    function entrance(face, u, d, base) {
+      face.block(u, 1.85, 3.31, 3.79, d + 0.19, 0.5, stone, wall)
+      face.window('wood', u, 1.85, 2.47, 3.13, d + 0.24)
+      for (const s of both) {
+        face.block(u + s * 1.3, 1.85, 0.2, 2.82, d + 0.36, 0.29, cream)
+        face.beam(u + s * 1.48, 4.58, u, 5.27, d + 0.38, 0.13, cream)
+        face.block(u + s * 1.92, 3.31, 0.28, 0.55, d + 0.47, 0.5, dark)
+        face.block(u + s * 1.92, 3.4, 0.29, 0.36, d + 0.51, 0.25, 0xffdc96)
+      }
+      face.block(u, 6.49, 3.48, 5.81, d + 0.88, 1.06, stone, wall)
+      for (const v of [6.36, 12.17]) face.block(u, v, 3.74, 0.25, d + 1, 1.2, trim)
+      sash(face, u, 7.32, d + 0.88, 2.31, 3.68)
+      face.block(u, -1.6, 4.45, 3.45, d + 1.78, 2, trim)
+      railings(face, u, base, 3.74, 1.85 - base, d + 1.78, 12)
+      footprint(face, u, 4.46, d + 5.55)
+    }
+
+    // Union Street, with projecting end bays and a setback tower.
+    wing(f, 24, 46, 1, 15.75)
+    wing(f, 4.64, 12.32, 1.86, 16.38)
+    f.gable(4.64, 16.53, 10.9, 0.79, 1.89, 4, stone, wall, cap)
+    lights(f, 4.64, 5.06, 5.36, 6.69, 1.86, 4)
+    for (const u of [0.41, 8.87]) pier(f, u, 1.86, 16.49)
+    for (const u of [3.18, 6.1]) sash(f, u, 0.4, 1.86, 1.34, 1.04)
+    for (const u of [12.7, 16.36, 20.02, 23.68, 27.34, 31.5, 35.69]) {
+      if (u !== 31.5) {
+        sash(f, u, 0.45, 1, 1.42, 1.03)
+        for (const v of [3.04, 8.04]) sash(f, u, v, 1)
+      }
+      sash(f, u, 13.04, 1, 1.31, 1.5)
+    }
+    entrance(f, 31.5, 1, 0.13)
+    wing(f, 42.33, 9.38, 1.73, 15.77)
+    for (const u of [38.82, 45.84]) pier(f, u, 1.73, 10.02)
+    f.block(42.33, 2.09, 4.62, 6, 2.84, 1.26, stone, wall)
+    lights(f, 42.33, 3.01, 3.68, 3.97, 2.84, 4)
+    f.block(42.33, 8.08, 4.96, 0.23, 3, 1.43, trim)
+    sash(f, 42.33, 9.04, 1.73)
+    sash(f, 42.33, 13.04, 1.73, 1.31, 1.5)
+    for (const [u, v, w, h, d] of [
+      [33, 14, 10, 7, -3],
+      [31, 21, 5, 2.5, -5],
+    ]) {
+      f.block(u, v, w, h, d, 9, stone, wall)
+      f.block(u, v + h, w + 0.41, 0.2, d + 0.18, 9.4, cap)
+    }
+    for (const u of [30, 33, 36]) sash(f, u, 18.43, -3, 1.14, 1.53)
+    // Glazed connection to Mitchell Hall.
+    f.block(53.5, -1, 13, 14.64, 2.57, 17, 0x42545b)
+    f.curtain(53.5, -0.32, 13, 13.97, 2.62, 6, 4, bronze)
+    f.block(53.5, 13.65, 13.35, 0.2, 2.89, 17.42, trim)
+    g.curtain(1.98, -0.32, 1.24, 13.97, -46.96, 1, 4, bronze)
+    doorway(f, 53.5, 0.11, 3.96, 3.26, 2.89)
+    footprint(f, 53.5, 13, 2.92, -14.43)
+
+    // University Avenue, five banks of three lights above the basement.
+    wing(g, -12.08, 27.84, 1.51, 16.38)
+    for (let i = 0; i < 5; i++) {
+      const u = -1.24 - 5.52 * i
+      lights(g, u, 5.16, 3.26, 6.91, 1.51, 3)
+      sash(g, u, 0.12, 1.51, 1.5, 1.24)
+      if (i < 4) pier(g, u - 2.76, 1.51, 12.93)
+    }
+    wing(g, -34.51, 17.02, 1.12, 15.75)
+    for (const u of [-40.73, -36.94, -32.44, -28.24]) {
+      if (u !== -32.44) for (const v of [2.9, 7.84]) sash(g, u, v, 1.12)
+      sash(g, u, 13, 1.12, 1.19, 1.52)
+    }
+    entrance(g, -32.44, 1.12, -0.61)
+    function fence(face, u, w, d, v) {
+      face.block(u, -1.5, w, 1.9 + v, d, 0.59, stone, wall)
+      face.block(u, v + 0.39, w + 0.09, 0.11, d + 0.05, 0.7, trim)
+      face.block(u, v + 1.44, w, 0.075, d - 0.24, 0.08, dark)
+      for (let i = 0; i <= w * 4; i++)
+        face.block(u - w / 2 + i / 4, v + 0.48, 0.038, 1.01, d - 0.24, 0.05, dark)
+      footprint(face, u, w, d, d - 0.6)
+    }
+    fence(f, 11, 24, 5, 0.07)
+    for (const u of [-21, -4]) {
+      g.block(u, -1, 6, 1.86, 5, 0.76, stone, wall)
+      g.block(u, 0.86, 6.16, 0.12, 5.09, 0.94, trim)
+      footprint(g, u, 6, 5, 4.24)
+    }
+    fence(g, -12.5, 11, 5, -0.18)
+    for (const u of [1, 21, 40, 56]) lamp(solid, f, u, 9)
+    for (const u of [-38, -24, -9]) lamp(solid, g, u, 8)
+    f.block(25.5, -0.5, 2.47, 3.42, 6, 0.44, grey, wall)
+    sign(f, 'J D U C', 1.84, 2.5, 6.05, 25.5, true)
+    banner(f, 25.5, 0.51, 6.06, 0.82, 1.25)
+    footprint(f, 25.5, 2.47, 6, 5.56)
+    const [x, , z] = g.pt(5, 0, 6)
+    solid.rod(x, y - 0.54, z, 0.095, 10, grey, 0.061, 10)
+    for (let i = 0; i < 3; i++) {
+      const p = (j, h) => g.pt(5 - j, h, 6 + j * 0.21)
+      solid.quad(p(i, 7.68), p(i + 1, 7.68), p(i + 1, 9.28), p(i, 9.28), [0x173a76, 0xffcb41, 0xc12339][i])
+    }
     flush()
   }
   banRigh()

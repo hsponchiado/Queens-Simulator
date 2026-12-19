@@ -1,4 +1,4 @@
-import { ground } from './map.js'
+import { smith, smithGrade } from './map.js'
 import { bronze, trim, dark, sill, grey } from './facade.js'
 import { batch, paint } from './mesh.js'
 
@@ -7,8 +7,8 @@ export function smithEntrance(
   { solid, brick, wall, panels, flags, flush },
   { south, sign, doorway, railings, footprint },
 ) {
-  const y = ground(-176.15, -234)
-  const f = south(-176.15, -234, -0.048, y)
+  const y = smith.base
+  const f = south(smith.x, smith.z, smith.angle, y)
   const clay = 0xb86343,
     metal = 0x454b4a
   // The entrance axis follows the path up from Union Street.
@@ -31,12 +31,19 @@ export function smithEntrance(
   sign(f, 'GOODES HALL', 5.46, 3.12, 2.94, 0, true)
   f.block(0, -0.5, 5.4, 2.18, 2.72, 3.3, sill, wall)
   railings(f, 0, 0.04, 5.4, 1.64, 2.72, 9, [-0.49, 0, 0.49], bronze)
-  f.block(0, -0.64, 5.51, 0.68, 28, 22.45, 0xd5c8b6)
-  railings(f, 0, -0.15, 5.55, 0.19, 28, 3, [-0.48, 0.48], bronze)
+  // Carry the pavement down the slope, with a solid edge into the lawn.
+  const half = smith.width / 2
+  const point = (u, d, offset = 0) => f.pt(u, smithGrade(d) - y + offset, d)
+  const { start, end } = smith
+  solid.quad(point(-half, end), point(half, end), point(half, start), point(-half, start), 0xd5c8b6)
+  const toe = smith.bottom - y
+  railings(f, 0, toe, smith.width, smith.landing - smith.bottom, end, 3, [-0.48, 0.48], bronze)
   for (const s of [-1, 1]) {
+    const u = s * half
+    solid.quad(point(u, start, -1), point(u, end, -1), point(u, end), point(u, start), sill)
     footprint(f, s * 2.95, 0.51, 29.12, 26.72)
-    f.block(s * 2.95, -0.48, 0.44, 1.42, 29.1, 2.3, sill, wall)
-    f.block(s * 2.95, 0.91, 0.51, 0.14, 29.12, 2.4, trim)
+    f.block(s * 2.95, toe - 0.48, 0.44, 1.42, 29.1, 2.3, sill, wall)
+    f.block(s * 2.95, toe + 0.91, 0.51, 0.14, 29.12, 2.4, trim)
     f.block(s * 2.92, -0.4, 0.48, 2.13, 5.74, 3.18, sill, wall)
   }
   footprint(f, 0, 8.5, 0.56)

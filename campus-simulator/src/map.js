@@ -4,7 +4,20 @@ export function setWest(value) {
   onWest = value
 }
 import data from './data.json' with { type: 'json' }
-export const { trees, shore, heights } = data
+export const { trees, shore } = data
+// Fill the spurious hollow under Jeffery Hall, blending back to the survey
+// beyond its entrances. The mesh, foundations and walkers use the same grid.
+export const heights = data.heights.map((row, j) =>
+  row.map((h, i) => {
+    const step = 1200 / (data.heights.length - 1)
+    const x = i * step - 600,
+      z = j * step - 600
+    const edge = Math.max(-90 - x, x + 60, -5 - z, z - 30, 0)
+    if (edge >= 10) return h
+    const grade = -0.76 - (z + 5) * 0.009
+    return h + (Math.max(h, grade) - h) * (1 - edge / 10)
+  }),
+)
 // The short segment past the JDUC rear doors is part of Athlete’s Walk.
 export const roads = data.roads.map(([width, points]) =>
   width === 7 && points[0][0] === -36.7 && points.at(-1)[1] === -320.41
@@ -39,8 +52,7 @@ export const buildings = data.buildings
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 export const mix = (a, b, t) => a + (b - a) * t
 export const randGen = (s) => () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296
-export function ground(x, z) {
-  if (onWest) return westGround(x, z)
+export function terrain(x, z) {
   // Follow the exact diagonal of each pair of triangles in the terrain mesh.
   const cells = heights.length - 1
   const u = clamp(((x + 600) * cells) / 1200, 0, cells)
@@ -54,6 +66,30 @@ export function ground(x, z) {
   return a + b <= 1
     ? north[i] * (1 - a - b) + north[i + 1] * a + south[i] * b
     : south[i + 1] * (a + b - 1) + north[i + 1] * (1 - b) + south[i] * (1 - a)
+}
+// Distances run from the Goodes doors toward Union Street.
+export const smith = { x: -176.15, z: -234, angle: -0.048, start: 5.6, end: 28, width: 5.51 }
+const cos = Math.cos(smith.angle),
+  sin = Math.sin(smith.angle)
+smith.base = terrain(smith.x, smith.z)
+smith.bottom = terrain(smith.x - sin * 29, smith.z + cos * 29)
+smith.top = smith.base + 0.04
+smith.landing = smith.bottom + 0.33
+export function smithGrade(d) {
+  return mix(smith.top, smith.landing, (d - smith.start) / (smith.end - smith.start))
+}
+export function ground(x, z) {
+  if (onWest) return westGround(x, z)
+  const h = terrain(x, z)
+  if (x > -180 && x < -171 && z > -229 && z < -204) {
+    const u = (x - smith.x) * cos + (z - smith.z) * sin
+    const d = (z - smith.z) * cos - (x - smith.x) * sin
+    if (Math.abs(u) <= smith.width / 2 && d >= smith.start && d < smith.end + 0.96) {
+      const rise = Math.ceil((smith.end + 0.96 - d) / 0.32) * 0.11
+      return Math.max(h, d <= smith.end ? smithGrade(d) : smith.bottom + rise)
+    }
+  }
+  return h
 }
 export function inside(x, z, p) {
   let hit = false

@@ -5,6 +5,7 @@ import { batch, tex, paint } from './mesh.js'
 import {
   ground,
   heights,
+  terrain,
   canvas,
   randGen,
   roads,
@@ -241,6 +242,17 @@ export function landscape(scene) {
     for (let x = -30; x < 9; x += 5) c.fillRect(x, -325, 0.63, 14)
     for (let z of [-322, -316]) c.fillRect(-32, z, 40, 0.65)
     c.fillStyle = walk
+    // JDUC plaza wraps the Union and University corner.
+    c.save()
+    c.translate(-14.68, -231.02)
+    c.rotate(0.079)
+    c.fillStyle = '#d6cfc2'
+    c.fillRect(-18, -1, 78, 25)
+    c.fillRect(-19, -49, 20, 50)
+    c.fillStyle = '#bdb7ae'
+    for (let u = -16; u < 60; u += 4) c.fillRect(u, u < 0 ? -49 : 0, 0.24, u < 0 ? 73 : 24)
+    for (let d = -48; d < 24; d += 4) c.fillRect(-18, d, d < 0 ? 18 : 78, 0.24)
+    c.restore()
     // Library colonnade and the Division Street service walk.
     c.fillRect(-61, -314, 21, 66)
     c.fillRect(-51, -333, 11, 20)
@@ -292,7 +304,7 @@ export function landscape(scene) {
   const floor = new T.PlaneGeometry(1200, 1200, heights.length - 1, heights.length - 1)
   floor.rotateX(-Math.PI / 2)
   const pos = floor.attributes.position
-  for (let i = 0; i < pos.count; i++) pos.setY(i, ground(pos.getX(i), pos.getZ(i)))
+  for (let i = 0; i < pos.count; i++) pos.setY(i, terrain(pos.getX(i), pos.getZ(i)))
   floor.computeVertexNormals()
   const mat = new T.MeshLambertMaterial({ map: tex(map), alphaTest: 0.5 })
   applyTurf(mat, detail)
@@ -381,7 +393,7 @@ export function landscape(scene) {
       return
     // Keep the Union Street doors visible from across the street.
     if (z > -179 && z < -159 && x > 181 && x < 203) x += x < 191 ? -13 : 14
-    if (z > -230 && z < -210 && x > -21 && x < 3) x -= 17
+    if (z > -278 && z < -202 && x > -34 && x < 46) return
     if (z > -226 && z < -201 && x > 164 && x < 182) z -= 19
     // Check the final trunk location even for hand-placed and shifted trees.
     if (overlapsStreet(x, z, h * 0.036 + 0.25)) return

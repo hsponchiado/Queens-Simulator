@@ -144,16 +144,6 @@ export function westWing(scene, kit, { doorway, footprint }) {
   doorway(link, -0.56, -0.36, 3.52, 3.78, 0.11, 2)
   link.block(0, 12.32, 6.74, 0.21, 0.34, 18.74, dark)
   footprint(link, 0, 6.48, 0.18, -12.9)
-  const old = facade(-12.39, y, -264.65, 0.083, 0.9965)
-  old.block(0, -1.72, 18.47, 16.88, 0.36, 4.38, 0xd0c4a9, wall)
-  for (let j = -2; j <= 2; j++) {
-    for (let v of [1.19, 5.74, 10.25]) {
-      old.window('casement', j * 3.58, v, 1.92, 2.65, 0.47)
-      old.block(j * 3.58, v - 0.15, 2.13, 0.16, 0.7, 0.45, trim)
-    }
-  }
-  for (let v of [0.64, 4.57, 14.88]) old.block(0, v, 18.86, 0.3, 0.63, 0.56, trim)
-  old.block(0, 15.14, 18.89, 0.18, 0.79, 4.12, bronze)
   // Athlete’s Walk. The returns face west, so the brick blades read as an
   // uninterrupted wall when walking towards University Avenue.
   const north = facade(-6.35, y, -311.55, -1, 0)

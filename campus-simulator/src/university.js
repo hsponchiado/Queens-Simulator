@@ -7,7 +7,7 @@ const silver = 0xb9c5c9,
   steel = 0x505965,
   stone = 0xeee8db
 
-function lamp(solid, f, u, d) {
+export function lamp(solid, f, u, d) {
   const [x, , z] = f.pt(u, 0, d),
     y = ground(x, z)
   solid.rod(x, y, z, 0.17, 0.78, dark, 0.1)
