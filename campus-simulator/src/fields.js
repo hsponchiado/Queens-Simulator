@@ -1,3 +1,4 @@
+import { tindall } from './snowRules.js'
 import { Vector4 } from 'three'
 import { paint } from './mesh.js'
 import { ground } from './map.js'
@@ -31,7 +32,7 @@ export function gaels(c, x, y, w) {
 }
 const sites = [
   { x: 39.4, z: 109.8, angle: -0.043, rugby: true },
-  { x: -240.94, z: -75.62, angle: Math.atan2(96.87, 24.25), rugby: false },
+  { ...tindall, rugby: false },
 ]
 function local(s, u, v) {
   const a = Math.cos(s.angle),
@@ -175,26 +176,28 @@ export function posts(furniture) {
   const { rod, cube } = furniture
   for (const s of sites)
     for (let side of [-1, 1]) {
-      const [x, z] = local(s, side * 50, 0),
-        y = ground(x, z)
-      const k = s.rugby ? 0xfffbed : 0xffc72e
-      for (let v of [-2.8, 2.8]) {
-        const [a, b] = local(s, side * 50, v)
-        rod(a, s.rugby ? y - 0.4 : y + 3, b, 0.095, s.rugby ? 11 : 7.5, k, 0.066)
-        if (s.rugby) rod(a, y - 0.29, b, 0.27, 2.15, 0xffc526)
-      }
-      if (!s.rugby) {
-        rod(x, y - 0.25, z, 0.143, 3.34, k)
-        rod(x, y - 0.31, z, 0.35, 2.35, 0x152d57)
-      }
-      // Crossbar follows the direction of the goal line.
-      const p = (v, a, b) => {
-        let [X, Z] = local(s, side * 50 + a, v)
-        return [X, y + 3 + b, Z]
-      }
-      for (let i = 0; i < 8; i++) {
-        const point = (v, j) => p(v, 0.11 * Math.cos((j * Math.PI) / 4), 0.11 * Math.sin((j * Math.PI) / 4))
-        furniture.quad(point(-2.93, i), point(2.93, i), point(2.93, i + 1), point(-2.93, i + 1), k)
+      if (s.rugby || !LOCAL_ROOM) {
+        const [x, z] = local(s, side * 50, 0),
+          y = ground(x, z)
+        const k = s.rugby ? 0xfffbed : 0xffc72e
+        for (let v of [-2.8, 2.8]) {
+          const [a, b] = local(s, side * 50, v)
+          rod(a, s.rugby ? y - 0.4 : y + 3, b, 0.095, s.rugby ? 11 : 7.5, k, 0.066)
+          if (s.rugby) rod(a, y - 0.29, b, 0.27, 2.15, 0xffc526)
+        }
+        if (!s.rugby) {
+          rod(x, y - 0.25, z, 0.143, 3.34, k)
+          rod(x, y - 0.31, z, 0.35, 2.35, 0x152d57)
+        }
+        // Crossbar follows the direction of the goal line.
+        const p = (v, a, b) => {
+          let [X, Z] = local(s, side * 50 + a, v)
+          return [X, y + 3 + b, Z]
+        }
+        for (let i = 0; i < 8; i++) {
+          const point = (v, j) => p(v, 0.11 * Math.cos((j * Math.PI) / 4), 0.11 * Math.sin((j * Math.PI) / 4))
+          furniture.quad(point(-2.93, i), point(2.93, i), point(2.93, i + 1), point(-2.93, i + 1), k)
+        }
       }
       if (!s.rugby)
         for (let v of [-38, 38]) {

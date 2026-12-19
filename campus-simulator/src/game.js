@@ -1,3 +1,16 @@
+import { snowFight } from './snowFight.js'
+import {
+  LANDING_SPEED,
+  SLIDE_SPEED,
+  EYE,
+  CROUCH_DROP,
+  insideArena,
+  coverAt,
+  world,
+  tindall,
+} from './snowRules.js'
+import musicUrl from './welcome.mp3'
+import { joinRoom } from './room.js'
 import { closet } from './closet.js'
 import { kingstonTime } from './kingston.js'
 import { buildWest, westMap } from './west.js'
@@ -22,7 +35,6 @@ const loading = $('#loading'),
 let stops = mainStops
 const cfg = {
   westVisited: [],
-  hints: true,
   markers: true,
   shadows: true,
   quality: 1.25,
@@ -40,7 +52,11 @@ function save() {
   } catch {}
 }
 function init(crest) {
-  const renderer = new T.WebGLRenderer({ canvas: view, antialias: true, powerPreference: 'high-performance' })
+  const renderer = new T.WebGLRenderer({
+    canvas: view,
+    antialias: true,
+    powerPreference: 'high-performance',
+  })
   renderer.shadowMap.enabled = cfg.shadows
   renderer.shadowMap.type = T.PCFSoftShadowMap
   const scene = new T.Scene(),
@@ -51,7 +67,14 @@ function init(crest) {
   scene.add(ambient, sun, sun.target)
   sun.castShadow = cfg.shadows
   sun.shadow.mapSize.set(2048, 2048)
-  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 0.5, far: 245 })
+  Object.assign(sun.shadow.camera, {
+    left: -60,
+    right: 60,
+    top: 60,
+    bottom: -60,
+    near: 0.5,
+    far: 245,
+  })
   sun.shadow.bias = -0.00018
   sun.shadow.normalBias = 0.045
   scene.fog = new T.FogExp2(0xffefd3, 0.0059)
@@ -142,10 +165,17 @@ function init(crest) {
     goal = stops.find((s) => !visited().includes(s.id)),
     elapsed = 0
   const flight = LOCAL_FLIGHT ? flightControls(toggleFlight) : { active: false, reset() {} }
+  let network, fight, savedPitch, localId
   let riding = false
-  let airTime = 0
+  let airTime = 0,
+    crouch = 0,
+    pace = 3.55,
+    momentum = 0,
+    landingWindow = 0,
+    jumpBuffer = 0
   const jumpButton = $('#jump')
   function takeOff() {
+    if (airTime && airTime < 0.13 && fight?.active) jumpBuffer = 0.13
     if (airTime || flight.active || panel.open) return
     airTime = riding ? 0.49 : 0.72
     jumpButton.setAttribute('aria-disabled', 'true')
@@ -155,7 +185,6 @@ function init(crest) {
     jumpButton.removeAttribute('aria-disabled')
   }
   jumpButton.onclick = takeOff
-  $('#jumpHint button').onclick = takeOff
   const bike = $('#bike')
   function setBike(on) {
     if (airTime) return
@@ -163,7 +192,6 @@ function init(crest) {
     bike.setAttribute('aria-pressed', String(on))
     bike.querySelector('span').textContent = on ? 'Get off' : 'Bike'
     bike.title = on ? 'Get off bike (E)' : 'Ride bike (E)'
-    $('#speedHint').textContent = on ? 'Sprint' : 'Run'
     $('#run').textContent = on ? 'Sprint' : 'Run'
     bike.blur()
   }
@@ -193,8 +221,22 @@ function init(crest) {
     land()
     if (riding) setBike(false)
     if (flight.active) flight.set(false)
+    fight?.leave()
+    crouch = momentum = landingWindow = jumpBuffer = 0
+    pace = 3.55
     x = s.x
     z = s.z
+    // Stagger map arrivals so players can see each other on entry.
+    if (localId && s.name === 'Tindall Field') {
+      const [a, b] = world(
+        [0, -2.5, 2.5, -5, 5][(localId - 1) % 5],
+        -19 - 2.8 * Math.floor((localId - 1) / 5),
+      )
+      if (free(a, b)) {
+        x = a
+        z = b
+      }
+    }
     if (!free(x, z)) throw new Error('Arrival point blocked at ' + s.name)
     yaw = Math.atan2(s.tx - x, s.tz - z)
     face = yaw
@@ -323,7 +365,6 @@ function init(crest) {
     $('#marker span').textContent = Math.round(dist) + ' m'
   }
   function updateHud() {
-    $('#hints').hidden = !cfg.hints
     $('#tour span').textContent = visited().length + ' / ' + stops.length
   }
   updateHud()
@@ -344,7 +385,9 @@ function init(crest) {
     }
   }
   function chime() {
-    if (audio?.state !== 'running') return
+    if (music.paused) return
+    audio ??= new AudioContext()
+    if (audio.state !== 'running') return
     for (let i = 0; i < 3; i++) {
       const o = audio.createOscillator(),
         g = audio.createGain(),
@@ -359,6 +402,7 @@ function init(crest) {
   }
   function reset() {
     keys.clear()
+    jumpBuffer = momentum = landingWindow = 0
     flight.reset()
     drag = null
     joy = null
@@ -367,17 +411,31 @@ function init(crest) {
   }
   addEventListener('blur', reset)
   view.onpointerdown = (e) => {
+    if (fight?.active && e.pointerType !== 'touch') {
+      if (e.button === 0 || e.button === 2) fight.action(e.button === 0)
+      return
+    }
     drag = e.pointerId
     view.setPointerCapture(e.pointerId)
   }
+  function aim(e) {
+    yaw -= e.movementX * 0.003
+    pitch = clamp(pitch - e.movementY * 0.003, -1.32, 1.32)
+  }
+  view.onmousemove = (e) => {
+    if (fight?.active && document.pointerLockElement === view) aim(e)
+  }
   view.onpointermove = (e) => {
-    if (drag === e.pointerId) {
+    if (fight?.active && e.pointerType !== 'touch') {
+      if (document.pointerLockElement !== view) aim(e)
+    } else if (drag === e.pointerId) {
       yaw += e.movementX * 0.005
       pitch = clamp(pitch + e.movementY * 0.004, flight.active ? -1.53 : -0.94, flight.active ? 0.08 : 0.85)
     }
   }
   view.onlostpointercapture = () => (drag = null)
   view.onwheel = (e) => {
+    if (fight?.active) return
     if (flight.active) return flight.wheel(e.deltaY)
     descending = true
     zoom = clamp(zoom + e.deltaY * 0.004, 2.8, 10)
@@ -409,13 +467,23 @@ function init(crest) {
     $('#run').classList.toggle('active', running)
   }
   addEventListener('keydown', (e) => {
-    if ($('#hud').inert || $('#closet').open) return
+    if ($('#hud').inert || $('#closet').open || (LOCAL_ROOM && $('#campusChat')?.open)) return
     if (e.target instanceof HTMLInputElement && e.target.type === 'search') return
     if (e.key.toLowerCase() === 'm' && !e.repeat && !e.metaKey && !e.ctrlKey) {
       panel.open ? panel.close() : openMap()
       return
     }
     if (panel.open || e.metaKey || e.ctrlKey || e.altKey) return
+    if (fight && e.code === 'KeyF') {
+      if (!e.repeat) fight.enter()
+      return
+    }
+    if (fight?.active && e.key === 'Escape') {
+      e.preventDefault()
+      fight.leave()
+      return
+    }
+    if (fight?.active && e.code === 'KeyE') return
     if (e.code === 'KeyE' && !flight.active) {
       if (!e.repeat) setBike(!riding)
       return
@@ -439,14 +507,44 @@ function init(crest) {
     keys.add(e.code)
   })
   addEventListener('keyup', (e) => keys.delete(e.code))
+  function canMove(a, b) {
+    if (fight?.active && !insideArena(a, b)) return false
+    return free(a, b) && (!fight || onWest || !coverAt(a, b, 0.38))
+  }
   function step(dt) {
     const down = (k) => Number(keys.has(k))
     let f = down('KeyW') + down('ArrowUp') - down('KeyS') - down('ArrowDown') + touchY
     let r = down('KeyD') - down('KeyA') + touchX
     yaw += (down('ArrowLeft') - down('ArrowRight')) * dt * 2
     const run = running || keys.has('ShiftLeft') || keys.has('ShiftRight')
+    if (jumpBuffer > 0 && !airTime) {
+      jumpBuffer = 0
+      takeOff()
+    }
+    jumpBuffer = Math.max(0, jumpBuffer - dt)
+    const low = !riding && !flight.active && !airTime && (keys.has('KeyC') || fight?.ducking)
+    // Ease from running into cover and extend the knees on takeoff.
+    crouch = T.MathUtils.damp(crouch, low ? 1 : 0, airTime ? 20 : 15, dt)
+    if (crouch < 0.001 || crouch > 0.999) crouch = Math.round(crouch)
+    // Preserve takeoff speed through the jump. Holding crouch at touchdown
+    // upgrades a running jump to a faster slide, capped even on repeated hops.
+    const moving = !!(f || r)
+    const onFoot = moving && !riding && !flight.active
+    landingWindow = Math.max(0, landingWindow - dt)
+    if (!onFoot) momentum = landingWindow = 0
+    else if (airTime) {
+      if (run || pace >= 7) {
+        momentum = Math.max(momentum, 8.2, pace)
+        landingWindow = 0.18
+      }
+    } else if (low && (run || momentum || landingWindow || pace >= 7)) {
+      momentum = landingWindow || momentum === LANDING_SPEED ? LANDING_SPEED : SLIDE_SPEED
+    } else momentum = 0
+    const sliding = !!(low && momentum)
+    const targetPace = momentum || (run && moving ? 8.2 : 3.55 * (low ? 0.52 : 1))
+    pace = T.MathUtils.damp(pace, targetPace, 13, dt)
     const speed =
-      ((flight.active ? (run ? 72 : 32) : riding ? (run ? 25 : 12) : run ? 8.2 : 3.55) * dt) /
+      ((flight.active ? (run ? 72 : 32) : riding ? (run ? 25 : 12) : pace) * dt) /
       Math.max(1, Math.hypot(f, r))
     const dx = (Math.sin(yaw) * f - Math.cos(yaw) * r) * speed,
       dz = (Math.cos(yaw) * f + Math.sin(yaw) * r) * speed
@@ -455,9 +553,23 @@ function init(crest) {
     if (flight.active) {
       x = clamp(x + dx, onWest ? -229 : -509, onWest ? 229 : 420)
       z = clamp(z + dz, onWest ? -312 : -453, onWest ? 312 : 499)
+    } else if (fight?.active) {
+      // Resolve each axis along the pitch so strafing slides along angled fort walls.
+      const a = Math.cos(tindall.angle),
+        b = Math.sin(tindall.angle)
+      const du = dx * a + dz * b,
+        dv = dz * a - dx * b
+      if (canMove(x + a * du, z + b * du)) {
+        x += a * du
+        z += b * du
+      }
+      if (canMove(x - b * dv, z + a * dv)) {
+        x -= b * dv
+        z += a * dv
+      }
     } else {
-      if (free(x + dx, z)) x += dx
-      if (free(x, z + dz)) z += dz
+      if (canMove(x + dx, z)) x += dx
+      if (canMove(x, z + dz)) z += dz
     }
     let dist = Math.hypot(x - ox, z - oz)
     if (!flight.active && dist > 0.0001) {
@@ -472,7 +584,9 @@ function init(crest) {
       lift = 6.8 * airTime * (duration - airTime)
       if (!airTime) land()
     }
-    if (!flight.active) player.move(x, z, face, dist, elapsed, run, riding, lift)
+    if (fight?.active) face = yaw
+    if (!flight.active) player.move(x, z, face, dist, elapsed, run || sliding, riding, lift, crouch)
+    network?.(dt, elapsed, x, z, face, run || sliding, riding, lift, cfg.appearance, crouch)
     const ux = Math.sin(yaw),
       uz = Math.cos(yaw),
       y = ground(x, z)
@@ -481,9 +595,12 @@ function init(crest) {
     if (descending) overlook = Math.max(0, overlook - dt * 0.84)
     const blend = overlook * overlook * (3 - 2 * overlook)
     const viewPitch = pitch - 0.78 * blend
-    let radius = flight.active ? 0 : zoom + 12 * blend
+    let radius = flight.active || fight?.active ? 0 : zoom + 12 * blend
     for (let i = 0.2; i < radius; i += 0.18)
-      if (blocked(x - ux * i, z - uz * i, 0.22)) {
+      if (
+        blocked(x - ux * i, z - uz * i, 0.22) ||
+        (fight && !onWest && coverAt(x - ux * i, z - uz * i, 0.15) > 1.4)
+      ) {
         radius = Math.max(0.2, i - 0.25)
         break
       }
@@ -491,15 +608,24 @@ function init(crest) {
     let offset = radius * Math.cos(viewPitch)
     const cy = Math.max(
       ground(x - ux * offset, z - uz * offset) + 0.47,
-      y + lift * 0.24 + 1.37 + radius * 0.15 - radius * Math.sin(viewPitch) + 9 * blend,
+      y + lift * 0.24 + 1.37 - crouch * 0.28 + radius * 0.15 - radius * Math.sin(viewPitch) + 9 * blend,
     )
-    camera.position.set(x - ux * offset, flight.active ? flight.update(x, z, dt, down) : cy, z - uz * offset)
+    camera.position.set(
+      x - ux * offset,
+      flight.active
+        ? flight.update(x, z, dt, down)
+        : fight?.active
+          ? y + lift + EYE - CROUCH_DROP * crouch
+          : cy,
+      z - uz * offset,
+    )
     scene.fog.density = flight.active ? 0.0039 : 0.0059
     camera.rotation.order = 'YXZ'
     camera.rotation.set(viewPitch, Math.PI + yaw, 0)
-    camera.fov = (innerHeight > innerWidth ? 74 : 58) + (run && dist ? 4 : 0)
+    camera.fov = (innerHeight > innerWidth ? 74 : 58) + clamp((pace - 3.55) * 0.86, 0, 7)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
+    fight?.update(dt, elapsed, x, z, crouch)
     dome.position.copy(camera.position)
     clouds.rotation.y = elapsed * 0.002
     sun.target.position.set(x, y, z)
@@ -516,6 +642,7 @@ function init(crest) {
     marker()
   }
   function open(title, wide = false) {
+    fight?.leave()
     reset()
     panel.classList.toggle('wide', wide)
     $('.top h2').textContent = title
@@ -595,7 +722,6 @@ function init(crest) {
     for (let [id, title] of [
       ['shadows', 'Sun shadows'],
       ['markers', 'Show tour marker'],
-      ['hints', 'Keyboard guide'],
     ]) {
       const row = section(
         'setting',
@@ -616,16 +742,48 @@ function init(crest) {
         }
       }
     }
+    const controls = section('controls', '<h3>Controls</h3><dl></dl>')
+    const bindings = [
+      ['Move', 'W A S D'],
+      ['Look around', 'Drag'],
+      ['Zoom', 'Scroll'],
+      ['Run or sprint', 'Shift'],
+      ['Jump', 'Space'],
+      ['Hold to crouch', 'C'],
+      ['Sprint slide', 'Shift C'],
+      ['Bike or dismount', 'E'],
+      ['Map', 'M'],
+      ['Settings', 'Esc'],
+    ]
+    if (LOCAL_ROOM)
+      bindings.push(
+        ['Join at Tindall', 'F'],
+        ['Throw snowball', 'Left-click'],
+        ['Scoop snow', 'Right-click'],
+        ['Leave fight', 'Esc'],
+      )
+    if (LOCAL_FLIGHT) bindings.push(['Fly or land', 'F'], ['Rise or descend', 'E Q'])
+    controls.querySelector('dl').innerHTML = bindings
+      .map(
+        ([action, keys]) =>
+          '<dt>' +
+          action +
+          '</dt><dd>' +
+          keys
+            .split(' ')
+            .map((key) => '<kbd>' + key + '</kbd>')
+            .join('') +
+          '</dd>',
+      )
+      .join('')
     section(
       '',
-      '<p>Walk with WASD or use the touch joystick. Press E or tap Bike to ride. Press E again or tap Get off to walk. Hold Shift to sprint on the bike. ' +
-        (LOCAL_FLIGHT ? 'Press F to fly or land. Use E and Q to change altitude. ' : '') +
-        ' Map travel returns you to walking. Drag to turn, scroll to zoom and hold Shift to run. Press M for the map. Escape opens or closes settings.</p>',
+      '<p>On touchscreens, use the joystick to move and drag to look around. Map travel returns you to walking.</p>',
     )
     button(contents, 'Return to University Avenue', () => travel(stops[0]))
     section(
       '',
-      '<p class="credits">Unofficial campus walk · Map © OpenStreetMap contributors, ODbL. Elevation from Mapzen terrain tiles. Buildings and paths are approximate.</p>',
+      '<p class="credits">Queen’s Simulator · Unofficial project · Map © OpenStreetMap contributors, ODbL. Elevation from Mapzen terrain tiles. Buildings and paths are approximate.</p>',
     )
   }
   function tour(selected = goal || stops[0]) {
@@ -844,30 +1002,6 @@ function init(crest) {
     open('Time of day')
     pickTime()
   }
-  $('#sound').onclick = async () => {
-    if (!audio) {
-      audio = new AudioContext()
-      const buffer = audio.createBuffer(1, audio.sampleRate * 5, audio.sampleRate),
-        data = buffer.getChannelData(0)
-      let last = 0
-      for (let i = 0; i < data.length; i++) {
-        last = last * 0.97 + (Math.random() - 0.5) * 0.014
-        data[i] = last
-      }
-      const wind = audio.createBufferSource()
-      wind.buffer = buffer
-      wind.loop = true
-      wind.connect(audio.destination)
-      wind.start()
-      await audio.resume()
-    } else if (audio.state === 'running') await audio.suspend()
-    else await audio.resume()
-    let on = audio.state === 'running'
-    if (on) chime()
-    use('#sound', on ? 'volume' : 'mute')
-    $('#sound').setAttribute('aria-label', on ? 'Mute sound' : 'Enable sound')
-  }
-
   const edit = $('#edit-look')
   if (edit) {
     edit.disabled = false
@@ -888,9 +1022,94 @@ function init(crest) {
   step(0)
   renderer.render(scene, camera)
   loading.hidden = true
-  if (window.campusReady) window.campusReady().then(() => requestAnimationFrame(frame))
-  else requestAnimationFrame(frame)
+  function start() {
+    if (LOCAL_ROOM) {
+      fight = snowFight(
+        main,
+        scene,
+        camera,
+        () => {
+          reset()
+          land()
+          setBike(false)
+          savedPitch = pitch
+          pitch = 0
+          yaw = Math.atan2(tindall.x - x, tindall.z - z)
+          overlook = 0
+        },
+        () => {
+          reset()
+          pitch = savedPitch
+        },
+      )
+      network = joinRoom(
+        scene,
+        (id) => {
+          localId = id
+          if (!onWest && x === stops[0].x && z === stops[0].z) {
+            const dx = Math.floor((id - 1) / 5) * 2,
+              dz = ((id - 1) % 5) * 3
+            if (free(x + dx, z + dz)) {
+              x += dx
+              z += dz
+            }
+          }
+        },
+        reset,
+        fight,
+      )
+    }
+    requestAnimationFrame(frame)
+  }
+  if (window.campusReady) window.campusReady().then(start)
+  else start()
 }
+// One player survives the transition from the welcome screen to the campus.
+const music = document.createElement('audio')
+let soundEnabled = true
+music.preload = 'auto'
+music.loop = true
+music.volume = 0.5
+music.src = musicUrl
+document.body.append(music)
+// Autoplay may be pending until a gesture. Only the player can switch sound off.
+const soundButtons = document.querySelectorAll('#welcome-sound, #sound')
+function updateSound() {
+  for (const button of soundButtons) {
+    button.querySelector('use').setAttribute('href', soundEnabled ? '#volume' : '#mute')
+    button.setAttribute('aria-label', soundEnabled ? 'Mute sound' : 'Enable sound')
+    if (button.id === 'welcome-sound')
+      button.querySelector('span').textContent = soundEnabled ? 'Mute' : 'Unmute'
+  }
+}
+function playMusic() {
+  if (!soundEnabled || !music.paused) return
+  music.play().catch((error) => {
+    if (error.name !== 'NotAllowedError' && error.name !== 'AbortError') console.warn(error)
+  })
+}
+function retryMusic(event) {
+  if (event.target.closest?.('#welcome-sound, #sound') || event.repeat) return
+  playMusic()
+}
+for (const button of soundButtons) {
+  button.onclick = () => {
+    soundEnabled = !soundEnabled
+    if (soundEnabled) playMusic()
+    else music.pause()
+    updateSound()
+  }
+}
+// Start on arrival, or on the first permitted interaction, including Play as guest.
+const gestures = ['pointerdown', 'click', 'keydown']
+for (const type of gestures) document.addEventListener(type, retryMusic, true)
+music.onplaying = () => {
+  for (const type of gestures) document.removeEventListener(type, retryMusic, true)
+}
+$('#enter')?.addEventListener('click', playMusic)
+updateSound()
+playMusic()
+
 const crest = new Image()
 crest.src = crestUrl
 crest

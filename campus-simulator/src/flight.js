@@ -102,7 +102,6 @@ export function flightControls(toggle) {
       button.title = on ? 'Land on open ground (F)' : 'Fly over campus (F)'
       el('#fly span').textContent = on ? 'Land' : 'Fly'
       el('#run').textContent = on ? 'Boost' : 'Run'
-      el('#speedHint').textContent = on ? 'Boost' : 'Run'
     },
     wheel(delta) {
       height = clamp(height - delta * 0.05, 16, 160)

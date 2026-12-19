@@ -147,10 +147,13 @@ export function walker(scene, appearance) {
     box(jog, 0, -0.26, 0, 0.156, 0.084, 0.198, 'denim', 0.023, 0.55)
     box(style(leg, 'pants', 'Joggers'), sign * 0.103, -0.169, 0, 0.012, 0.29, 0.048, ivory)
     box(jog, sign * 0.087, -0.101, 0, 0.012, 0.244, 0.048, ivory)
-    box(shin, 0, -0.338, -0.041, 0.205, 0.134, 0.301, ivory)
-    box(shin, 0, -0.354, 0.067, 0.209, 0.071, 0.104, red)
-    box(shin, 0, -0.398, -0.045, 0.22, 0.054, 0.319, ivory, 0.021)
-    sides.push({ arm, leg, shin, sign })
+    const foot = new T.Group()
+    shin.add(foot)
+    foot.position.y = -0.338
+    box(foot, 0, 0, -0.041, 0.205, 0.134, 0.301, ivory)
+    box(foot, 0, -0.016, 0.067, 0.209, 0.071, 0.104, red)
+    box(foot, 0, -0.06, -0.045, 0.22, 0.054, 0.319, ivory, 0.021)
+    sides.push({ arm, leg, shin, foot, sign })
   }
   const shadow = new T.Mesh(
     new T.PlaneGeometry(1.23, 0.89),
@@ -171,13 +174,19 @@ export function walker(scene, appearance) {
   root.add(shadow)
   const ride = bicycle(jumper, box)
   let phase = 0,
-    weight = 0
-  function move(x, z, yaw, dist, time, run = false, riding = false, lift = 0) {
+    weight = 0,
+    sprint = 0,
+    previousTime = 0
+  function move(x, z, yaw, dist, time, run = false, riding = false, lift = 0, crouch = 0) {
     jumper.position.y = lift
     shadow.material.opacity = 1 - 0.55 * lift
     const tuck = riding ? 0 : lift
-    phase += dist * (run ? 2.9 : 4.08)
-    weight += (Number(dist > 0.0001) - weight) * 0.32
+    const blend = 1 - Math.exp(-22 * Math.max(0, time - previousTime))
+    previousTime = time
+    const low = riding ? 0 : crouch
+    sprint += (Number(run) * (1 - low) - sprint) * blend
+    weight += (Number(dist > 0.0001) - weight) * blend
+    phase += dist * (4.08 - 1.18 * sprint + 1.8 * low)
     root.position.set(x, ground(x, z), z)
     // Pitch the bicycle between its wheel contacts on Main Campus slopes.
     let grade = 0
@@ -187,22 +196,39 @@ export function walker(scene, appearance) {
       grade = Math.atan2(ground(x + dx, z + dz) - ground(x - dx, z - dz), 1.3)
     }
     root.rotation.set(grade, yaw + Math.PI, 0, 'YXZ')
-    body.position.y = 0.008 + 0.007 * Math.sin(time * 2) + weight * (0.063 * Math.abs(Math.sin(phase)) - 0.03)
-    body.rotation.x = -0.12 * weight
+    const swing = weight * (1 - 0.72 * tuck) * (run ? 1 - low : 1)
+    const bob = 0.008 + 0.007 * Math.sin(time * 2) + swing * (0.063 * Math.abs(Math.sin(phase)) - 0.03)
+    const lean = 0.12 * swing * (1 - low) + 0.76 * low
+    const hipY = 0.735 - 0.425 * low + (bob + 0.005) * Math.max(0, 1 - 5 * low)
+    const hipZ = 0.29 * low
+    body.rotation.x = -lean
+    body.position.y = hipY - 0.74 * Math.cos(lean)
     head.rotation.y = Math.sin(time * 0.75) * 0.087 * (1 - weight)
-    for (const { arm, leg, shin, sign } of sides) {
-      const a = phase + (sign < 0 ? Math.PI : 0),
-        stride = Math.sin(a) * weight * (run ? 0.98 : 0.64)
-      arm.rotation.x = -stride * 0.84 + 0.065
-      leg.rotation.x = stride + 0.14 * weight
-      shin.rotation.x = -Math.max(0, -Math.cos(a)) * (run ? 1.32 : 0.85) * weight
-    }
-    for (const { arm, leg, shin, sign } of sides) {
-      arm.rotation.z = sign * (0.099 + tuck * 1.08)
-      leg.rotation.x += tuck * (0.52 + sign * 0.14)
-      shin.rotation.x -= tuck * 0.91
-    }
     ride(body, head, sides, dist, riding)
+    if (!riding) {
+      body.position.z = hipZ + 0.74 * Math.sin(lean)
+      head.rotation.x = lean * 0.92
+    }
+    // Solve both links from hip to ankle, then keep the sole level during the squat.
+    for (const { arm, leg, shin, foot, sign } of sides) {
+      arm.rotation.z = sign * (0.099 + tuck * 1.08 + low * 0.12)
+      foot.rotation.x = 0
+      if (riding) continue
+      const a = phase + (sign < 0 ? Math.PI : 0)
+      const stride = Math.sin(a) * swing * (0.64 + 0.34 * sprint)
+      const step = low * swing
+      const dy = 0.648 - 0.425 * low - 0.055 * step * Math.max(0, Math.cos(a))
+      const dz = hipZ + 0.14 * step * Math.sin(a)
+      const bend = Math.acos(
+        T.MathUtils.clamp((dy * dy + dz * dz - 0.31 ** 2 - 0.338 ** 2) / (2 * 0.31 * 0.338), -1, 1),
+      )
+      const thigh = Math.atan2(dz, dy) + Math.atan2(0.338 * Math.sin(bend), 0.31 + 0.338 * Math.cos(bend))
+      arm.rotation.x = lean + 0.065 + 0.6 * low - stride * (0.84 - 0.5 * low)
+      leg.rotation.x = lean + thigh + stride * (1 - low) + tuck * (0.52 + sign * 0.14)
+      shin.rotation.x =
+        -bend - Math.max(0, -Math.cos(a)) * (0.85 + 0.47 * sprint) * swing * (1 - low) - tuck * 0.91
+      foot.rotation.x = bend - thigh
+    }
   }
   dress(appearance)
   return { move, root, dress }

@@ -1,7 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "npm ci --prefix campus-simulator",
-  "buildCommand": "npm run build --prefix campus-simulator",
-  "outputDirectory": "campus-simulator/dist"
+  "installCommand": "npm ci && npm ci --prefix campus-simulator",
+  "buildCommand": "npm run build --prefix campus-simulator -- --hosted",
+  "outputDirectory": "campus-simulator/dist",
+  "functions": {
+    "api/room.js": {
+      "maxDuration": 300
+    }
+  }
 }

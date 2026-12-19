@@ -1,3 +1,4 @@
+import { insideArena } from './snowRules.js'
 import { onTrack } from './fields.js'
 import * as T from 'three'
 import { parkedCar } from './divisionLot.js'
@@ -233,7 +234,7 @@ export function traffic(scene, streets = roads) {
       occupied.push(p)
       if (
         Math.hypot(p.x - x, p.z - z) > 260 ||
-        (streets === roads && onTrack(p.x, p.z, 2.6)) ||
+        (streets === roads && (onTrack(p.x, p.z, 2.6) || (LOCAL_ROOM && insideArena(p.x, p.z)))) ||
         !free(p.x, p.z)
       )
         continue

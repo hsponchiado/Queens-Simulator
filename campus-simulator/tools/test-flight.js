@@ -39,9 +39,8 @@ try {
   await p.screenshot({ path: '.cache/views/flight.jpg', quality: 93 })
   for (const width of [1160, 1111, 1051, 1024, 970, 945, 820, 801]) {
     await p.setViewportSize({ width, height: 760 })
-    const hint = await p.locator('#hints').boundingBox(),
-      tour = await p.locator('#tour').boundingBox()
-    assert(!hint || hint.x + hint.width < tour.x, 'Overlapping flight hints at ' + width)
+    assert(await p.locator('#tour').isVisible())
+    assert.equal(await p.locator('#hints').count(), 0)
   }
   await p.keyboard.down('e')
   await p.waitForFunction((h) => parseInt(document.querySelector('#altitude').textContent) > h + 14, start)

@@ -1,3 +1,4 @@
+import { insideArena } from './snowRules.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { randGen, ground, roads, free, mix } from './map.js'
@@ -95,7 +96,7 @@ export function life(scene, paths = roads, canWalk = free) {
         X = mix(p.x, p.a, v),
         Z = mix(p.z, p.b, v)
       let dist = Math.hypot(X - x, Z - z)
-      if (dist > 210 || dist < 1.2) continue
+      if (dist > 210 || dist < 1.2 || (paths === roads && LOCAL_ROOM && insideArena(X, Z))) continue
       let f = Math.sin(time * p.speed * 4.25)
       root.position.set(X, ground(X, Z) + 0.044 * Math.abs(f), Z)
       root.rotation.y = Math.atan2(p.a - p.x, p.b - p.z) + (u > 1 ? Math.PI : 0)
@@ -117,6 +118,7 @@ export function life(scene, paths = roads, canWalk = free) {
     parts.count = i
     parts.instanceMatrix.needsUpdate = true
     if (parts.instanceColor) parts.instanceColor.needsUpdate = true
+    leaves.visible = paths !== roads || !LOCAL_ROOM || !insideArena(x, z)
     for (let [j, [a, b, t, r]] of drift.entries()) {
       const h = (t + 13 - ((time * 0.97) % 13)) % 13
       const X = a + 32 * Math.round((x - a) / 32) + Math.sin(time + t) * 1.2,

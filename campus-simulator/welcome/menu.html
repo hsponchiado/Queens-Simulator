@@ -56,7 +56,7 @@
   }
   #arrival h2 {
     font:
-      700 clamp(46px, 7.5vw, 120px) / 1 Georgia,
+      700 clamp(min(9vw, 46px), 7.5vw, 120px) / 1 Georgia,
       serif;
     letter-spacing: -0.055em;
     margin: 12px 0 28px;
@@ -130,7 +130,7 @@
       padding-top: 9px;
     }
     #arrival h2 {
-      font-size: 44px;
+      font-size: min(9vw, 44px);
       margin: 6px 0 12px;
     }
     #arrival #enter {
@@ -169,11 +169,18 @@
       margin-top: 8px;
     }
   }
+  #arrival #welcome-sound {
+    position: absolute;
+    top: var(--gap);
+    right: var(--gap);
+    color: white;
+  }
 </style>
 <section id="arrival" aria-label="Welcome to Queen’s">
   <!--VIEWS-->
+  <button id="welcome-sound" class="pill" aria-label="Mute sound"><svg aria-hidden="true"><use href="#volume"/></svg><span>Mute</span></button>
   <small>Kingston, Ontario</small>
-  <h2>Campus Walk</h2>
+  <h2>Queen’s Simulator</h2>
   <button id="enter" disabled>Loading campus…</button>
   <button id="edit-look" disabled>Customize character</button>
   <p>Independent fan project · No account required</p>

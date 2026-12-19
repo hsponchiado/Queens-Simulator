@@ -67,47 +67,26 @@ a,
 #joy {
   pointer-events: auto;
 }
-header,
+#hud > header,
 nav,
-.brand,
 .pill,
 .circle,
-#hints span,
 .top,
 #marker div {
   display: flex;
   align-items: center;
 }
-header {
+#hud > header {
   position: absolute;
-  left: var(--gap);
   right: var(--gap);
   top: var(--gap);
-  justify-content: space-between;
 }
-.brand {
-  gap: 13px;
-  text-shadow: 0 2px 7px #13233d99;
-}
-h1,
 h2 {
   margin: 0;
   font:
     bold clamp(25px, 2.2vw, 38px) / 1.15 Georgia,
     serif;
   letter-spacing: -0.04em;
-}
-.where {
-  text-transform: uppercase;
-  letter-spacing: 0.21em;
-  font-size: 11px;
-  font-weight: 750;
-  margin: 5px 0 0 2px;
-}
-.shield {
-  height: 60px;
-  width: 53px;
-  filter: drop-shadow(0 2px 4px #06102552);
 }
 nav {
   gap: 10px;
@@ -120,9 +99,6 @@ svg {
   stroke-width: 1.9;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-.shield {
-  stroke: none;
 }
 .circle,
 .pill,
@@ -191,40 +167,13 @@ svg {
   height: 6px;
   box-shadow: 0 2px 8px #07204366;
 }
-#hints,
 #tour,
-#mini,
 #credit,
 #joy,
 #jump,
 #run {
   position: absolute;
   bottom: var(--gap);
-}
-#hints {
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 13px;
-  white-space: nowrap;
-  padding: 0 20px;
-  gap: 0;
-  height: 50px;
-  font-weight: 550;
-}
-#hints span {
-  gap: 6px;
-  padding: 0 15px;
-  border-left: 1px solid #ffffff32;
-}
-#hints span:first-child {
-  padding-left: 0;
-  border: none;
-}
-#hints span:last-child {
-  padding-right: 0;
-}
-#hints svg {
-  width: 17px;
 }
 kbd {
   display: inline-grid;
@@ -237,9 +186,6 @@ kbd {
   height: 21px;
   min-width: 21px;
   padding: 0 4px;
-}
-kbd + kbd {
-  margin-left: -3px;
 }
 #tour {
   right: var(--gap);
@@ -256,6 +202,8 @@ kbd + kbd {
   width: 15px;
 }
 #mini {
+  position: absolute;
+  top: var(--gap);
   left: var(--gap);
   width: clamp(145px, 12.5vw, 210px);
   aspect-ratio: 1;
@@ -504,20 +452,6 @@ dialog.wide {
   margin: 12px 5px 0 0;
 }
 @media (max-width: 1110px) {
-  #hints {
-    font-size: 12px;
-    height: 42px;
-    padding: 0 14px;
-  }
-  #hints span {
-    padding: 0 9px;
-  }
-  #hints span:last-child {
-    display: none;
-  }
-  #hud:not(.airborne) #hints span:nth-child(3) {
-    padding-right: 0;
-  }
   #tour {
     height: 44px;
   }
@@ -529,12 +463,8 @@ dialog.wide {
   :root {
     --gap: 17px;
   }
-  #hints {
-    display: none;
-  }
   #mini {
     width: 111px;
-    bottom: 145px;
   }
   #mini kbd {
     display: none;
@@ -604,20 +534,8 @@ dialog.wide {
   .pill {
     padding: 0 11px;
   }
-  .shield {
-    height: 46px;
-    width: 39px;
-  }
-  .brand,
   nav {
     gap: 7px;
-  }
-  h1 {
-    font-size: 21px;
-  }
-  .where {
-    font-size: 9px;
-    letter-spacing: 0.15em;
   }
 }
 @media (max-width: 580px) {
@@ -633,7 +551,7 @@ dialog.wide {
     width: 16px;
   }
   #mini {
-    width: 96px;
+    width: min(96px, 24vw);
   }
   #marker {
     font-size: 12px;
@@ -645,10 +563,17 @@ dialog.wide {
     padding: 15px;
   }
 }
+@media (max-width: 355px) {
+  #tour svg:last-child {
+    display: none;
+  }
+  #tour {
+    padding: 0 8px;
+  }
+}
 @media (max-height: 510px) {
   #mini {
-    width: 82px;
-    bottom: 132px;
+    width: min(82px, 24vw);
   }
   #joy {
     width: 76px;
@@ -663,9 +588,6 @@ dialog.wide {
   }
   .top {
     margin-bottom: 5px;
-  }
-  #hints {
-    display: none;
   }
 }
 :is(#bike, #fly) svg {
@@ -716,22 +638,6 @@ dialog.wide {
   font-variant-numeric: tabular-nums;
   padding: 4px 0;
 }
-#speedHint {
-  font-weight: inherit;
-}
-#hud:not(.airborne) #heightHint {
-  display: none;
-}
-@media (max-width: 1150px) {
-  #hud.airborne #hints span:last-child {
-    display: none;
-  }
-}
-@media (max-width: 1050px) {
-  #hud.airborne #hints span:nth-child(2) {
-    display: none;
-  }
-}
 @media (max-width: 800px), (pointer: coarse) {
   :is(#bike, #fly) kbd {
     display: none;
@@ -761,34 +667,6 @@ dialog.wide {
     transform: none;
   }
 }
-.airborne .where {
-  letter-spacing: 0.1em;
-}
-@media (max-width: 580px) {
-  .airborne .where {
-    max-width: 49vw;
-    font-size: 8.5px;
-    line-height: 1.1;
-  }
-}
-
-@media (max-width: 950px) {
-  #hints span:nth-child(2) {
-    display: none;
-  }
-  #hud.airborne #hints span:nth-child(3) {
-    display: none;
-  }
-}
-@media (max-width: 350px) {
-  h1 {
-    font-size: 17px;
-  }
-  .shield {
-    width: 32px;
-  }
-}
-
 #bike[aria-pressed='true'] svg {
   transform: none;
 }
@@ -993,8 +871,7 @@ dialog.wide {
   }
 }
 
-#hud.airborne #jump,
-#hud.airborne #jumpHint {
+#hud.airborne #jump {
   display: none;
 }
 #jump:active,
@@ -1002,13 +879,27 @@ dialog.wide {
   background: var(--gold);
   color: #122640;
 }
-@media (max-width: 1210px) {
-  #hints span:nth-child(2) {
-    display: none;
-  }
+
+.controls {
+  border-top: 1px solid #ffffff20;
+  padding-top: 14px;
 }
-@media (max-width: 970px) {
-  #hud:not(.airborne) #hints span:nth-child(3) {
-    display: none;
-  }
+.controls h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  color: var(--gold);
+}
+.controls dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 14px;
+  font-size: 14px;
+}
+.controls dd {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: 0;
 }
