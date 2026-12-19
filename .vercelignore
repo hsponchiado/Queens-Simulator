@@ -1,5 +1,5 @@
 campus-simulator/.cache
 campus-simulator/node_modules
 *.zip
-**/*.jpg
+campus-simulator/*.jpg
 .git
