@@ -3,14 +3,16 @@ import { build } from 'esbuild'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 const admin = process.argv.includes('--local-flight')
-const output = admin ? '.cache/local-flight' : 'dist'
+const hosted = process.argv.includes('--hosted')
+const multiplayer = hosted || process.argv.includes('--room')
+const output = multiplayer && !hosted ? '.cache/room' : admin ? '.cache/local-flight' : 'dist'
 let file
 async function bundle() {
   const result = await build({
     entryPoints: ['src/game.js'],
     bundle: true,
-    loader: { '.png': 'dataurl' },
-    define: { LOCAL_FLIGHT: String(admin) },
+    loader: { '.png': 'dataurl', '.mp3': 'dataurl' },
+    define: { HOSTED: String(hosted), LOCAL_ROOM: String(multiplayer), LOCAL_FLIGHT: String(admin) },
     minify: true,
     write: false,
     legalComments: 'inline',
@@ -30,7 +32,6 @@ async function bundle() {
       .replace('<div id="loading">', () => welcome() + '<div id="loading">')
       .replace(/<button id="fly".*?<\/button>/, '')
       .replace(/<div id="climb"[\s\S]*?<\/div>/, '')
-      .replace(/<span id="heightHint".*?<\/span>/, '')
   file = file.replace(
     '</body>',
     () => '<script type="text/plain" id="licenses">' + licenses + '</script></body>',

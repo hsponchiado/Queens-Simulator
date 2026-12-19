@@ -6,18 +6,26 @@ The current Three.js game runs in one browser. Tour progress and settings use th
 
 Run `npm run build` and open `dist/index.html`. Guests can customize skin, hair, jackets and pants before entering or through Settings. Outfits and progress are stored on this device. Press Space or tap Jump to jump or hop on a bike. Run `node tools/test-jump.js` after building to check these controls.
 
-## 3. Two-player test • private
+## 3. Public sessions and account chat • local preview
 
-Use a local WebSocket room and two browser windows. Start with guest identities issued by the server and a cap of eight connections per room. Start with Main Campus. Send position, facing and walk/run/bike state at up to ten updates per second while moving. Interpolate remote players between updates. Send appearance only on join or change. Leave NPCs, cars and leaves local. Derive terrain height locally. Add separate West Campus rooms, map travel and reconnect after the first test. Remove disconnected players and verify that switching campuses never duplicates a player. Count active players from the server, excluding bots, menus and disconnected sessions.
+Use Node 24.12 and run `npm ci` then `npm run multiplayer`. Open http://127.0.0.1:4188/ and choose Play as guest. The server automatically fills sessions of up to 15 across both campuses. Each campus has separate movement and chat within a session. Traffic and NPCs are local.
 
-## 4. Optional accounts
+Select Chat to read new messages, register, sign in or sign out. Use a unique test password. Only authenticated accounts can send. Accounts live in .cache/players.sqlite with salted scrypt password hashes. Sessions expire after a day or a server restart. Clearing the cache removes test accounts. Outfits remain device-local. The server does not save chat history.
 
-Use [Supabase Auth](https://supabase.com/docs/guides/auth/auth-anonymous) with Google or email sign-in. Guests can keep a device-only save and use a temporary room session without creating a database account. On first sign-in offer to import the guest save. Ask before overwriting an existing cloud save. Keep signed-in data separate on shared devices.
+For isolated tests start `ROOM_DB=:memory: ROOM_PORT=4189 npm run multiplayer`. With no other tabs connected, run these in order in another terminal.
 
-Use Postgres tables for profiles (user ID, display name, appearance, revision) and private progress (user ID, campus, visited stops, revision). Apply [row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security) so users can only read and edit their own rows. Test two accounts and a guest against every operation. The room server sends only sanitized display names and approved appearance IDs to peers. Never send email addresses or authentication tokens to other players. Keep privileged credentials outside the client and downloads.
+```sh
+ROOM_PORT=4189 node tools/test-capacity.js
+ROOM_PORT=4189 node tools/test-room.js
+ROOM_PORT=4189 node tools/test-crowd.js
+```
 
-## 5. Invite-only online pilot
+## 4. Hosted multiplayer
 
-Run a [Cloudflare Durable Object](https://developers.cloudflare.com/durable-objects/best-practices/websockets/) per room with secure WebSockets. Keep movement in memory. Validate allowed origins and short-lived join tickets, derive identity server-side, limit message sizes and rates, and validate finite coordinates, speed and allowed map jumps. Reject unapproved flight. Check session expiry and revoke access on logout. Use server-issued guest names initially. Include blocking and reporting before public access. Defer free-text chat.
+The repository root Vercel build uses `--hosted`. Keep Fluid compute enabled. Configure a private Vercel Blob store with BLOB_READ_WRITE_TOKEN and a secret random ROOM_KEY for each environment. Use different signing keys for preview and production. Never put credentials in the browser bundle or repository.
 
-Follow the [OWASP WebSocket guidance](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html). Test abuse limits, reconnects, slow clients, browser backgrounding, account isolation and mobile performance. Measure traffic and cost per room before increasing capacity. Enable multiplayer behind a switch with a solo fallback.
+Each WebSocket instance fills its own 15-person rooms. The browser automatically reconnects after the 300-second function lifetime, which can change rooms and clears transient chat. Only players on the same campus in the same room see one another. The server checks map bounds but trusts movement between valid points.
+
+Accounts use a private record per username with salted scrypt hashes, hashed session IDs, expiry, chat cooldown and strike count. Writes use conditional ETags. Preview and production use distinct prefixes. Test accounts from local SQLite are not migrated. Server-approved chat tickets expire after ten seconds and are bound to the sending socket. The third strike locks sending permanently. No chat history is persisted. Chat filtering uses a word list and has no manual reporting or appeal interface.
+
+The local and hosted servers share the room logic. Use the local tests above and `ROOM_PORT=4189 node tools/test-moderation.js` with an isolated test database. The standalone build and offline download do not connect to online services.

@@ -3,3 +3,6 @@ campus-simulator/node_modules
 *.zip
 campus-simulator/*.jpg
 .git
+
+node_modules
+.env*
