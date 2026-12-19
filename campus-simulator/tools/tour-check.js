@@ -14,6 +14,7 @@ try {
   const p = await browser.newPage({ viewport: { width: 1120, height: 690 } })
   p.on('pageerror', (e) => console.error(e))
   await p.goto(pathToFileURL(resolve('dist/index.html')).href)
+  await p.click('#enter')
   await p.locator('#time').click()
   await p.getByRole('button', { name: 'Night', exact: true }).click()
   await p.screenshot({ path: '.cache/night.jpg', quality: 92 })

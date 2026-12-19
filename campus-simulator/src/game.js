@@ -1,3 +1,4 @@
+import { closet } from './closet.js'
 import { kingstonTime } from './kingston.js'
 import { buildWest, westMap } from './west.js'
 import { westStops, westExtra, westFree } from './westPlan.js'
@@ -69,7 +70,8 @@ function init(crest) {
   const changeLights = architecture(main, crest)
   parking(main)
   landscape(main)
-  const player = walker(scene),
+  const player = walker(scene, cfg.appearance),
+    customize = closet(cfg, player, save),
     animatePeople = life(main),
     animatePit = vicPit(main),
     animateTraffic = traffic(main),
@@ -141,8 +143,22 @@ function init(crest) {
     elapsed = 0
   const flight = LOCAL_FLIGHT ? flightControls(toggleFlight) : { active: false, reset() {} }
   let riding = false
+  let airTime = 0
+  const jumpButton = $('#jump')
+  function takeOff() {
+    if (airTime || flight.active || panel.open) return
+    airTime = riding ? 0.49 : 0.72
+    jumpButton.setAttribute('aria-disabled', 'true')
+  }
+  function land() {
+    airTime = 0
+    jumpButton.removeAttribute('aria-disabled')
+  }
+  jumpButton.onclick = takeOff
+  $('#jumpHint button').onclick = takeOff
   const bike = $('#bike')
   function setBike(on) {
+    if (airTime) return
     riding = on
     bike.setAttribute('aria-pressed', String(on))
     bike.querySelector('span').textContent = on ? 'Get off' : 'Bike'
@@ -167,12 +183,14 @@ function init(crest) {
       pitch = -0.62
       overlook = 0
     }
+    land()
     setBike(false)
     flight.set(!flight.active)
     lastX = Infinity
     $('#fly').blur()
   }
-  function jump(s) {
+  function travelTo(s) {
+    land()
     if (riding) setBike(false)
     if (flight.active) flight.set(false)
     x = s.x
@@ -194,7 +212,7 @@ function init(crest) {
       0.075
     if (s.id !== undefined) goal = s
   }
-  jump(stops[0])
+  travelTo(stops[0])
   if (visited().includes(0)) goal = stops.find((s) => !visited().includes(s.id))
   const mainAtlas = canvas(2304, (c) => {
     c.scale(1.92, 1.92)
@@ -391,6 +409,7 @@ function init(crest) {
     $('#run').classList.toggle('active', running)
   }
   addEventListener('keydown', (e) => {
+    if ($('#hud').inert || $('#closet').open) return
     if (e.target instanceof HTMLInputElement && e.target.type === 'search') return
     if (e.key.toLowerCase() === 'm' && !e.repeat && !e.metaKey && !e.ctrlKey) {
       panel.open ? panel.close() : openMap()
@@ -405,7 +424,13 @@ function init(crest) {
       if (!e.repeat) toggleFlight()
       return
     }
-    if (flight.active && e.code === 'Space') e.preventDefault()
+    if (e.code === 'Space') {
+      e.preventDefault()
+      if (!flight.active) {
+        if (!e.repeat) takeOff()
+        return
+      }
+    }
     if (e.key === 'Escape') {
       e.preventDefault()
       settings()
@@ -440,12 +465,19 @@ function init(crest) {
       face += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 13)
       checkTour()
     }
-    if (!flight.active) player.move(x, z, face, dist, elapsed, run, riding)
+    let lift = 0
+    if (airTime > 0) {
+      const duration = riding ? 0.49 : 0.72
+      airTime = Math.max(0, airTime - dt)
+      lift = 6.8 * airTime * (duration - airTime)
+      if (!airTime) land()
+    }
+    if (!flight.active) player.move(x, z, face, dist, elapsed, run, riding, lift)
     const ux = Math.sin(yaw),
       uz = Math.cos(yaw),
       y = ground(x, z)
     // Frame the turf on arrival. Ease back to the player's camera on the first input.
-    if (dist || drag !== null || down('ArrowLeft') || down('ArrowRight')) descending = true
+    if (dist || lift || drag !== null || down('ArrowLeft') || down('ArrowRight')) descending = true
     if (descending) overlook = Math.max(0, overlook - dt * 0.84)
     const blend = overlook * overlook * (3 - 2 * overlook)
     const viewPitch = pitch - 0.78 * blend
@@ -459,7 +491,7 @@ function init(crest) {
     let offset = radius * Math.cos(viewPitch)
     const cy = Math.max(
       ground(x - ux * offset, z - uz * offset) + 0.47,
-      y + 1.37 + radius * 0.15 - radius * Math.sin(viewPitch) + 9 * blend,
+      y + lift * 0.24 + 1.37 + radius * 0.15 - radius * Math.sin(viewPitch) + 9 * blend,
     )
     camera.position.set(x - ux * offset, flight.active ? flight.update(x, z, dt, down) : cy, z - uz * offset)
     scene.fog.density = flight.active ? 0.0039 : 0.0059
@@ -506,7 +538,7 @@ function init(crest) {
     return el
   }
   function travel(s) {
-    jump(s)
+    travelTo(s)
     panel.close()
     if (s.id === undefined) goal = null
     if (!cfg.markers || s.id === undefined) toast(s.name)
@@ -538,6 +570,7 @@ function init(crest) {
   }
   function settings() {
     open('Settings')
+    button(section('options'), 'Customize character', customize)
     section('', 'Time of day')
     pickTime()
     section('', 'Render quality')
@@ -835,6 +868,11 @@ function init(crest) {
     $('#sound').setAttribute('aria-label', on ? 'Mute sound' : 'Enable sound')
   }
 
+  const edit = $('#edit-look')
+  if (edit) {
+    edit.disabled = false
+    edit.onclick = customize
+  }
   let last = performance.now()
   function frame(now) {
     let dt = Math.min(0.07, (now - last) / 1000)
@@ -850,7 +888,8 @@ function init(crest) {
   step(0)
   renderer.render(scene, camera)
   loading.hidden = true
-  requestAnimationFrame(frame)
+  if (window.campusReady) window.campusReady().then(() => requestAnimationFrame(frame))
+  else requestAnimationFrame(frame)
 }
 const crest = new Image()
 crest.src = crestUrl
@@ -858,6 +897,7 @@ crest
   .decode()
   .then(() => init(crest))
   .catch((e) => {
+    $('#arrival')?.remove()
     console.error(e)
     $('#loading p').textContent =
       'Could not load the walk. ' + e.message + ' · This experience requires WebGL 2.'

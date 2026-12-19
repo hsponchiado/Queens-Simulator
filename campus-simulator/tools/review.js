@@ -15,6 +15,7 @@ try {
     if (m.type() === 'error') console.log(m.text().slice(0, 600))
   })
   await page.goto(pathToFileURL(resolve('dist/index.html')).href)
+  await page.click('#enter')
   await page.waitForSelector('#loading', { state: 'hidden', timeout: 9000 })
   await page.addStyleTag({ content: '#hud{display:none}' })
   for (let id of process.argv.slice(2)) {

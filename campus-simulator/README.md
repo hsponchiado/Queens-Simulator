@@ -2,6 +2,8 @@
 
 Open [dist/index.html](dist/index.html) in a browser with WebGL 2. Everything the simulator needs is in this single file. It works offline.
 
+Choose **Customize character** to save an outfit on this device, or select **Play as guest** to start. You can change outfits in Settings.
+
 The walk starts on University Avenue in Kingston, Ontario. Head toward the clock tower to visit Grant Hall. The gold dot on the minimap points to the current tour stop. You can visit the nine stops in any order and check your progress under **Campus tour**.
 
 | Control | Action |
@@ -10,6 +12,7 @@ The walk starts on University Avenue in Kingston, Ontario. Head toward the clock
 | Left and right arrows | Turn |
 | Drag | Look around |
 | Scroll | Change camera distance |
+| Space or Jump | Jump on foot or hop on the bike |
 | E or Bike | Mount or dismount the bike |
 | Hold Shift | Run on foot or sprint on the bike |
 | M or minimap | Switch campuses and search destinations by name or number, or choose open ground |

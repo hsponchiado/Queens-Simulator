@@ -11,6 +11,7 @@ try {
   page.on('pageerror', console.error)
   page.on('console', (m) => console.log(m.text().slice(0, 700)))
   await page.goto(pathToFileURL(resolve('dist/index.html')).href)
+  await page.click('#enter')
   await page.waitForTimeout(900)
   await page.screenshot({ path: 'preview.jpg', quality: 94 })
 } finally {

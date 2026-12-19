@@ -8,6 +8,7 @@ const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal']
 try {
   const p = await b.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   await p.goto(pathToFileURL(resolve('dist/index.html')).href)
+  await p.click('#enter')
   const dev = await p.context().newCDPSession(p)
   const rect = await p.locator('#joy').boundingBox()
   const send = (type, pts) => dev.send('Input.dispatchTouchEvent', { type, touchPoints: pts })

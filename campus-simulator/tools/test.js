@@ -45,6 +45,7 @@ try {
   })
   const shot = (name) => page.screenshot({ path: '.cache/' + name + '.jpg', quality: 91 })
   await page.goto(pathToFileURL(resolve('dist/index.html')).href)
+  await page.click('#enter')
   await page.waitForSelector('#loading', { state: 'hidden', timeout: 12000 })
   const click = (s) => page.locator(s).click({ timeout: 6000 })
   const select = (t) => page.getByRole('button', { name: t, exact: true }).click({ timeout: 6000 })
@@ -102,6 +103,7 @@ try {
     if ([1, 3, 7, 13].includes(i)) await shot('stop' + i)
   }
   await page.reload()
+  await page.click('#enter')
   assert.equal(await page.locator('#tour span').textContent(), '1 / 9')
   await page.setViewportSize({ width: 390, height: 844 })
   await shot('mobile')

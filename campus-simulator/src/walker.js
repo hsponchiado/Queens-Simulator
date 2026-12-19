@@ -1,35 +1,75 @@
+import { options, outfit } from './outfits.js'
 import { bicycle } from './bike.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { paint } from './mesh.js'
 import { ground, onWest } from './map.js'
-const navy = 0x152b50,
-  gold = 0xffb621,
+const gold = 0xffb621,
   ivory = 0xfff1ce,
   red = 0xc82939
-export function walker(scene, coat = navy, hat = red, skin = 0xd48c58) {
+export function walker(scene, appearance) {
+  const hat = red,
+    coat = 'coat',
+    skin = 'skin'
+  const dye = [],
+    variants = []
+  function style(parent, key, name) {
+    const group = new T.Group()
+    parent.add(group)
+    variants.push({ group, key, name })
+    return group
+  }
+  function dress(value) {
+    const selected = outfit(value)
+    for (const { group, key, name } of variants) group.visible = selected[key] === name
+    for (const { material, key, shade } of dye)
+      material.color.setHex(options[key][selected[key]]).multiplyScalar(shade)
+  }
   const body = new T.Group(),
     root = new T.Group(),
     head = new T.Group()
   scene.add(root)
-  root.add(body)
+  const jumper = new T.Group()
+  root.add(jumper)
+  jumper.add(body)
   body.add(head)
   head.position.y = 1.37
-  const box = (p, x, y, z, w, h, d, k, r = 0.04) => {
-    const m = new T.Mesh(new RoundedBoxGeometry(w, h, d, 1, r), new T.MeshLambertMaterial({ color: k }))
+  const box = (p, x, y, z, w, h, d, k, r = 0.04, shade = 1) => {
+    const m = new T.Mesh(
+      new RoundedBoxGeometry(w, h, d, 1, r),
+      new T.MeshLambertMaterial({ color: typeof k === 'string' ? 0xffffff : k }),
+    )
+    if (typeof k === 'string') dye.push({ material: m.material, key: k, shade })
     p.add(m)
     m.position.set(x, y, z)
     m.castShadow = m.receiveShadow = true
     return m
   }
   box(body, 0, 1.016, 0, 0.51, 0.58, 0.36, coat, 0.11)
-  box(body, 0, 0.78, 0, 0.48, 0.11, 0.33, coat)
-  box(body, 0, 0.8, 0, 0.49, 0.035, 0.341, gold)
-  box(body, 0, 1.285, 0, 0.39, 0.115, 0.36, red)
-  box(body, 0, 1.307, 0, 0.395, 0.04, 0.37, gold)
-  box(body, 0, 1.004, -0.183, 0.018, 0.45, 0.018, ivory)
+  const varsity = style(body, 'jacket', 'Varsity'),
+    puffer = style(body, 'jacket', 'Puffer'),
+    track = style(body, 'jacket', 'Track')
+  box(varsity, 0, 0.78, 0, 0.48, 0.11, 0.33, coat)
+  box(varsity, 0, 0.8, 0, 0.49, 0.035, 0.341, gold)
+  box(varsity, 0, 1.285, 0, 0.39, 0.115, 0.36, red)
+  box(varsity, 0, 1.307, 0, 0.395, 0.04, 0.37, gold)
+  box(varsity, 0, 1.004, -0.183, 0.018, 0.45, 0.018, ivory)
+
+  for (let i = 0; i < 4; i++)
+    box(puffer, 0, 0.805 + i * 0.14, 0, 0.57, 0.165, 0.44, coat, 0.068, i % 2 ? 0.9 : 1)
+  box(puffer, 0, 1.29, 0.04, 0.49, 0.16, 0.42, coat, 0.07, 0.7)
+  box(puffer, 0, 1.01, -0.224, 0.023, 0.56, 0.014, 0x232c3b)
+  box(puffer, 0, 1.22, -0.24, 0.04, 0.068, 0.02, gold)
+  box(track, 0, 1.29, 0, 0.395, 0.11, 0.355, coat)
+  box(track, 0, 0.77, 0, 0.49, 0.09, 0.35, coat, 0.03, 0.6)
+  box(track, 0, 1.005, -0.187, 0.016, 0.54, 0.014, ivory)
+  for (const side of [-1, 1]) {
+    box(track, side * 0.117, 1.125, -0.177, 0.246, 0.065, 0.026, ivory, 0.008).rotation.z = side * 0.35
+    box(track, side * 0.117, 1.06, -0.177, 0.246, 0.029, 0.026, gold, 0.008).rotation.z = side * 0.35
+    box(track, side * 0.117, 1.125, 0.177, 0.246, 0.065, 0.026, ivory, 0.008).rotation.z = side * 0.35
+  }
   box(head, 0, 0.105, 0, 0.438, 0.427, 0.4, skin, 0.11)
-  box(head, 0, 0.145, 0.074, 0.46, 0.416, 0.336, 0x462821, 0.109)
+  box(head, 0, 0.145, 0.074, 0.46, 0.416, 0.336, 'hair', 0.109)
   for (let i = -2; i <= 2; i++)
     box(
       head,
@@ -39,7 +79,7 @@ export function walker(scene, coat = navy, hat = red, skin = 0xd48c58) {
       0.135,
       0.14 + Math.cos(i * 3) * 0.04,
       0.103,
-      0x41241d,
+      'hair',
       0.052,
     ).rotation.z = i * 0.14
   box(head, 0, 0.32, 0.008, 0.486, 0.311, 0.456, hat, 0.138)
@@ -60,12 +100,17 @@ export function walker(scene, coat = navy, hat = red, skin = 0xd48c58) {
     new T.MeshLambertMaterial({ map: logo, transparent: true }),
   )
   badge.position.set(0, 1.058, 0.184)
-  body.add(badge)
+  varsity.add(badge)
+  const patch = badge.clone()
+  patch.scale.setScalar(0.32)
+  patch.rotation.y = Math.PI
+  patch.position.set(-0.122, 1.14, -0.185)
+  varsity.add(patch)
   const sides = []
   for (let sign of [-1, 1]) {
     box(head, sign * 0.222, 0.064, 0, 0.081, 0.13, 0.095, skin)
     box(head, sign * 0.09, 0.086, -0.201, 0.038, 0.065, 0.018, 0x241e29)
-    box(head, sign * 0.182, 0.136, -0.14, 0.067, 0.126, 0.087, 0x462821)
+    box(head, sign * 0.182, 0.136, -0.14, 0.067, 0.126, 0.087, 'hair')
     const arm = new T.Group(),
       leg = new T.Group(),
       shin = new T.Group()
@@ -75,13 +120,33 @@ export function walker(scene, coat = navy, hat = red, skin = 0xd48c58) {
     leg.position.set(sign * 0.126, 0.74, 0)
     shin.position.y = -0.31
     arm.rotation.z = sign * 0.099
-    box(arm, 0, -0.16, 0, 0.165, 0.474, 0.222, ivory, 0.082)
-    box(arm, 0, -0.36, 0, 0.16, 0.102, 0.212, coat)
-    box(arm, 0, -0.362, 0, 0.164, 0.032, 0.214, gold)
+    const sleeve = style(arm, 'jacket', 'Varsity'),
+      padded = style(arm, 'jacket', 'Puffer'),
+      sport = style(arm, 'jacket', 'Track')
+    box(sleeve, 0, -0.16, 0, 0.165, 0.474, 0.222, ivory, 0.082)
+    box(sleeve, 0, -0.36, 0, 0.16, 0.102, 0.212, coat)
+    box(sleeve, 0, -0.362, 0, 0.164, 0.032, 0.214, gold)
+    for (let i = 0; i < 3; i++)
+      box(padded, sign * 0.027, -0.014 - i * 0.153, 0, 0.204, 0.19, 0.284, coat, 0.073, i === 1 ? 0.85 : 1)
+    box(padded, sign * 0.018, -0.393, 0, 0.172, 0.07, 0.213, 0x222b38)
+    box(sport, 0, -0.16, 0, 0.165, 0.474, 0.222, coat, 0.066)
+    for (const d of [-0.04, 0.04]) box(sport, sign * 0.081, -0.155, d, 0.014, 0.386, 0.026, ivory)
+    box(sport, 0, -0.375, 0, 0.164, 0.063, 0.222, coat, 0.02, 0.6)
     box(arm, 0, -0.438, -0.012, 0.134, 0.143, 0.178, skin, 0.06)
-    box(leg, 0, -0.147, 0, 0.206, 0.395, 0.255, 0x374663, 0.062)
-    box(shin, 0, -0.133, 0, 0.18, 0.356, 0.208, 0x2c3954, 0.048)
-    box(shin, 0, -0.271, 0, 0.19, 0.066, 0.222, 0x4b6080)
+    box(leg, 0, -0.147, 0, 0.206, 0.395, 0.255, 'denim', 0.062)
+    const jeans = style(shin, 'pants', 'Jeans')
+    box(jeans, 0, -0.133, 0, 0.19, 0.356, 0.221, 'denim', 0.048, 0.82)
+    box(jeans, 0, -0.271, 0, 0.2, 0.066, 0.232, 'denim', 0.025, 1.35)
+    const pocket = style(leg, 'pants', 'Cargo')
+    box(pocket, sign * 0.106, -0.202, 0, 0.084, 0.183, 0.222, 'denim', 0.025, 0.76)
+    box(pocket, sign * 0.12, -0.15, 0, 0.084, 0.064, 0.23, 'denim', 0.018, 1.23)
+    box(pocket, sign * 0.15, -0.202, 0, 0.018, 0.036, 0.04, 0x30313a)
+    box(style(shin, 'pants', 'Cargo'), 0, -0.133, 0, 0.223, 0.356, 0.246, 'denim', 0.045)
+    const jog = style(shin, 'pants', 'Joggers')
+    box(jog, 0, -0.113, 0, 0.175, 0.31, 0.205, 'denim', 0.06)
+    box(jog, 0, -0.26, 0, 0.156, 0.084, 0.198, 'denim', 0.023, 0.55)
+    box(style(leg, 'pants', 'Joggers'), sign * 0.103, -0.169, 0, 0.012, 0.29, 0.048, ivory)
+    box(jog, sign * 0.087, -0.101, 0, 0.012, 0.244, 0.048, ivory)
     box(shin, 0, -0.338, -0.041, 0.205, 0.134, 0.301, ivory)
     box(shin, 0, -0.354, 0.067, 0.209, 0.071, 0.104, red)
     box(shin, 0, -0.398, -0.045, 0.22, 0.054, 0.319, ivory, 0.021)
@@ -104,10 +169,13 @@ export function walker(scene, coat = navy, hat = red, skin = 0xd48c58) {
   shadow.rotation.x = -Math.PI / 2
   shadow.position.y = 0.022
   root.add(shadow)
-  const ride = bicycle(root, box)
+  const ride = bicycle(jumper, box)
   let phase = 0,
     weight = 0
-  function move(x, z, yaw, dist, time, run = false, riding = false) {
+  function move(x, z, yaw, dist, time, run = false, riding = false, lift = 0) {
+    jumper.position.y = lift
+    shadow.material.opacity = 1 - 0.55 * lift
+    const tuck = riding ? 0 : lift
     phase += dist * (run ? 2.9 : 4.08)
     weight += (Number(dist > 0.0001) - weight) * 0.32
     root.position.set(x, ground(x, z), z)
@@ -129,7 +197,13 @@ export function walker(scene, coat = navy, hat = red, skin = 0xd48c58) {
       leg.rotation.x = stride + 0.14 * weight
       shin.rotation.x = -Math.max(0, -Math.cos(a)) * (run ? 1.32 : 0.85) * weight
     }
+    for (const { arm, leg, shin, sign } of sides) {
+      arm.rotation.z = sign * (0.099 + tuck * 1.08)
+      leg.rotation.x += tuck * (0.52 + sign * 0.14)
+      shin.rotation.x -= tuck * 0.91
+    }
     ride(body, head, sides, dist, riding)
   }
-  return { move, root }
+  dress(appearance)
+  return { move, root, dress }
 }

@@ -13,6 +13,7 @@ try {
   const errors = []
   p.on('pageerror', (e) => errors.push(e.message))
   await p.goto(process.argv[2] || pathToFileURL(resolve('dist/index.html')).href)
+  await p.click('#enter')
   await p.waitForSelector('#loading', { state: 'hidden' })
   assert.equal(await p.locator('#fly,#climb').count(), 0)
   const state = () => p.getAttribute('#bike', 'aria-pressed')

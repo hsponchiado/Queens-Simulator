@@ -75,6 +75,7 @@ try {
   })
   page.setDefaultTimeout(10000)
   await page.goto(new URL('../dist/index.html', import.meta.url).href)
+  await page.click('#enter')
   await page.waitForSelector('#loading', { state: 'hidden' })
   const map = () => page.keyboard.press('m')
   const click = (s) => page.locator(s).click()
