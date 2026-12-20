@@ -78,9 +78,41 @@ smith.landing = smith.bottom + 0.33
 export function smithGrade(d) {
   return mix(smith.top, smith.landing, (d - smith.start) / (smith.end - smith.start))
 }
+// Beamish-Munro: u runs toward Union, d toward Division.
+export const beamish = {
+  x: 181.88,
+  z: -233.73,
+  angle: 0.051,
+  landing: -0.51,
+  edge: 4.85,
+  stairs: 11.6,
+  width: 4.6,
+  rise: 0.45,
+}
+const bs = Math.sin(beamish.angle),
+  bc = Math.cos(beamish.angle)
+function beamishPoint(u, d) {
+  return [beamish.x - bs * u - bc * d, beamish.z + bc * u - bs * d]
+}
+export function beamishGrade(u) {
+  if (u > 18.2) return mix(-0.23, -0.36, (u - 18.2) / 7.1)
+  return mix(beamish.landing, -0.23, clamp((u - 14) / 4.2, 0, 1))
+}
 export function ground(x, z) {
   if (onWest) return westGround(x, z)
   const h = terrain(x, z)
+  if (x > 174 && x < 193 && z > -230 && z < -206) {
+    const dx = x - beamish.x,
+      dz = z - beamish.z
+    const u = bc * dz - bs * dx,
+      d = -bc * dx - bs * dz
+    if (u >= 5 && u <= 25.3 && d >= -9.5 && d <= beamish.edge)
+      return u > 18.2 ? Math.max(h, beamishGrade(u)) : beamishGrade(u)
+    if (Math.abs(u - beamish.stairs) <= beamish.width / 2 && d > beamish.edge && d < beamish.edge + 0.96) {
+      const step = Math.floor((d - beamish.edge) / 0.32)
+      return beamish.landing + ((step + 1) * beamish.rise) / 3
+    }
+  }
   if (x > -180 && x < -171 && z > -229 && z < -204) {
     const u = (x - smith.x) * cos + (z - smith.z) * sin
     const d = (z - smith.z) * cos - (x - smith.x) * sin
@@ -140,6 +172,12 @@ export function addBlock(p) {
 for (const [name, , p] of buildings) {
   if (name.includes('Recreation Centre') && p.some(([x, z]) => x === 44.47 && z === -324.41)) {
     p.splice(7, 4, [52.2, -338.4], [41.54, -339.28])
+  }
+  // Cut the walk-through corner out of both the generated walls and collision ring.
+  if (name === 'Beamish-Munro Hall') {
+    const corner = p.findIndex(([x, z]) => x === 183.45 && z === -209.14)
+    if (corner >= 0)
+      p.splice(corner, 1, beamishPoint(25.6, -9.5), beamishPoint(17, -9.5), beamishPoint(17, -2))
   }
   if (p === marketLot) {
     addBlock([p[0], marketEntry[1], marketEntry[0], ...p.slice(4)])

@@ -10,16 +10,23 @@ export function landmarks(scene, kit) {
   const west = (x, z, y = ground(x, z)) => facade(x, y, z, 0, 1)
   const south = (x, z, y = ground(x, z)) => facade(x, y, z)
   const north = (x, z, y = ground(x, z)) => facade(x, y, z, -1, 0)
-  function sign(f, name, v, w, d, u = 0, navy = false) {
+  function sign(f, name, v, w, d, u = 0, style = false) {
+    const letters = style === 'letters',
+      navy = style === true
     const t = paint(
       1024,
       (c) => {
         c.fillStyle = navy ? '#102f55' : '#d6cebb'
-        c.fillRect(0, 0, 1024, 128)
-        c.font = 'bold 76px Georgia'
-        c.fillStyle = navy ? '#ffd164' : '#494644'
+        if (!letters) c.fillRect(0, 0, 1024, 128)
+        c.font = letters ? 'bold 83px Arial' : 'bold 76px Georgia'
+        c.fillStyle = letters ? '#fff8e8' : navy ? '#ffd164' : '#494644'
         c.textAlign = 'center'
-        c.fillText(name, 512, 91, 955)
+        if (letters) {
+          c.lineWidth = 6
+          c.strokeStyle = '#34424a'
+          c.strokeText(name, 512, 119, 990)
+        }
+        c.fillText(name, 512, letters ? 119 : 91, letters ? 990 : 955)
       },
       128,
     )
@@ -31,7 +38,7 @@ export function landmarks(scene, kit) {
       f.pt(u - w / 2, v + w / 8, d),
       0xffffff,
     )
-    b.mesh(scene, t).castShadow = false
+    b.mesh(scene, t, letters ? { alphaTest: 0.42 } : {}).castShadow = false
   }
   function dormers(f, count, spacing, y, d) {
     for (let j = 0; j < count; j++) {
@@ -114,6 +121,76 @@ export function landmarks(scene, kit) {
       }
     addBlock(box(-14, -62, 5.3, 15.2))
   }
+  function readingRoom(f, u) {
+    const base = 11.45,
+      width = 5.8,
+      height = 8.2
+    const spring = base + height * (1 - 139 / 376)
+    f.window('readingRoom', u, base, width, height, 1.43)
+    // Project the limestone mullions forward from the glass.
+    for (let i = 1; i < 5; i++) {
+      f.block(u + ((i - 2.5) * width) / 5, base, 0.15, i === 1 || i === 4 ? 6.55 : 7.7, 1.56, 0.19, trim)
+    }
+    for (const s of [-1, 1]) {
+      // Follow the window atlas's quadratic head with a stepped stone surround.
+      const arch = (t, offset, depth) =>
+        f.pt(
+          u + s * (width / 2 + offset) * (2 * t - t * t),
+          spring + (base + height + offset - spring) * (1 - t) * (1 + t - (120 / 139) * t),
+          depth,
+        )
+      for (const [inner, outer, depth, color] of [
+        [-0.06, 0.06, 1.58, sill],
+        [0.06, 0.42, 1.72, trim],
+        [0.42, 0.5, 1.81, cream],
+      ]) {
+        f.block(
+          u + (s * (width + inner + outer)) / 2,
+          base,
+          outer - inner,
+          spring - base,
+          depth,
+          depth - 1.3,
+          color,
+        )
+        for (let i = 0; i < 16; i++) {
+          const a = i / 16,
+            b = (i + 1) / 16
+          solid.quad(
+            arch(a, inner, depth),
+            arch(b, inner, depth),
+            arch(b, outer, depth),
+            arch(a, outer, depth),
+            color,
+          )
+          for (const edge of [inner, outer]) {
+            solid.quad(
+              arch(a, edge, 1.33),
+              arch(b, edge, 1.33),
+              arch(b, edge, depth),
+              arch(a, edge, depth),
+              sill,
+            )
+          }
+        }
+      }
+      f.block(u + s * 5.14, spring - 0.12, 3.5, 0.17, 1.82, 0.55, sill)
+      f.block(u + s * 5.93, 0, 1.12, 8.8, 2.12, 0.6, grey, wall)
+      f.gable(u + s * 5.93, 8.8, 1.17, 0.94, 2.16, 0.56, grey, wall, trim)
+    }
+    f.block(u, base - 0.22, 6.6, 0.25, 1.94, 0.72, trim)
+    f.block(u, base - 0.39, 6.37, 0.17, 1.73, 0.5, sill)
+    f.block(u, 3.22, 13.8, 0.42, 1.51, 0.28, trim)
+    for (let i = -2; i <= 2; i++) {
+      f.window('sash', u + i * 1.23, 7.71, 1.19, 2.42, 1.46)
+      f.window('casement', u + i * 2.29, 0.73, 0.96, 1.76, 1.44)
+    }
+    for (const v of [7.55, 10.12]) f.block(u, v, 6.5, 0.19, 1.7, 0.47, trim)
+    for (const i of [-1.5, -0.5, 0.5, 1.5]) f.window('casement', u + i * 2.69, 4.04, 1.34, 2.36, 1.44)
+    f.window('narrow', u, 21.17, 0.45, 1.25, 1.47)
+    f.block(u, 24.04, 0.28, 0.72, 1.36, 0.42, trim)
+    f.block(u, 24.7, 0.62, 0.13, 1.41, 0.54, bronze)
+  }
   function douglas() {
     const y = ground(-8, -150),
       f = west(-8.37, -148, y)
@@ -123,10 +200,12 @@ export function landmarks(scene, kit) {
       const u = s * 25.85
       f.block(u, -1.3, 13.83, 19.37, 1.32, 1.4, grey, wall)
       f.gable(u, 17.92, 13.84, 6.22, 1.35, 19, grey)
-      for (let l = 0; l < 4; l++) {
-        f.window('casement', u, 0.45 + l * 4.57, 4.85, 2.55, 1.45)
-        f.block(u, 0.31 + l * 4.57, 5.24, 0.24, 1.58, 0.42, trim)
-      }
+      if (s < 0) readingRoom(f, u)
+      else
+        for (let l = 0; l < 4; l++) {
+          f.window('casement', u, 0.45 + l * 4.57, 4.85, 2.55, 1.45)
+          f.block(u, 0.31 + l * 4.57, 5.24, 0.24, 1.58, 0.42, trim)
+        }
       for (let k of [-1, 1]) f.block(u + k * 5.93, -0.71, 1, 19.42, 1.74, 1, grey, wall)
       const z = -148 + s * 17
       cube(6, y + 25.9, z, 1.71, 3, 1.69, 0x3e6457)

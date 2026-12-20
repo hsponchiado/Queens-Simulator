@@ -1,5 +1,5 @@
 import { lamp } from './university.js'
-import { ground } from './map.js'
+import { ground, beamish, beamishGrade } from './map.js'
 import { cream, trim, grey, sill, bronze, dark, tile } from './facade.js'
 
 // Entrances are oriented along their street elevations, with heights relative to the sidewalk.
@@ -480,35 +480,127 @@ export function moreHalls(kit, { south, sign, doorway, railings, footprint }) {
     flush()
 
     const y = ground(181, -230)
-    // Beamish-Munro wraps Division Street, with a glazed corner looking onto Union.
-    const wing = (g, w, n, d, entry) => {
-      g.block(0, -1.31, w, 15.87, d, 4.72, bronze)
-      g.curtain(0, -0.36, w, 14.47, d + 0.1, n, 3, 0x304651)
+    // Beamish-Munro: the glazed atrium projects beyond the recessed Division Street doors.
+    const front = west(beamish.x, beamish.z, beamish.angle, y)
+    const steel = 0x344653
+    function glazing(face, left, right, bottom, top, d, n) {
+      const step = (right - left) / n
       for (let i = 0; i < n; i++) {
-        const u = w * ((i + 0.5) / n - 0.5)
-        if (i % 4 === 1 || !entry) g.window('fire', u, 0.14, w / n - 0.17, 3.84, d + 0.33)
+        face.window(
+          'atrium',
+          left + (i + 0.5) * step,
+          bottom,
+          step,
+          top - bottom,
+          d,
+          i % 3 === 1 ? 0xa6c4ee : 0xc5d9ff,
+        )
+        face.block(left + i * step, bottom, 0.065, top - bottom, d + 0.05, 0.12, steel)
       }
-      for (let v of [3.97, 8.33]) {
-        g.block(0, v, w, 0.98, d + 0.41, 1.61, grey, wall)
-        g.block(0, v + 0.99, w, 0.14, d + 0.52, 0.48, bronze)
-      }
-      g.block(0, 14.23, w + 0.61, 0.53, d + 0.77, 5.16, bronze)
-      for (let j = 0; j <= n; j += 4) {
-        const a = w * (j / n - 0.5)
-        g.block(a, -0.73, 0.98, 15.77, d + 1.01, 2.22, trim, wall)
-        g.block(a, 14.96, 1.14, 0.21, d + 1.11, 2.37, trim)
-      }
-      if (entry) {
-        doorway(g, 5.12, 0.13, 5.18, 3.46, d + 0.63)
-        g.block(5.12, 3.65, 8.31, 0.27, d + 3.64, 4.2, bronze)
-        sign(g, 'BEAMISH-MUNRO HALL', 3.92, 8.31, d + 3.7, 5.12, true)
-        g.block(5.12, 4.52, 7.47, 9.74, d + 0.65, 1.33, dark)
-        g.curtain(5.12, 4.57, 7.47, 9.58, d + 0.72, 3, 2, sill)
-      }
-      footprint(g, 0, w, d + 0.49)
+      face.block(right, bottom, 0.065, top - bottom, d + 0.05, 0.12, steel)
     }
-    wing(west(181.88, -233.73, 0.051, y), 50.63, 16, 1.72, true)
-    wing(south(187.48, -208.57, 0.077, y), 14.34, 4, 0.75, false)
+    // Full-height glass and the narrow return beside the lobby.
+    front.block(-15, -1.2, 20.6, 16.4, 2.85, 6, steel)
+    glazing(front, -25.3, -9.5, 0.85, 14.75, 2.93, 9)
+    glazing(front, -9.5, -4.7, -0.6, 14.75, 2.93, 3)
+    const [rx, , rz] = front.pt(-4.7, 0, 2.93)
+    const side = south(rx, rz, beamish.angle, y)
+    glazing(side, 0, 1.31, -0.6, 14.75, 0.045, 2)
+    for (const h of [3.65, 7.7, 11.85]) {
+      front.block(-15, h, 20.6, 0.13, 3.04, 0.22, steel)
+      side.block(0.655, h, 1.31, 0.13, 0.12, 0.22, steel)
+    }
+    front.block(-17.4, 0.58, 15.8, 0.91, 3.1, 0.57, stone, wall)
+    front.block(-15, 14.71, 20.9, 0.66, 3.2, 6.4, grey, panels)
+    front.block(-15, 15.37, 21.2, 0.14, 3.43, 6.7, bronze)
+    for (const u of [-25, -9.6, -8.58]) {
+      front.block(u, -0.7, 0.8, 16.41, 3.54, 1.32, stone, wall)
+      front.block(u, 15.71, 0.92, 0.13, 3.6, 1.46, sill)
+    }
+    footprint(front, -15, 20.6, 3.1)
+    // Ribbon windows turn the corner onto Union.
+    function ribbons(face, left, right, d, n) {
+      const w = right - left,
+        u = (right + left) / 2
+      face.block(u, 3.76, w, 10.58, d, 4.9, steel)
+      for (const h of [3.76, 9.05]) {
+        face.block(u, h, w, 1.43, d + 0.32, 0.77, stone, panels)
+        face.block(u, h + 1.43, w, 0.11, d + 0.43, 0.64, trim)
+        glazing(face, left, right, h + 1.54, h + 5.29, d + 0.12, n)
+        face.block(u, h + 3.16, w, 0.12, d + 0.57, 0.62, bronze)
+        for (let j = 1; j < n; j += 3)
+          face.block(left + (j * w) / n + 0.52, h + 1.54, 0.11, 1.62, d + 0.22, 0.17, sill)
+      }
+      face.block(u, 14.34, w + 0.45, 0.56, d + 1.23, 6.27, grey, panels)
+      face.block(u, 14.9, w + 0.68, 0.13, d + 1.41, 6.51, bronze)
+    }
+    ribbons(front, -4.7, 25.3, 1.56, 16)
+    ribbons(south(187.48, -208.57, 0.077, y), -8.58, 7.17, 0.75, 8)
+    front.block(14.8, -1, 1.1, 16.45, 2.68, 2.1, stone, wall)
+    front.block(14.8, 15.45, 1.19, 0.12, 2.74, 2.22, sill)
+    // Recess the ground floor on both sides of the corner. The upper floors
+    // continue over the walkway, supported by a round column and a stone pier.
+    const landing = beamish.landing - y
+    front.block(5.9, -1.3, 21.2, 5.06, 1.56, 4.9, steel)
+    front.curtain(5.9, -0.6, 21.2, 4.4, 1.64, 6, 1, steel)
+    footprint(front, 5.9, 21.2, 1.84)
+    const [ax, , az] = front.pt(15.5, 0, 1.64)
+    const lobby = south(ax, az, beamish.angle, y)
+    lobby.block(5.6, -1, 11.2, 4.76, 1.63, 1.75, steel)
+    glazing(lobby, 0, 11.2, -0.65, 3.76, 1.7, 6)
+    footprint(lobby, 5.6, 11.2, 1.72)
+    front.block(21.25, -1, 8.5, 4.76, -9.27, 5, stone, wall)
+    glazing(front, 17.2, 23.4, -0.65, 3.55, -9.18, 4)
+    footprint(front, 21.25, 8.5, -9.15, -9.6)
+    front.block(21.25, 3.75, 8.5, 10.83, -3.25, 6.55, grey, panels)
+    front.block(20.65, 3.55, 9.6, 0.26, 1.84, 11.55, trim)
+    front.block(24.1, -1, 1.4, 4.62, -7.2, 2.22, stone, wall)
+    footprint(front, 24.1, 1.4, -7.2, -9.42)
+    const [cx, , cz] = front.pt(23.85, 0, 0.68)
+    solid.rod(cx, y - 1, cz, 0.45, 4.6, grey, 0.45, 16)
+    footprint(front, 23.85, 0.9, 1.13, 0.23)
+    // The paved landing slopes back to sidewalk level at Union.
+    const { edge, stairs, width, rise } = beamish
+    const pave = (u, d) => front.pt(u, beamishGrade(u) - y, d)
+    for (const [a, b, back] of [
+      [5, 14, -0.25],
+      [14, 16, -0.25],
+      [16, 18.2, -9.5],
+      [18.2, 25.3, -9.5],
+    ]) {
+      solid.quad(pave(a, edge), pave(b, edge), pave(b, back), pave(a, back), 0xc3c0b9)
+      solid.quad(pave(a, edge), pave(b, edge), front.pt(b, -1, edge), front.pt(a, -1, edge), sill)
+    }
+    // Face the stair flight inward so the high end meets the sidewalk.
+    const [sx, , sz] = front.pt(stairs, 0, edge + 0.96)
+    const flight = east(sx, sz, beamish.angle, y)
+    railings(flight, 0, landing, width, rise, 0, 3)
+    for (let i = 1; i <= 3; i++)
+      front.block(stairs, landing + (i * rise) / 3, width, 0.012, edge + (i - 1) * 0.32 + 0.05, 0.055, bronze)
+    for (const s of both) {
+      front.block(stairs + s * width * 0.47, landing - 0.18, 0.061, 1.17, edge, 0.077, bronze)
+      footprint(front, stairs + (s * width) / 2, 0.38, edge + 0.96, edge)
+      const u = stairs + s * (width / 2 + 2.25)
+      front.block(u, -1, 4.35, 1 + landing + rise + 0.22, edge + 0.22, 0.48, grey)
+      footprint(front, u, 4.35, edge + 0.22, edge - 0.26)
+    }
+    front.block(5, -1, 0.32, 1.02, edge, 3.26, grey)
+    footprint(front, 5, 0.32, edge, 1.59)
+    // Glass canopy, exposed steel ribs and raised lettering.
+    doorway(front, 9.8, landing, 5.3, 3.84, 1.96)
+    front.block(4.8, 3.62, 19.6, 0.17, 5, 4.2, 0x95c8ca)
+    for (const d of [1.38, 4.98]) front.block(4.8, 3.36, 19.7, 0.29, d, 0.23, steel)
+    for (let i = 0; i <= 10; i++) front.block(-5 + i * 1.96, 3.39, 0.12, 0.47, 5.07, 4.3, steel)
+    for (const u of [-4.92, 4.8, 14.48]) {
+      front.block(u, -0.9, 0.19, 4.27, 4.91, 0.19, steel)
+      footprint(front, u, 0.22, 4.94, 4.7)
+    }
+    sign(front, 'BEAMISH-MUNRO HALL', 3.78, 14.6, 5.1, 4.8, 'letters')
+    for (const u of [-20, -13, -6]) {
+      front.block(u, -0.6, 6.8, 1.02, 4.47, 1.29, sill)
+      front.block(u, 0.42, 6.84, 0.66, 4.51, 1.37, 0x506432)
+    }
+    footprint(front, -13, 20.84, 4.51)
     flush()
   }
   function jduc() {

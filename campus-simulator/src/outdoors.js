@@ -4,6 +4,7 @@ import * as T from 'three'
 import { batch, tex, paint } from './mesh.js'
 import {
   ground,
+  beamish,
   heights,
   terrain,
   canvas,
@@ -271,6 +272,14 @@ export function landscape(scene) {
       }
     for (let [, , p] of buildings) for (let w of [5, 2.5, 1]) path(c, p, null, '#44362524', w)
     path(c, water, '#62b7c9', '#ebd38b', 3)
+    // Let the recessed Beamish landing and stairs show through the sidewalk.
+    c.save()
+    c.translate(beamish.x, beamish.z)
+    c.rotate(Math.PI / 2 + beamish.angle)
+    c.clearRect(5, -0.05, 13.2, beamish.edge + 0.16)
+    c.clearRect(16, -9.35, 2.2, 9.4)
+    c.clearRect(beamish.stairs - beamish.width / 2 - 0.12, beamish.edge, beamish.width + 0.24, 0.81)
+    c.restore()
     // Opening in the terrain for the steps below the bookstore canopy.
     c.save()
     c.translate(116.12, -103.97)

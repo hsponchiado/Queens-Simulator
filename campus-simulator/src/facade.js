@@ -45,7 +45,58 @@ const bays = {
   atrium: [1, 1, '#56707a'],
   kinPane: [1, 1, '#b5c1c2'],
   shade: [1, 1, '#799a9e'],
+  readingRoom: [5, 1, '#d8cbb2', 'point'],
 }
+// Five tall lights, each splitting into two narrower lights under the arch.
+// Keeping the leaded glass in the window atlas also gives it the night lighting.
+function readingRoomGlass(c, w, h) {
+  const glass = c.createLinearGradient(0, 0, 0, h)
+  glass.addColorStop(0, '#172338')
+  glass.addColorStop(0.52, '#334966')
+  glass.addColorStop(1, '#1c2d48')
+  c.fillStyle = glass
+  c.fillRect(0, 0, w, h)
+  const bay = w / 5
+  for (let i = 0; i < 5; i++) {
+    const x = (i + 0.5) * bay
+    const tip = i === 0 || i === 4 ? 149 : 113
+    // Lead strips and small coloured diamonds interrupt the rectangular panes.
+    c.fillStyle = '#768398'
+    for (let j = -1; j <= 1; j++) c.fillRect(x + (j * bay) / 4 - 0.7, 0, 1.4, h)
+    for (let y = 8; y < h; y += 17) c.fillRect(x - bay / 2, y, bay, 1.35)
+    for (const y of [tip + 52, tip + 154]) {
+      c.save()
+      c.translate(x, y)
+      c.rotate(Math.PI / 4)
+      c.fillStyle = '#7d8b91'
+      c.fillRect(-8, -8, 16, 16)
+      c.fillStyle = i % 2 ? '#284e59' : '#42375a'
+      c.fillRect(-6, -6, 12, 12)
+      c.restore()
+    }
+    c.strokeStyle = '#d9ceb5'
+    c.lineWidth = 4
+    c.beginPath()
+    c.moveTo(x, 0)
+    c.lineTo(x, tip)
+    for (const side of [-1, 1]) {
+      c.moveTo(x, tip)
+      c.quadraticCurveTo(x + side * 6, tip + 13, x + side * 15, tip + 13)
+      c.quadraticCurveTo(x + side * 14, tip + 23, x + (side * bay) / 2, tip + 26)
+      const top = [81, 34, 14, 34, 81][i]
+      const mid = x + (side * bay) / 4
+      c.moveTo(x, top + 24)
+      c.quadraticCurveTo(x, top + 9, mid, top)
+      c.quadraticCurveTo(x + (side * bay) / 2, top + 9, x + (side * bay) / 2, top + 24)
+    }
+    c.stroke()
+  }
+  for (let i = 1; i < 5; i++) {
+    c.fillStyle = '#dbcdb2'
+    c.fillRect(i * bay - 3.6, 0, 7.2, h)
+  }
+}
+
 function atlas() {
   const uv = {}
   const map = paint(2048, (c) => {
@@ -99,6 +150,13 @@ function atlas() {
         }
         c.lineTo(w - m, h - m)
         c.closePath()
+      }
+      if (name === 'readingRoom') {
+        outline(0)
+        c.clip()
+        readingRoomGlass(c, w, h)
+        c.restore()
+        return
       }
       if (!modern) {
         for (let [m, color] of [
