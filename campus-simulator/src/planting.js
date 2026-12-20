@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { batch, paint } from './mesh.js'
-import { ground, randGen } from './map.js'
+import { ground, randGen, ellis } from './map.js'
 
 // Leaf clusters on the masonry, with the stems and autumn colours generated locally.
 export function planting(scene, facade) {
@@ -69,6 +69,29 @@ export function planting(scene, facade) {
   vine(west(-8.37, -148), -20.16, 1.51, 8.06, -0.29, 0x849837)
   vine(facade(129.5, ground(130, 52), 53.18), 13.6, 1.54, 9.35, 0.45, 0x879e2b)
   vine(facade(129.5, ground(130, 52), 53.18), 24.31, 1.56, 13.46, -0.69, 0x789037)
+  const { x, z, ivy: wing } = ellis
+  const y = ground(x, z)
+  function ivyWall(face, left, right, depth) {
+    const greens = [0x4c662a, 0x657f35, 0x364f22, 0x7b8f40]
+    for (let row = 0; row < 13; row++) {
+      for (let col = left + 0.33; col < right; col += 0.57) {
+        const u = col + (rnd() - 0.5) * 0.44
+        const top = wing.top - 0.08 + 0.21 * Math.sin(col * 2.4)
+        const v = 0.37 + (row * (top - 0.37)) / 12 + (rnd() - 0.5) * 0.34
+        const w = 0.46 + rnd() * 0.48
+        const d = depth + 0.06 + rnd() * 0.15
+        ivy.quad(
+          face.pt(Math.max(left, u - w), v - w, d),
+          face.pt(Math.min(right, u + w), v - w, d),
+          face.pt(Math.min(right, u + w), Math.min(top + 0.09, v + w), d),
+          face.pt(Math.max(left, u - w), Math.min(top + 0.09, v + w), d),
+          greens[Math.floor(rnd() * greens.length)],
+        )
+      }
+    }
+  }
+  ivyWall(facade(x, y, z, 0, -1), wing.left + 0.1, wing.right + 0.06, wing.depth)
+  ivyWall(facade(x, y, z - wing.right, -1, 0), -wing.depth, -1.0, 0)
   ivy.mesh(scene, leaves, { alphaTest: 0.49 }).castShadow = false
   const shrubs = []
   for (let [x, z, endX, endZ, height] of [

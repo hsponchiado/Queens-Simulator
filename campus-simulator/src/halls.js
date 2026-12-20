@@ -1,5 +1,5 @@
 import { lamp } from './university.js'
-import { ground, beamish, beamishGrade } from './map.js'
+import { ground, beamish, beamishGrade, ellis as ellisSite, ellisApproachHeight } from './map.js'
 import { cream, trim, grey, sill, bronze, dark, tile } from './facade.js'
 
 // Entrances are oriented along their street elevations, with heights relative to the sidewalk.
@@ -94,44 +94,95 @@ export function moreHalls(kit, { south, sign, doorway, railings, footprint }) {
     flush()
   }
   function ellis() {
-    const f = east(-64.53, -34)
-    f.block(0, -1, 45.33, 12.11, 0.41, 2.7, cream, wall)
-    f.block(0, 10.98, 45.7, 0.4, 0.82, 4.4, trim)
-    f.block(0, 11.24, 10.9, 3.81, -0.74, 7.53, grey, wall)
-    for (const s of both) stoneBay(f, s * 1.44, 12.02, 1.17, 1.91, -0.65, 'sash')
-    f.block(0, 14.96, 11.35, 0.27, -0.45, 8.17, trim)
-    for (let j = -5; j <= 5; j++) {
-      const u = j * 3.85
-      for (let s of both) f.window('sash', u + 0.61 * s, 7.02, 1.26, 2.61, 0.56)
-      f.block(u, 6.92, 2.81, 0.16, 0.77, 0.4, trim)
+    const { x, z, ivy, approach } = ellisSite
+    const y = ground(x, z)
+    const f = east(x, z, 0, y)
+    const limestone = 0xd9ccac,
+      foundation = 0xb3ad99,
+      coping = 0xdcd6c0,
+      aluminum = 0xbcbeb6
+    f.block(0, -1, 45.3, 12.18, 0.41, 3, limestone, wall)
+    f.block(0, -1, 45.3, 2.88, 0.54, 0.47, foundation, wall)
+    f.block(0, 1.88, 45.35, 0.22, 0.69, 0.53, coping)
+    f.block(0, 10.97, 45.65, 0.44, 0.76, 4.4, coping)
+    f.block(-4.5, 11.28, 11.7, 3.4, -0.78, 8.2, limestone, wall)
+    f.block(-4.5, 14.68, 11.91, 0.23, -0.63, 8.48, coping)
+    function pair(u, v, h, d) {
+      f.block(u, v - 0.12, 2.44, h + 0.23, d, 0.26, 0xb9b198)
+      for (const side of both) f.window('ellisSash', u + side * 0.6, v, 1.13, h, d + 0.03)
+      f.block(u, v - 0.14, 2.45, 0.12, d + 0.12, 0.41, coping)
     }
-    f.block(13.89, 6.46, 12.71, 4.61, 7.14, 7.71, cream, wall)
-    for (let j = -1; j <= 1; j++) stoneBay(f, 13.89 + j * 3.71, 7.16, 2.29, 2.56, 7.24, 'dorm')
-    f.block(13.89, 10.97, 13.06, 0.37, 7.41, 7.83, trim)
-    // The north wing projects well beyond the recessed entrance.
-    for (const s of both) {
-      const u = s * 14.73,
-        d = s === 1 ? 7.32 : 3.68
-      f.block(u, -0.86, 15.82, 7.12, d, 8.6, grey, wall)
-      f.block(u, 6.19, 16.41, 0.37, d + 0.53, 8.85, 0x726f64)
-      for (let i = -2; i <= 2; i++) {
-        f.window(s === 1 ? 'pine' : 'glass', u + 2.99 * i, 2.28, 2.89, 3.84, d + 0.08)
-        f.block(u + 2.99 * i - 1.48, 2.11, 0.13, 4.11, d + 0.25, 0.27, bronze)
+    for (const u of [-6.0, -3.0]) pair(u, 11.56, 1.96, -0.66)
+    for (let j = -5; j <= 5; j++) pair(j * 3.93 - 0.35, 7.07, 2.67, 0.56)
+    for (const u of [-19.7, -17.67, -15.64, -11.78, -9.75, -7.72, -5.69]) {
+      f.window('ellisSash', u, 2.55, 1.73, 3.02, 0.56)
+      f.block(u, 2.44, 1.87, 0.11, 0.69, 0.36, coping)
+    }
+    for (const u of [-19.2, -16.5, -13.8, -11.1, -8.4]) f.window('sash', u, 0.38, 1.53, 0.91, 0.61)
+    // The low projecting wing is a solid wall with ivy below a thin stone cap.
+    const wing = (ivy.left + ivy.right) / 2
+    f.block(wing, -0.95, ivy.right - ivy.left, ivy.top + 0.95, ivy.depth, 7.5, limestone, wall)
+    f.block(wing, ivy.top, ivy.right - ivy.left + 0.3, 0.23, ivy.depth + 0.19, 7.76, coping)
+    footprint(f, wing, ivy.right - ivy.left, ivy.depth)
+    // Recessed aluminum storefront under a continuous limestone lintel.
+    const entrance = -1.55
+    f.block(entrance, 5.99, 13.12, 0.53, 1.31, 2.08, foundation, wall)
+    for (const u of [-6.85, 3.85]) f.block(u, 1.88, 0.66, 4.42, 1.12, 1.17, limestone, wall)
+    f.window('glass', entrance, 1.95, 10.28, 3.87, 0.57)
+    doorway(f, entrance, 2.26 - y, 6.9, 3.14, 0.85, 4, aluminum)
+    f.window('sky2', entrance, 5.2, 7.65, 0.62, 0.69)
+    sign(f, 'ELLIS HALL', 5.3, 4.15, 0.75, entrance, 'letters')
+    footprint(f, entrance, 7.22, 0.99, 0.14)
+    // Broad front flights, a landing between them and a side approach along the ivy.
+    function rail(point, length) {
+      const count = Math.ceil(length / 1.6)
+      for (let i = 0; i <= count; i++) {
+        const [px, py, pz] = point(i / count, 0)
+        solid.rod(px, py - 0.06, pz, 0.032, 0.99, aluminum)
       }
-      f.block(u, 2.02, 15.47, 0.22, d + 0.37, 0.47, sill)
-      f.block(s * 6.47, 0.42, 0.76, 5.99, 2.18, 2.32, trim)
-      light(f, s * 5.76, 3.62, 1.16)
+      for (const level of [0.51, 0.88]) {
+        const a = point(0, level),
+          b = point(1, level)
+        solid.quad(a, b, [b[0], b[1] + 0.055, b[2]], [a[0], a[1] + 0.055, a[2]], aluminum)
+      }
     }
-    f.curtain(0, 1.63, 13.05, 4.7, 0.61, 5, 1, trim)
-    doorway(f, 0, 1.69, 6.36, 3.64, 0.94, 3, cream)
-    f.block(0, 6.17, 14.32, 0.46, 2.69, 2.51, trim)
-    f.block(0, 5.45, 6.41, 0.76, 2.65, 1, cream)
-    sign(f, 'ELLIS HALL', 5.45, 6.17, 2.71)
-    f.block(0, -0.52, 13.51, 2.21, 3.69, 3.44, grey, wall)
-    railings(f, 0, -0.22, 12.97, 1.91, 3.69, 12, [-0.47, 0, 0.47])
-    footprint(f, -14.73, 15.86, 3.7)
-    footprint(f, 14.73, 15.86, 7.4)
-    footprint(f, 0, 13.46, 3.68)
+    for (const section of approach) {
+      const { left, right, back, front, steps, side, high, low } = section
+      const count = steps || 1
+      for (let i = 0; i < count; i++) {
+        const a = left + (side ? (i * (right - left)) / count : 0)
+        const b = side ? left + ((i + 1) * (right - left)) / count : right
+        const end = front - (side ? 0 : (i * (front - back)) / count)
+        const start = side ? back : front - ((i + 1) * (front - back)) / count
+        if (side && !steps) {
+          const top = (u, d) => f.pt(u, ellisApproachHeight(section, u, d) - y, d)
+          for (const d of [start, end])
+            solid.quad(top(a, d), top(b, d), f.pt(b, -1, d), f.pt(a, -1, d), foundation)
+          solid.quad(top(a, start), top(b, start), top(b, end), top(a, end), coping)
+        } else {
+          const top = ellisApproachHeight(section, (a + b) / 2, (start + end) / 2) - y
+          f.block((a + b) / 2, -1, b - a, top + 1, end, end - start, coping)
+          if (steps && !side) f.block((a + b) / 2, top - 0.045, b - a, 0.045, end + 0.018, 0.17, foundation)
+        }
+      }
+      if (side) {
+        for (const d of [back + 0.1, front - 0.1]) {
+          rail((t, h) => f.pt(left + (right - left) * t, high + (low - high) * t - y + h, d), right - left)
+          footprint(f, (left + right) / 2, right - left, d + 0.06, d - 0.06)
+        }
+      } else if (steps) {
+        const rails =
+          front > 8 ? [left + 0.23, (left + right) / 2, right - 0.23] : [left + 0.18, right - 0.18]
+        for (const u of rails) {
+          rail((t, h) => f.pt(u, high + (low - high) * t - y + h, back + (front - back) * t), front - back)
+          footprint(f, u, 0.11, front, back)
+        }
+      }
+    }
+    f.block(-7.59, -1, 0.38, 2.42, 7.14, 1.92, foundation, wall)
+    f.block(4.08, -1, 0.36, 2.29, 9.4, 2.3, foundation, wall)
+    footprint(f, -7.59, 0.38, 7.14, 5.22)
+    footprint(f, 4.08, 0.36, 9.4, 7.1)
     flush()
   }
   function stirling() {

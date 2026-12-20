@@ -46,6 +46,7 @@ const bays = {
   kinPane: [1, 1, '#b5c1c2'],
   shade: [1, 1, '#799a9e'],
   readingRoom: [5, 1, '#d8cbb2', 'point'],
+  ellisSash: [1, 4, '#a9aea6'],
 }
 // Five tall lights, each splitting into two narrower lights under the arch.
 // Keeping the leaded glass in the window atlas also gives it the night lighting.

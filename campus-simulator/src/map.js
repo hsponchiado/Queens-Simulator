@@ -98,9 +98,42 @@ export function beamishGrade(u) {
   if (u > 18.2) return mix(-0.23, -0.36, (u - 18.2) / 7.1)
   return mix(beamish.landing, -0.23, clamp((u - 14) / 4.2, 0, 1))
 }
+export const ellis = {
+  x: -64.53,
+  z: -34,
+  ivy: { left: 6.3, right: 22.5, depth: 7.45, top: 6.48 },
+  // Each rectangle shares its walking heights with the entrance geometry.
+  approach: [
+    { left: -7.4, right: 3.9, back: 7.1, front: 9.5, low: 0.31, high: 1.38, steps: 6 },
+    { left: -7.4, right: 3.9, back: 5.35, front: 7.1, low: 1.38, high: 1.38 },
+    { left: -5.7, right: 3.9, back: 3.59, front: 5.35, low: 1.38, high: 2.26, steps: 5 },
+    { left: -5.7, right: 5.05, back: 0.48, front: 3.59, low: 2.26, high: 2.26 },
+    { left: 3.9, right: 5.85, back: 3.59, front: 9.45, low: 2.26, high: 2.26 },
+    { left: 5.85, right: 19.55, back: 7.65, front: 9.45, low: 1.18, high: 2.26, side: true },
+    { left: 19.55, right: 20.83, back: 7.65, front: 9.45, low: 0.74, high: 1.18, side: true, steps: 3 },
+  ],
+}
+export function ellisApproachHeight(section, u, d) {
+  const { left, right, back, front, low, high, steps, side } = section
+  const t = clamp(side ? (right - u) / (right - left) : (front - d) / (front - back), 0, 1)
+  return mix(low, high, steps ? Math.min(1, (Math.floor(t * steps) + 1) / steps) : t)
+}
 export function ground(x, z) {
   if (onWest) return westGround(x, z)
   const h = terrain(x, z)
+  const ellisDepth = x - ellis.x
+  if (ellisDepth >= 0.48 && ellisDepth <= 9.5 && z > -55 && z < -26) {
+    const u = ellis.z - z
+    for (const section of ellis.approach) {
+      if (
+        u >= section.left &&
+        u <= section.right &&
+        ellisDepth >= section.back &&
+        ellisDepth <= section.front
+      )
+        return Math.max(h, ellisApproachHeight(section, u, ellisDepth))
+    }
+  }
   if (x > 174 && x < 193 && z > -230 && z < -206) {
     const dx = x - beamish.x,
       dz = z - beamish.z
@@ -172,6 +205,12 @@ export function addBlock(p) {
 for (const [name, , p] of buildings) {
   if (name.includes('Recreation Centre') && p.some(([x, z]) => x === 44.47 && z === -324.41)) {
     p.splice(7, 4, [52.2, -338.4], [41.54, -339.28])
+  }
+  // The mapped outline includes Ellis Hall's low annex. Its custom geometry
+  // supplies that part of the building below the main roof.
+  if (name === 'Ellis Hall') {
+    const annex = p.findIndex(([x, z]) => x === -57.62 && z === -52.23)
+    if (annex >= 0) p.splice(annex, 2)
   }
   // Cut the walk-through corner out of both the generated walls and collision ring.
   if (name === 'Beamish-Munro Hall') {
