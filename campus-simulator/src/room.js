@@ -52,6 +52,7 @@ export function joinRoom(scene, spawn, reset, fight) {
         lastPacket = lastLook = null
         return
       }
+      if (msg.snow === 'shot') peers.get(msg.id)?.peer.throwBall()
       if (msg.snow) return fight.receive(msg)
       if (msg.count || msg.chat) return chat.receive(msg)
       if (msg.left) {
@@ -74,22 +75,16 @@ export function joinRoom(scene, spawn, reset, fight) {
         tag.scale.set(1.32, 0.33, 1)
         peer.root.add(tag)
 
-        item = { peer, tag, lift: 0, crouch: 0 }
+        item = {
+          peer,
+          tag,
+          lift: 0,
+          crouch: 0,
+          normal: nameTag(msg.player, false),
+          match: nameTag(msg.player, true),
+        }
         peers.set(msg.player, item)
-        tag.material.map = paint(
-          256,
-          (c) => {
-            c.fillStyle = '#102443'
-            c.beginPath()
-            c.roundRect(0, 0, 256, 64, 32)
-            c.fill()
-            c.fillStyle = '#ffda77'
-            c.font = 'bold 36px Arial'
-            c.textAlign = 'center'
-            c.fillText('Player ' + msg.player, 128, 45)
-          },
-          64,
-        )
+        tag.material.map = item.normal
         tag.material.needsUpdate = true
       }
 
@@ -148,6 +143,7 @@ export function joinRoom(scene, spawn, reset, fight) {
       item.lift += (target.lift - item.lift) * blend
       item.crouch += ((target.crouch ?? 0) - item.crouch) * blend
       tag.position.y = 2.28 + item.lift - CROUCH_DROP * item.crouch
+      const participant = fight.participant(target.player)
       peer.move(
         pos.x + dx,
         pos.z + dz,
@@ -158,12 +154,59 @@ export function joinRoom(scene, spawn, reset, fight) {
         target.bike,
         item.lift,
         item.crouch,
+        participant?.ammo > 0,
       )
       const distance = Math.hypot(pos.x - x, pos.z - z)
       peer.root.visible = distance > 0.48 && distance < 180
-      const fighting = fight.playing(target.player)
+      const fighting = !!participant
+      tag.material.map = fighting ? item.match : item.normal
+      // Keep the match badge legible across the pitch without enlarging nearby tags.
+      const scale = fighting ? T.MathUtils.clamp(distance / 10, 1, 3) : 1
+      tag.scale.set((fighting ? 1.65 : 1.32) * scale, 0.33 * scale, 1)
+      tag.position.y += (scale - 1) * 0.17
       tag.material.color.setHex(fighting ? 0xffffff : 0x999999)
       tag.visible = fight.active ? fighting : distance < 48
     }
   }
+}
+
+// Keep the snowflake visible even while the player is throwing or out of ammo.
+function nameTag(id, fighting) {
+  const width = fighting ? 320 : 256
+  return paint(
+    width,
+    (c) => {
+      c.fillStyle = '#102443'
+      c.beginPath()
+      c.roundRect(0, 0, width, 64, 32)
+      c.fill()
+      if (fighting) {
+        c.save()
+        c.translate(34, 32)
+        c.fillStyle = '#18649a'
+        c.beginPath()
+        c.arc(0, 0, 28, 0, Math.PI * 2)
+        c.fill()
+        c.strokeStyle = '#f4fdff'
+        c.lineWidth = 3.5
+        c.lineCap = 'round'
+        c.beginPath()
+        for (let i = 0; i < 6; i++) {
+          c.rotate(Math.PI / 3)
+          c.moveTo(0, 0)
+          c.lineTo(0, 20)
+          c.moveTo(-6, 15)
+          c.lineTo(0, 10)
+          c.lineTo(6, 15)
+        }
+        c.stroke()
+        c.restore()
+      }
+      c.fillStyle = '#ffda77'
+      c.font = 'bold 36px Arial'
+      c.textAlign = 'center'
+      c.fillText('Player ' + id, width - 128, 45)
+    },
+    64,
+  )
 }

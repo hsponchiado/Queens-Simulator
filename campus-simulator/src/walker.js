@@ -107,6 +107,13 @@ export function walker(scene, appearance) {
   patch.position.set(-0.122, 1.14, -0.185)
   varsity.add(patch)
   const sides = []
+  // Parent the snowball to the throwing arm so it follows the hand in every pose.
+  let heldBall,
+    ready = 0,
+    throwTime = 1
+  function throwBall() {
+    throwTime = 0
+  }
   for (let sign of [-1, 1]) {
     box(head, sign * 0.222, 0.064, 0, 0.081, 0.13, 0.095, skin)
     box(head, sign * 0.09, 0.086, -0.201, 0.038, 0.065, 0.018, 0x241e29)
@@ -133,6 +140,15 @@ export function walker(scene, appearance) {
     for (const d of [-0.04, 0.04]) box(sport, sign * 0.081, -0.155, d, 0.014, 0.386, 0.026, ivory)
     box(sport, 0, -0.375, 0, 0.164, 0.063, 0.222, coat, 0.02, 0.6)
     box(arm, 0, -0.438, -0.012, 0.134, 0.143, 0.178, skin, 0.06)
+    if (sign === 1) {
+      heldBall = new T.Mesh(
+        new T.IcosahedronGeometry(0.149, 2),
+        new T.MeshLambertMaterial({ color: 0xf4fbff, emissive: 0x8497ac, flatShading: true }),
+      )
+      heldBall.position.set(0, -0.475, -0.184)
+      heldBall.visible = false
+      arm.add(heldBall)
+    }
     box(leg, 0, -0.147, 0, 0.206, 0.395, 0.255, 'denim', 0.062)
     const jeans = style(shin, 'pants', 'Jeans')
     box(jeans, 0, -0.133, 0, 0.19, 0.356, 0.221, 'denim', 0.048, 0.82)
@@ -177,11 +193,14 @@ export function walker(scene, appearance) {
     weight = 0,
     sprint = 0,
     previousTime = 0
-  function move(x, z, yaw, dist, time, run = false, riding = false, lift = 0, crouch = 0) {
+  function move(x, z, yaw, dist, time, run = false, riding = false, lift = 0, crouch = 0, armed = false) {
     jumper.position.y = lift
     shadow.material.opacity = 1 - 0.55 * lift
     const tuck = riding ? 0 : lift
     const blend = 1 - Math.exp(-22 * Math.max(0, time - previousTime))
+    throwTime = Math.min(1, throwTime + Math.max(0, time - previousTime) / 0.4)
+    ready += (Number(armed && !riding && throwTime > 0.45) - ready) * blend
+    heldBall.visible = armed && !riding && throwTime > 0.6 && ready > 0.45
     previousTime = time
     const low = riding ? 0 : crouch
     sprint += (Number(run) * (1 - low) - sprint) * blend
@@ -224,6 +243,10 @@ export function walker(scene, appearance) {
       )
       const thigh = Math.atan2(dz, dy) + Math.atan2(0.338 * Math.sin(bend), 0.31 + 0.338 * Math.cos(bend))
       arm.rotation.x = lean + 0.065 + 0.6 * low - stride * (0.84 - 0.5 * low)
+      if (sign === 1) {
+        arm.rotation.x = T.MathUtils.lerp(arm.rotation.x, lean + 1.46 + bob, ready)
+        arm.rotation.z = T.MathUtils.lerp(arm.rotation.z, 0.59, ready)
+      }
       leg.rotation.x = lean + thigh + stride * (1 - low) + tuck * (0.52 + sign * 0.14)
       shin.rotation.x =
         -bend - Math.max(0, -Math.cos(a)) * (0.85 + 0.47 * sprint) * swing * (1 - low) - tuck * 0.91
@@ -231,5 +254,5 @@ export function walker(scene, appearance) {
     }
   }
   dress(appearance)
-  return { move, root, dress }
+  return { move, root, dress, throwBall }
 }

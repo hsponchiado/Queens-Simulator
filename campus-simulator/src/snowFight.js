@@ -202,7 +202,7 @@ export function snowFight(main, scene, camera, prepare, restore) {
     get active() {
       return !!me || pending
     },
-    playing: (n) => players.some((p) => p.id === n),
+    participant: (n) => players.find((p) => p.id === n),
     connect(n, relay) {
       leave(false)
       id = n
