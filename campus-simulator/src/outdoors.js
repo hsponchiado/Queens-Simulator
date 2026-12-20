@@ -1,5 +1,5 @@
 import { divisionPaving } from './divisionLot.js'
-import { applyTurf, posts, onTrack } from './fields.js'
+import { applyTurf, posts, nixonBleachers, onTrack } from './fields.js'
 import * as T from 'three'
 import { batch, tex, paint } from './mesh.js'
 import {
@@ -326,6 +326,7 @@ export function landscape(scene) {
   scene.add(waterplane)
   const furniture = batch()
   posts(furniture)
+  nixonBleachers(scene)
   for (let [x, z] of [
     [-25, 5],
     [-25, 18],

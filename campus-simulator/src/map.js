@@ -25,7 +25,10 @@ export const roads = data.roads.map(([width, points]) =>
     : [width, points],
 )
 // The parking polygon at Goodes overlaps the school and its west lawn.
-export const land = data.land.filter(([k, p]) => !(k === 'lot' && p[0][0] === -213.39 && p[0][1] === -280.72))
+export const land = data.land
+  .filter(([k, p]) => !(k === 'lot' && p[0][0] === -213.39 && p[0][1] === -280.72))
+  // The mapped lot around Nixon Field is a pedestrian sideline.
+  .map(([k, p]) => (k === 'lot' && p[0][0] === -23.24 && p[0][1] === 69.19 ? ['plaza', p] : [k, p]))
 export function segmentDistance(x, z, a, b) {
   const dx = b[0] - a[0],
     dz = b[1] - a[1],

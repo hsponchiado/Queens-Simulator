@@ -1,7 +1,7 @@
 import { tindall } from './snowRules.js'
 import { Vector4 } from 'three'
-import { paint } from './mesh.js'
-import { ground } from './map.js'
+import { batch, paint } from './mesh.js'
+import { addBlock, ground } from './map.js'
 
 // Outlined varsity Q, in the same local coordinates for the turf and the ARC fascia.
 export function gaels(c, x, y, w) {
@@ -210,4 +210,42 @@ export function posts(furniture) {
               cube(a + Math.sign(v) * 0.22, h + l, b + j * 0.64, 0.18, 0.41, 0.53, 0xfff6cc)
         }
     }
+}
+
+// Low aluminum stands on the Kingston Hall sideline, facing the rugby pitch.
+export function nixonBleachers(scene) {
+  const field = sites[0]
+  const depth = -38.4
+  for (const u of [-34, -11, 12, 35]) {
+    const [x, z] = local(field, u, depth)
+    const y = ground(x, z)
+    const stand = batch()
+    const { cube } = stand
+    const aluminum = 0xc5cbd0
+    const steel = 0x626e77
+    for (let row = 0; row < 3; row++) {
+      const front = 1 - row * 0.91
+      const deck = 0.16 + row * 0.36
+      cube(0, deck, front + 0.12, 15.4, 0.09, 0.6, 0x929ca2)
+      cube(0, deck + 0.39, front - 0.23, 15.4, 0.1, 0.38, aluminum)
+      for (const frame of [-7.1, -3.55, 0, 3.55, 7.1]) {
+        const height = deck + 0.67
+        cube(frame, height / 2 - 0.28, front - 0.23, 0.11, height, 0.14, steel)
+        cube(frame, 0.14, front, 0.13, 0.12, 0.86, steel)
+      }
+    }
+    for (const frame of [-7.45, -2.5, 2.5, 7.45]) cube(frame, 1.12, -1.42, 0.085, 2.74, 0.09, steel)
+    for (const level of [1.89, 2.46]) cube(0, level, -1.42, 15.05, 0.08, 0.08, aluminum)
+    const mesh = stand.mesh(scene)
+    mesh.position.set(x, y, z)
+    mesh.rotation.y = -field.angle
+    addBlock(
+      [
+        [-7.7, -1.5],
+        [7.7, -1.5],
+        [7.7, 1.42],
+        [-7.7, 1.42],
+      ].map(([a, b]) => local(field, u + a, depth + b)),
+    )
+  }
 }
