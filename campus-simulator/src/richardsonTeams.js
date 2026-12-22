@@ -135,8 +135,13 @@ export function footballTeams(scene) {
   for (const { win, x, z } of groups) {
     const heading = win ? -1.2 : 1.27
     makePlayer(win, 0, x, z, heading)
+    // Three staggered arcs keep the front open around the captain and trophy.
     let index = 1
-    for (const [count, radius, halfArc] of [[6, 2.55, 1.35]]) {
+    for (const [count, radius, halfArc] of [
+      [6, 2.55, 1.35],
+      [7, 4.32, 1.47],
+      [8, 6.15, 1.54],
+    ]) {
       for (let spot = 0; spot < count; spot++) {
         const angle = heading + Math.PI + ((spot / (count - 1)) * 2 - 1) * halfArc
         const stagger = radius + Math.sin(index * 2.1) * 0.15
