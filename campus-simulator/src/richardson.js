@@ -1,6 +1,6 @@
 import { gaels } from './fields.js'
 import { batch, paint, white } from './mesh.js'
-import { bowl, bank, depth, south, seats, obstacles } from './westPlan.js'
+import { bowl, bank, depth, south, seats, obstacles, rearRails, cornerCut, pavilion } from './westPlan.js'
 import { randGen } from './map.js'
 function turf(c) {
   c.scale(16, 16)
@@ -55,6 +55,15 @@ function turf(c) {
       }
     }
   }
+  c.fillStyle = '#d1a84f'
+  c.font = 'bold italic 2.75px Arial'
+  for (const side of [-1, 1]) {
+    c.save()
+    c.rotate(side < 0 ? Math.PI : 0)
+    c.fillText('HAND FIELD', 22, 71)
+    c.fillText('Cha Gheill', -22, -71)
+    c.restore()
+  }
   c.rotate(Math.PI / 2)
   gaels(c, 0, 0, 14)
 }
@@ -75,53 +84,77 @@ export function stadium({ scene, solid, glass, sign, lights }) {
   )
   field.mesh(scene, paint(1216, turf, 2336)).castShadow = false
   const { cube, rod } = solid
-  // Nested rectangular terraces meet at the corners with no vertical drops.
+  const concrete = 0xc9c6bd
+  function corners(offset, y) {
+    const cut = offset * cornerCut
+    return [
+      [cx - w - offset, y, cz - d - offset],
+      [cx + w + offset, y, cz - d - offset],
+      [cx + w + offset, y, cz + d + offset - cut],
+      [cx + w + offset - cut, y, cz + d + offset],
+      [cx - w - offset + cut, y, cz + d + offset],
+      [cx - w - offset, y, cz + d + offset - cut],
+    ]
+  }
+  // Each half-step follows the same bevel as the walking surface at the south corners.
   for (let step = 0; step < 2 * rows; step++) {
     const start = (step * run) / 2
     const y = -depth + ((step + 0.5) * rise) / 2
-    const mid = start + run / 4
-    for (const side of [-1, 1]) {
-      const shade = step % 2 ? 0xc2c6c7 : 0xd6d9d8
-      cube(cx + side * (w + mid), y - 0.15, cz, run / 2, 0.3, 2 * (d + start), shade)
-      cube(cx, y - 0.15, cz + side * (d + mid), 2 * (w + start + run / 2), 0.3, run / 2, shade)
+    const inner = corners(start, y)
+    const outer = corners(start + run / 2, y)
+    const lower = corners(start, y - rise / 2)
+    for (let i = 0; i < inner.length; i++) {
+      const j = (i + 1) % inner.length
+      solid.quad(inner[i], inner[j], outer[j], outer[i], step % 2 ? 0xc1c2be : 0xd6d7cf)
+      solid.quad(lower[i], lower[j], inner[j], inner[i], 0xaeb4b6)
     }
   }
+  const rim = corners(bank, 0)
+  for (const side of [-1, 1]) {
+    const a = side > 0 ? rim[2] : rim[5],
+      b = side > 0 ? rim[3] : rim[4]
+    solid.face([a, [a[0], 0, south.start], b], concrete)
+    const along = (t, y) => [a[0] + (b[0] - a[0]) * t, y, a[2] + (b[2] - a[2]) * t]
+    solid.quad(along(0, 0.06), along(1, 0.06), along(1, 0.93), along(0, 0.93), navy)
+    solid.quad(along(0, 0.91), along(1, 0.91), along(1, 0.99), along(0, 0.99), steel)
+    for (let i = 0; i <= 8; i++) {
+      const [x, , z] = along(i / 8, 0)
+      cube(x, 0.49, z, 0.07, 0.99, 0.07, steel)
+    }
+  }
+  // Ochre walking track surrounds the turf at field level.
+  const apron = 1.7
+  for (const side of [-1, 1]) {
+    cube(cx + side * (w - apron / 2), -depth + 0.015, cz, apron, 0.025, 2 * d, 0xb98b54)
+    cube(cx, -depth + 0.015, cz + side * (d - apron / 2), 2 * (w - apron), 0.025, apron, 0xb98b54)
+  }
+  lanePavilion(solid, glass, sign)
   southStand(solid, sign)
   for (const [x, z, width, length, side, end] of seats) {
-    const raised = end && side === 1
-    const rim = raised ? south.height : 0
     const span = end ? width : length
-    const color = end ? red : Math.abs(z - cz) < 19 ? gold : navy
+    const color = !end && Math.abs(z - cz) < 19 ? 0xe4b356 : 0xd2d8d8
     const part = (v, y, h, t, k) =>
       end
         ? cube(x, y, z + side * (v - length / 2), span, h, t, k)
         : cube(x + side * (v - bank / 2), y, z, t, h, span, k)
-    for (let i = 0; i < rows + (raised ? south.rows : 0); i++) {
+    for (let i = 0; i < rows; i++) {
       const v = (i + 0.5) * run,
         y = -depth + (i + 0.5) * rise
-      part(v, y + 0.06, 0.38, 0.48, 0x485363)
-      part(v, y + 0.25, 0.13, 0.51, color)
-      part(v + 0.23, y + 0.46, 0.41, 0.08, color)
+      part(v, y + 0.11, 0.2, 0.37, 0x89949c)
+      part(v, y + 0.25, 0.11, 0.51, color)
     }
     part(0.05, -depth + 0.44, 0.9, 0.14, navy)
     part(0.05, -depth + 0.91, 0.055, 0.16, steel)
     // Guard rail at the rim, broken at each stair opening.
     for (let j = -2; j <= 2; j++) {
       const u = (j * (span - 0.12)) / 4
-      if (end) cube(x + u, rim + 0.5, z + (side * length) / 2, 0.068, 1, 0.068, steel)
+      if (end) cube(x + u, 0.5, z + (side * length) / 2, 0.068, 1, 0.068, steel)
       else cube(x + (side * bank) / 2, 0.5, z + u, 0.068, 1, 0.068, steel)
     }
-    for (const y of [0.54, 1]) part(end ? length : bank, rim + y, 0.06, 0.06, steel)
+    for (const y of [0.54, 1]) part(end ? length : bank, y, 0.06, 0.06, steel)
   }
-  // Frame the open east access with tricolour piers and a deep fascia.
-  for (const s of [-1, 1]) {
-    cube(-35.8, 3.6, -184 + s * 5, 1.5, 7.2, 1.8, navy)
-    cube(-34.98, 3.6, -184 + s * 5, 0.18, 7.2, 0.22, gold)
-    cube(-34.98, 3.6, -184 + s * 5.35, 0.18, 7.2, 0.38, red)
-    obstacles.push([-35.8, -184 + s * 5, 1.5, 1.8])
-  }
-  cube(-35.8, 6.6, -184, 2.5, 2.2, 19, navy)
-  sign('RICHARDSON STADIUM', -34.49, 6.64, -184, 17, 1.75, Math.PI / 2)
+  // Concourse entry stays open at midfield under the ticket canopy.
+  sign('RICHARDSON STADIUM', -29.86, 4.72, cz, 23, 0.55, Math.PI / 2, '#dddcd2', '#102847')
   // West press box and the opposite sheltered concourse.
   for (let s of [-1, 1]) {
     const x = -90 + 56 * s
@@ -131,7 +164,17 @@ export function stadium({ scene, solid, glass, sign, lights }) {
         obstacles.push([x, -184 + i, 0.36, 0.36])
       }
     cube(x, 4.7, -184, 7, 0.42, 51, 0xe6e6dd)
-    if (s === 1) continue
+    if (s === 1) {
+      for (const side of [-1, 1]) {
+        const z = cz + side * 15.2
+        cube(x, 1.88, z, 5.4, 3.76, 18.8, 0xd1cec1)
+        cube(x + 2.77, 1.83, z, 0.15, 1.2, 16, 0x203738)
+        for (let i = -2; i <= 2; i++) glass.cube(x + 2.86, 1.83, z + i * 3.15, 0.1, 1.03, 2.97, 0x56869d)
+        obstacles.push([x, z, 5.4, 18.8])
+      }
+      for (const side of [-1, 1]) cube(x, 4.04, cz + side * 15.2, 7.8, 1.12, 18.8, 0xdeddd5)
+      continue
+    }
     cube(x, 6.6, -184, 6, 3.7, 50, 0xf1eee4)
     cube(x, 8.53, -184, 6.5, 0.18, 50.6, steel)
     for (let i = -6; i <= 6; i++) {
@@ -150,6 +193,18 @@ export function stadium({ scene, solid, glass, sign, lights }) {
       '#e8e9e6',
       '#102847',
     )
+  }
+  // Low service buildings sit between the west car park and the tree line.
+  for (const [z, length] of [
+    [cz - 33, 24],
+    [cz + 2, 37],
+    [cz + 36, 22],
+  ]) {
+    cube(-168.2, 1.29, z, 7.6, 2.58, length, 0xaba9a2)
+    cube(-168.2, 2.64, z, 8.04, 0.25, length + 0.45, 0x777b81)
+    for (let v = -length / 2 + 3; v < length / 2 - 1; v += 6)
+      glass.cube(-164.34, 1.45, z + v, 0.1, 1.32, 2.36, 0x566d79)
+    obstacles.push([-168.2, z, 7.6, length])
   }
   for (let s of [-1, 1]) {
     const z = -184 + s * 50.3
@@ -180,102 +235,90 @@ export function stadium({ scene, solid, glass, sign, lights }) {
   }
 }
 
-// The south seats climb on exposed steelwork above the lawn.
+function lanePavilion(solid, glass, sign) {
+  const { x, z, width, length } = pavilion
+  const { cube } = solid
+  const stone = 0xd4d1c5,
+    fascia = 0xf0eee2,
+    metal = 0x5d6872
+  const base = -depth + 0.05
+  cube(x, (base + 1.4) / 2, z, width, 1.4 - base, length, stone)
+  cube(x, 1.45, z + 1.6, width + 0.8, 0.42, length + 3.3, fascia)
+  cube(x, 1.69, z + 1.6, width - 0.18, 0.11, length + 2.3, 0xa8aca9)
+  cube(x, 2.55, z - 3.3, width - 7.4, 1.84, 4.2, stone)
+  cube(x, 3.53, z - 3.3, width - 6.8, 0.2, 4.75, fascia)
+  for (let i = -10; i <= 10; i++) {
+    const u = x + i * 2.67
+    glass.cube(u, base + 1.85, z + length / 2 + 0.09, 2.46, 2.62, 0.14, 0x50819d)
+    cube(u, base + 0.94, z + length / 2 + 0.17, 2.44, 0.08, 0.07, metal)
+    for (const side of [-1, 1])
+      glass.cube(u, 0.68, z + side * (length / 2 + 0.09), 2.43, 1.28, 0.14, 0x42677e)
+    if (Math.abs(i) < 9) glass.cube(u, 2.62, z - 5.45, 2.37, 1.23, 0.12, 0x5b8396)
+  }
+  sign('L A N E   P A V I L I O N', x, 2.64, z - 5.53, 25, 0.69, Math.PI, '#f0eee2', '#19304c')
+}
+
 function southStand(solid, sign) {
   const { cube } = solid
-  const { x, halfWidth: w, rise, run } = bowl
-  const { height: h, start, back, deck, stairs, stairWidth, rows } = south
+  const { x } = bowl
+  const { start, back, deck, stairs, stairWidth, width, drop, run } = south
   const steel = 0xa4b1bb,
     dark = 0x445564,
     navy = 0x132f5d
   function brace(a, b, y, t, z, r = 0.06) {
     solid.quad([a, y - r, z], [b, t - r, z], [b, t + r, z], [a, y + r, z], steel)
   }
-  for (let i = 0; i < 2 * rows; i++) {
-    const y = ((i + 0.5) * rise) / 2,
-      v = ((i + 0.5) * run) / 2
-    cube(x, y - 0.15, start + v, 2 * w, 0.3, run / 2, i % 2 ? 0xc2c6c7 : 0xd6d9d8)
-  }
-  // Dark soffit and stringers in the shade beneath the upper treads.
-  const bottom = start + 0.8,
-    top = back - deck + 0.12
-  solid.quad([x - w, 0, bottom], [x + w, 0, bottom], [x + w, h - 0.38, top], [x - w, h - 0.38, top], 0x273444)
-  for (let j = 1; j <= 7; j++) cube(x, j * 0.4 - 0.05, bottom + j * 0.94, 2 * w, 0.09, 0.13, dark)
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 4; i++) {
-      const u = x + side * (w + 1.8 + i * 2.55)
-      const base = h * (1 - (1.8 + i * 2.55) / 18)
-      const z = back - 1
-      solid.rod(u, base - 0.1, z, 0.055, 5.5, steel)
-      solid.quad(
-        [u, base + 3.2, z],
-        [u + 0.87, base + 3.05, z - 0.18],
-        [u + 0.87, base + 5.18, z - 0.18],
-        [u, base + 5.33, z],
-        [navy, 0xf2ad19, 0xb42239, navy][i],
-      )
-      obstacles.push([u, z, 0.15, 0.15])
-    }
-  }
-  cube(x, h - 0.14, back - deck / 2, 2 * w, 0.28, deck, steel)
+  cube(x, -0.12, back - deck / 2, 2 * width, 0.24, deck, 0xcecdc2)
   for (let i = 0; i <= 16; i++) {
-    const u = x - w + (i * w) / 8
-    for (const v of [back - 0.18, back - deck, start + south.run / 2]) {
-      const top = v < back - deck ? h / 2 : h
-      cube(u, top / 2, v, 0.14, top, 0.14, steel)
-      cube(u, 0.11, v, 0.42, 0.22, 0.42, 0xb2aca2)
-    }
+    const u = x - width + (i * width) / 8
+    cube(u, -drop / 2, back - 0.18, 0.17, drop, 0.21, steel)
+    cube(u, -drop + 0.06, back - 0.18, 0.62, 0.34, 0.69, 0xbab4a8)
     if (i < 16) {
-      brace(u, u + w / 8, 0.18, h - 0.24, back - 0.2, 0.085)
-      brace(u, u + w / 8, h - 0.24, 0.18, back - 0.2, 0.085)
+      brace(u, u + width / 8, -drop + 0.35, -0.26, back - 0.16, 0.075)
+      brace(u, u + width / 8, -0.26, -drop + 0.35, back - 0.16, 0.075)
     }
   }
-  // Navy back panels, metal coping and openings at each exit stair.
-  for (const [a, b] of [
-    [-w, -stairs - stairWidth / 2],
-    [-stairs + stairWidth / 2, stairs - stairWidth / 2],
-    [stairs + stairWidth / 2, w],
-  ]) {
-    cube(x + (a + b) / 2, h + 0.56, back, b - a, 1.12, 0.13, navy)
-    cube(x + (a + b) / 2, h + 1.14, back, b - a, 0.07, 0.17, steel)
-    const n = Math.ceil((b - a) / 2.5)
-    for (let i = 0; i <= n; i++) cube(x + a + ((b - a) * i) / n, h + 0.55, back, 0.075, 1.18, 0.2, steel)
+  cube(x, -0.35, start + 0.35, 2 * width, 0.65, 0.25, dark)
+  for (const [a, b] of rearRails) {
+    cube(x + (a + b) / 2, 0.43, back, b - a, 0.86, 0.13, navy)
+    cube(x + (a + b) / 2, 0.88, back, b - a, 0.065, 0.17, steel)
   }
-  for (const s of [-1, 1]) {
-    const u = x + s * stairs
-    for (let i = 0; i < rows * 2; i++) {
-      const v = back + ((i + 0.5) * run) / 2,
-        y = h - ((i + 0.5) * rise) / 2
-      cube(u, y - 0.13, v, stairWidth, 0.26, run / 2, steel)
-      if (i % 4 === 0) cube(u, y / 2, v, 0.16, y, 0.16, dark)
+  for (const side of [-1, 1]) {
+    cube(x + side * width, 0.47, (start + back) / 2, 0.12, 0.95, deck, navy)
+    const u = x + side * stairs
+    for (let i = 0; i < 20; i++) {
+      const v = back + ((i + 0.5) * run) / 20
+      const y = (-(i + 0.5) * drop) / 20
+      cube(u, y - 0.11, v, stairWidth, 0.22, run / 20, 0xc2c6c7)
+      if (i % 4 === 0) cube(u, (y - drop) / 2, v, 0.18, y + drop, 0.18, dark)
     }
-    for (const a of [-1, 1]) {
-      const X = u + (a * stairWidth) / 2
-      for (let j = 0; j <= 5; j++)
-        cube(X, h * (1 - j / 5) + 0.49, back + (south.run * j) / 5, 0.06, 1, 0.06, steel)
-      for (const off of [0, 0.52, 1])
+    for (const edge of [-1, 1]) {
+      const X = u + (edge * stairWidth) / 2
+      for (let i = 0; i <= 5; i++) cube(X, 0.5 - (i * drop) / 5, back + (i * run) / 5, 0.07, 1, 0.07, steel)
+      for (const height of [0.48, 0.98])
         solid.quad(
-          [X, h + off - 0.05, back],
-          [X, off - 0.05, back + south.run],
-          [X, off + 0.05, back + south.run],
-          [X, h + off + 0.05, back],
+          [X, height, back],
+          [X, height - drop, back + run],
+          [X, height - drop + 0.06, back + run],
+          [X, height + 0.06, back],
           steel,
         )
     }
   }
-  // The board faces the pitch. Its braced rear is visible from practice.
-  const z = back + 1.7
-  cube(x, h + 6.7, z, 15, 8, 0.52, dark)
-  cube(x, h + 6.7, z + 0.28, 14.75, 7.7, 0.08, 0xb5c0c6)
-  for (let i = -3; i <= 3; i++) cube(x, h + 6.7 + i * 1.12, z + 0.38, 15, 0.09, 0.1, dark)
+  const z = back + 2.7
+  cube(x, 6.25, z, 15, 7.4, 0.56, dark)
+  cube(x, 6.25, z + 0.31, 14.75, 7.16, 0.08, 0xb5c0c6)
+  for (let i = -3; i <= 3; i++) cube(x, 6.25 + i * 1.04, z + 0.37, 15, 0.09, 0.1, dark)
   for (let i = -6; i <= 6; i += 4) {
-    cube(x + i, (h + 11) / 2, z + 0.51, 0.18, h + 11, 0.18, steel)
+    cube(x + i, (9 - drop) / 2, z + 0.46, 0.18, 9 + drop, 0.18, steel)
     if (i === 6) continue
     for (let j = 0; j < 4; j++) {
-      brace(x + i, x + i + 4, j * 3, j * 3 + 3, z + 0.49, 0.085)
-      brace(x + i, x + i + 4, j * 3 + 3, j * 3, z + 0.49, 0.085)
+      const bottom = -drop + j * 3
+      brace(x + i, x + i + 4, bottom, bottom + 3, z + 0.46, 0.08)
+      brace(x + i, x + i + 4, bottom + 3, bottom, z + 0.46, 0.08)
     }
   }
-  sign('QUEEN’S  GAELS', x, h + 9, z - 0.3, 14, 2, Math.PI)
-  sign('HOME    00      15:00      00    GUEST', x, h + 5.9, z - 0.3, 14, 3, Math.PI, '#101a2a', '#ffcb4d')
+  obstacles.push([x, z, 14, 1.05])
+  sign('QUEEN’S  GAELS', x, 8.36, z - 0.3, 14, 1.6, Math.PI)
+  sign('HOME    00      15:00      00    GUEST', x, 5.28, z - 0.3, 14, 3, Math.PI, '#101a2a', '#ffcb4d')
 }

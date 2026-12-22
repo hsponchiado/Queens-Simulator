@@ -1,4 +1,4 @@
-import { bowl, bank, south, southHeight } from './westPlan.js'
+import { bowl, bank, south, southApronHeight } from './westPlan.js'
 import { gaels } from './fields.js'
 import * as T from 'three'
 import { batch, masonry, paint, white } from './mesh.js'
@@ -52,8 +52,16 @@ function surface(c, map) {
     c.stroke()
     for (const s of [-1, 1]) c.strokeRect(x - 20, z + s * (d / 2 - 2), 40, -s * 16)
   }
-  if (!map)
-    path(c, box(bowl.x, bowl.z, 2 * (bowl.halfWidth + bank + 5), 2 * (bowl.halfLength + bank + 3)), '#c1bcb1')
+  if (!map) {
+    path(
+      c,
+      box(bowl.x, bowl.z, 2 * (bowl.halfWidth + bank) + 14, 2 * (bowl.halfLength + bank) + 8),
+      '#c9c3b4',
+    )
+    path(c, box(-17, -184, 26, 145), '#c9c3b4')
+    path(c, box(bowl.x, south.back + 5, 2 * south.width, 13), '#b2ad9b')
+    path(c, box(bowl.x, bowl.z - bowl.halfLength - bank - 10, 9, 26), '#d5cebd')
+  }
   c.lineCap = c.lineJoin = 'round'
   for (let [w, p] of westRoads.slice().reverse()) {
     path(c, p, null, map ? '#fffdf2' : '#e2d2b6', w + (w >= 6 ? 3 : 0))
@@ -107,32 +115,37 @@ export function buildWest(scene) {
 
   // Cut through both the textured ground and the distant grass fallback.
   const { x, z, halfWidth: w, halfLength: d } = bowl
-  const grass = batch()
-  for (const side of [-1, 1]) {
-    const point = (u, v) => {
-      const X = x + side * (w + u)
-      return [X, southHeight(X, v), v]
+  const apron = batch()
+  const bound = w + bank
+  const left = x - bound,
+    right = x + bound
+  const columns = [left, left + 7, right - 7, right]
+  const levels = [south.start, south.back, south.apronEnd - 10, south.apronEnd]
+  for (let j = 1; j < levels.length; j++) {
+    for (let i = 1; i < columns.length; i++) {
+      const a = columns[i - 1],
+        b = columns[i],
+        front = levels[j - 1],
+        back = levels[j]
+      const pts = [
+        [a, front],
+        [a, back],
+        [b, back],
+        [b, front],
+      ].map(([u, v]) => [u, southApronHeight(u, v), v])
+      apron.face(
+        pts,
+        0xffffff,
+        pts.map(([u, , v]) => [0.5 + u / 704, 0.5 - v / 704]),
+      )
     }
-    const levels = [south.start, south.start + south.run, south.back, south.back + south.run]
-    for (let i = 1; i < levels.length; i++)
-      for (let u = 0; u < 18; u++) {
-        const a = levels[i - 1],
-          b = levels[i]
-        const pts = [point(u, a), point(u, b), point(u + 1, b), point(u + 1, a)]
-        if (side < 0) pts.reverse()
-        grass.face(
-          pts,
-          0xf5ffee,
-          pts.map(([X, , Z]) => [0.5 + X / 704, 0.5 - Z / 704]),
-        )
-      }
   }
-  grass.mesh(scene, texture)
+  apron.mesh(scene, texture)
+  const north = z - d - bank
   for (const size of [704, 1800]) {
     const shape = new T.Shape(box(0, 0, size, size).map(([u, v]) => new T.Vector2(u, v)))
-    shape.holes.push(
-      new T.Path(box(x, -z, 2 * (w + bank), 2 * (d + bank)).map(([u, v]) => new T.Vector2(u, v))),
-    )
+    const hole = box(x, -(north + south.apronEnd) / 2, 2 * bound, south.apronEnd - north)
+    shape.holes.push(new T.Path(hole.map(([u, v]) => new T.Vector2(u, v))))
     const geo = new T.ShapeGeometry(shape)
     const uv = geo.attributes.uv
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / size + 0.5, uv.getY(i) / size + 0.5)

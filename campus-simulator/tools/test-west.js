@@ -16,6 +16,12 @@ import {
 const gate = westStops.find((s) => s.name === 'Richardson Stadium')
 assert.equal(westGround(gate.x, gate.z), 0)
 assert.equal(westGround(bowl.x, bowl.z), -depth)
+for (let offset = 0; offset <= bank; offset += 0.4) {
+  const east = westGround(bowl.x + bowl.halfWidth + offset, bowl.z)
+  const west = westGround(bowl.x - bowl.halfWidth - offset, bowl.z)
+  const southBank = westGround(bowl.x, bowl.z + bowl.halfLength + offset)
+  assert(Math.max(east, west, southBank) - Math.min(east, west, southBank) < 1e-9)
+}
 let previous = 0
 for (let x = gate.x + 12; x >= bowl.x; x -= 0.1) {
   assert(westFree(x, gate.z), 'Obstruction in the east aisle at ' + x)
@@ -31,9 +37,9 @@ for (const sign of [-1, 1]) {
 // Both rear stairs connect the practice lawn to the upper deck and the turf.
 for (const sign of [-1, 1]) {
   const x = bowl.x + sign * south.stairs
-  assert.equal(westGround(x, south.back), south.height)
+  assert.equal(westGround(x, south.back), 0)
   let last = 0
-  for (let z = south.back + south.run + 1; z > bowl.z + bowl.halfLength - 1; z -= 0.1) {
+  for (let z = south.apronEnd + 1; z > bowl.z + bowl.halfLength - 1; z -= 0.1) {
     assert(westFree(x, z), 'Blocked south aisle ' + [x, z])
     const y = westGround(x, z)
     assert(Math.abs(y - last) < 0.05)

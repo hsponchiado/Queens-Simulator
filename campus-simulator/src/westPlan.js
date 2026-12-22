@@ -173,7 +173,7 @@ export const westRoads = [
     [
       [-4, -184],
       [-26, -184],
-      [-90, -184],
+      [-37, -184],
     ],
   ],
   [
@@ -210,7 +210,8 @@ export const westRoads = [
   ],
 ]
 export const lots = [
-  [34, -190, 76, 148],
+  [25, -184, 92, 139],
+  [-158.5, -184, 12, 132],
   [139, 40, 72, 84],
   [18, 84, 66, 36],
   [-180, 165, 66, 83],
@@ -259,80 +260,93 @@ export const bowl = { x: -90, z: -184, halfWidth: 38, halfLength: 73, rows: 18, 
 const { x: cx, z: cz, halfWidth: w, halfLength: d, rows, run, rise } = bowl
 export const depth = rows * rise
 export const bank = rows * run
-// Only the practice-field end continues above the original concourse.
-export const south = { start: cz + d + bank, rows: 10, deck: 2.4, stairs: (w * 2) / 3, stairWidth: 2.6 }
-south.run = south.rows * run
-south.height = south.rows * rise
-south.back = south.start + south.run + south.deck
-export function southHeight(x, z) {
-  const u = Math.abs(x - cx),
-    v = z - south.start
-  const up = Math.min(1, Math.max(0, v / south.run))
-  const down = Math.max(0, z - south.back)
-  // Grass shoulders slope away from the deck into the practice lawn.
-  return south.height * Math.max(0, up - down / south.run) * Math.max(0, 1 - Math.max(0, u - w) / 18)
+// All three seating banks share a playing surface, row count and top elevation.
+export const cornerCut = 0.68
+export const south = {
+  start: cz + d + bank,
+  deck: 3.4,
+  run: 8.8,
+  drop: 3.15,
+  stairs: 25,
+  stairWidth: 2.8,
+  width: w + (1 - cornerCut) * bank,
+}
+south.back = south.start + south.deck
+south.foot = south.back + south.run
+south.apronEnd = south.foot + 14
+export const pavilion = { x: cx, z: cz - d - 7.7, width: 62, length: 13.9 }
+const clampUnit = (v) => Math.max(0, Math.min(1, v))
+export function southApronHeight(x, z) {
+  const cut = clampUnit((w + bank - Math.abs(x - cx)) / 7)
+  const depression = clampUnit((z - south.start) / south.deck) * clampUnit((south.apronEnd - z) / 10)
+  return -south.drop * cut * depression
+}
+function onSouthStairs(x) {
+  return Math.abs(Math.abs(x - cx) - south.stairs) <= south.stairWidth / 2
 }
 export function westGround(x, z) {
-  if (z > south.start) return southHeight(x, z)
-  const out = Math.max(Math.abs(x - cx) - w, Math.abs(z - cz) - d)
-  // Interpolate between half-steps for a smooth camera and bike ride.
-  return Math.min(0, (Math.max(0, out) * rise) / run - depth)
+  if (z > south.start) {
+    if (z <= south.back && Math.abs(x - cx) <= south.width) return 0
+    if (z > south.back && z <= south.foot && onSouthStairs(x))
+      return (-south.drop * (z - south.back)) / south.run
+    return southApronHeight(x, z)
+  }
+  const u = Math.abs(x - cx) - w
+  const v = Math.abs(z - cz) - d
+  const corner = z > cz ? (u + v) / (2 - cornerCut) : -Infinity
+  const out = Math.max(0, u, v, corner)
+  return Math.min(0, (out * rise) / run - depth)
 }
-const stands = []
+const stands = [
+  [cx, cz + d + bank / 2, 2 * w, bank, 1, 'stand'],
+  [pavilion.x, pavilion.z, pavilion.width, pavilion.length, 4, 'pavilion'],
+]
 export const seats = []
 for (const side of [-1, 1]) {
-  stands.push(
-    [cx + side * (w + bank / 2), cz, bank, 2 * d, side < 0 ? 9 : 5, 'stand'],
-    [cx, cz + side * (d + bank / 2), 2 * (w + bank), bank, 1, 'stand'],
-  )
-  if (side === 1)
-    stands.push([
-      cx,
-      south.start + (south.run + south.deck) / 2,
-      2 * w,
-      south.run + south.deck,
-      south.height + 1,
-      'stand',
-    ])
-  // Leave a broad central stair and regular aisles in every section.
-  for (const end of [true, false]) {
-    const count = end ? 3 : 6
-    const span = (end ? w : d) / count
-    for (let i = -count; i < count; i++) {
-      const u = (i + 0.5) * span
-      const width = span - 2.3
-      const extent = bank + (end && side === 1 ? south.run : 0)
-      const offset = (end ? d : w) + extent / 2
-      seats.push(
-        end
-          ? [cx + u, cz + side * offset, width, extent, side, end]
-          : [cx + side * offset, cz + u, bank, width, side, end],
-      )
-    }
+  stands.push([cx + side * (w + bank / 2), cz, bank, 2 * d, side < 0 ? 9 : 5, 'stand'])
+  const span = d / 6
+  for (let i = -6; i < 6; i++) {
+    seats.push([cx + side * (w + bank / 2), cz + (i + 0.5) * span, bank, span - 2.2, side, false])
   }
 }
+for (let i = -3; i < 3; i++) {
+  const span = w / 3
+  seats.push([cx + (i + 0.5) * span, cz + d + bank / 2, span - 2.2, bank, 1, true])
+}
 export const footprints = [...halls, ...stands]
-export const obstacles = [...halls]
-// The back edge of the deck is fenced except at the two stair landings.
-const opening = south.stairWidth / 2
-const outer = w - south.stairs - opening
-obstacles.push([cx, south.back, 2 * (south.stairs - opening), 0.14])
-for (const dir of [-1, 1]) {
-  obstacles.push([cx + dir * (w - outer / 2), south.back, outer, 0.14])
-  for (const side of [-1, 1])
-    obstacles.push([cx + dir * south.stairs + side * opening, south.back + south.run / 2, 0.12, south.run])
+export const obstacles = [...halls, [pavilion.x, pavilion.z, pavilion.width, pavilion.length]]
+export const rearRails = [
+  [-south.width, -south.stairs - south.stairWidth / 2],
+  [-south.stairs + south.stairWidth / 2, south.stairs - south.stairWidth / 2],
+  [south.stairs + south.stairWidth / 2, south.width],
+]
+for (const [a, b] of rearRails) obstacles.push([cx + (a + b) / 2, south.back, b - a, 0.16])
+for (const side of [-1, 1]) {
+  obstacles.push([cx + side * south.width, (south.back + south.start) / 2, 0.14, south.deck])
+  for (const edge of [-1, 1])
+    obstacles.push([
+      cx + side * south.stairs + (edge * south.stairWidth) / 2,
+      south.back + south.run / 2,
+      0.12,
+      south.run,
+    ])
 }
 const overlaps = (x, z, r, items) =>
   items.some(([a, b, w, d]) => Math.abs(x - a) < w / 2 + r && Math.abs(z - b) < d / 2 + r)
-export const westBlocked = (x, z, r = 0.34) => overlaps(x, z, r, obstacles)
+export const westBlocked = (x, z, r = 0.34) => {
+  const u = Math.abs(x - cx)
+  const v = z - cz
+  const bevel = cornerCut * bank
+  const t = (u - w - bank - (v - d - bank)) / 2
+  const onCornerRail =
+    z > cz &&
+    Math.abs(t) < bevel / 2 + r &&
+    Math.abs(u + v - (w + d + 2 * bank - bevel)) < (r + 0.06) * Math.SQRT2
+  return onCornerRail || overlaps(x, z, r, obstacles)
+}
 export const westFree = (x, z) =>
   Math.abs(x) < 230 &&
   Math.abs(z) < 313 &&
-  !(
-    z > south.back &&
-    z < south.back + south.run &&
-    Math.abs(x - cx) < w + 0.3 &&
-    Math.abs(Math.abs(x - cx) - south.stairs) > opening
-  ) &&
+  !(z > south.back && z < south.foot && Math.abs(x - cx) < south.width && !onSouthStairs(x)) &&
   !westBlocked(x, z) &&
   !overlaps(x, z, 0.27, seats)
