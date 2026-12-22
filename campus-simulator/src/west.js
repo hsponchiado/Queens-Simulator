@@ -1,3 +1,4 @@
+import { richardsonCrowd } from './richardsonCrowd.js'
 import { footballTeams } from './richardsonTeams.js'
 import { bowl, bank, south, southApronHeight } from './westPlan.js'
 import { gaels } from './fields.js'
@@ -180,6 +181,7 @@ export function buildWest(scene) {
   }
   stadium({ scene, solid, glass, sign, lights })
   const animateTeams = footballTeams(scene)
+  const animateCrowd = richardsonCrowd(scene)
   for (const [x, z, w, d, h, kind] of halls) {
     const res = kind === 'house',
       tower = kind === 'tower',
@@ -351,6 +353,7 @@ export function buildWest(scene) {
       people(t, x, z)
       cars(t, x, z)
       animateTeams(t)
+      animateCrowd(t)
     },
     light(id) {
       windows.emissive.setHex([0x18232b, 0x0c141c, 0x7e4920, 0xdf9740][id])
