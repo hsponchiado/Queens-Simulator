@@ -1,3 +1,4 @@
+import { finalScore } from './richardsonTeams.js'
 import { gaels } from './fields.js'
 import { batch, paint, white } from './mesh.js'
 import { bowl, bank, depth, south, seats, obstacles, rearRails, cornerCut, pavilion } from './westPlan.js'
@@ -129,7 +130,7 @@ export function stadium({ scene, solid, glass, sign, lights }) {
     cube(cx, -depth + 0.015, cz + side * (d - apron / 2), 2 * (w - apron), 0.025, apron, 0xb98b54)
   }
   lanePavilion(solid, glass, sign)
-  southStand(solid, sign)
+  southStand(scene, solid)
   for (const [x, z, width, length, side, end] of seats) {
     const span = end ? width : length
     const color = !end && Math.abs(z - cz) < 19 ? 0xe4b356 : 0xd2d8d8
@@ -258,7 +259,7 @@ function lanePavilion(solid, glass, sign) {
   sign('L A N E   P A V I L I O N', x, 2.64, z - 5.53, 25, 0.69, Math.PI, '#f0eee2', '#19304c')
 }
 
-function southStand(solid, sign) {
+function southStand(scene, solid) {
   const { cube } = solid
   const { x } = bowl
   const { start, back, deck, stairs, stairWidth, width, drop, run } = south
@@ -319,6 +320,5 @@ function southStand(solid, sign) {
     }
   }
   obstacles.push([x, z, 14, 1.05])
-  sign('QUEEN’S  GAELS', x, 8.36, z - 0.3, 14, 1.6, Math.PI)
-  sign('HOME    00      15:00      00    GUEST', x, 5.28, z - 0.3, 14, 3, Math.PI, '#101a2a', '#ffcb4d')
+  finalScore(scene, x, 6.25, z - 0.3)
 }
