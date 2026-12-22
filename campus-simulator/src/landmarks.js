@@ -1,5 +1,5 @@
 import { campusFronts } from './fronts.js'
-import { ground, addBlock, box } from './map.js'
+import { ground, addBlock, box, staufferFront } from './map.js'
 import { trim, sill, grey, cream, red, dark, tile, bronze } from './facade.js'
 import { batch, paint } from './mesh.js'
 const tau = Math.PI * 2
@@ -245,14 +245,15 @@ export function landmarks(scene, kit) {
     const x = -57.75,
       z = -240.74,
       y = ground(x, z)
-    const cyan = 0x76aca7,
+    const cyan = 0x9ecdc8,
       stone = 0xe6ddc9
     // Round corner staircase and its three soaring stone standards.
     rod(x, y + 16.97, z, 8.87, 4.19, 0x637178, 8.87, 32)
     for (let i = 0; i < 32; i++) {
       let a = (i * tau) / 32
       const f = facade(x + 8.94 * Math.cos(a), y, z + 8.94 * Math.sin(a), Math.sin(a), -Math.cos(a))
-      f.window('aqua', 0, 17.1, 1.79, 3.97, 0.02)
+      f.window('aqua', 0, 17.1, 1.79, 3.97, 0.02, 0x85b0a7)
+      for (const h of [17.21, 18.43, 19.66]) f.block(0, h, 1.79, 0.065, 0.15, 0.25, bronze)
       f.block(0, 20.82, 1.84, 0.39, 0.22, 0.41, bronze)
     }
     for (let j = 0; j < 12; j++) {
@@ -263,12 +264,13 @@ export function landmarks(scene, kit) {
         F.block(0, -1, 4.87, 19.5, 0.94, 2.12, stone, wall)
         F.block(0, 16.9, 1.89, 7.21, 1.12, 2, cream, wall)
         for (let k of [-1, 0, 1]) F.block(k * 0.59, 23.75, 0.19, 1.42, 1.14, 0.48, trim)
-        if (!j) {
-          F.block(0, 5.18, 5.46, 12.8, 1.38, 2.13, stone, wall)
-          F.window('portal', 0, 0.11, 3.61, 4.62, 1.09)
-          F.block(0, 4.53, 4.71, 0.26, 1.33, 0.54, bronze)
-          const a = F.pt(0, 6.13, 1.52)
-          front(flags, ...a, 3.71, 10.5, Math.PI * 0.75)
+        for (const slit of [-1.08, 1.08]) {
+          F.window('aqua', slit, 5.35, 0.81, 8.75, 1.01, 0x9dc7be)
+          F.block(slit, 5.29, 0.92, 0.13, 1.19, 0.34, trim)
+        }
+        if (j <= 3) {
+          F.window(j === 0 || j === 3 ? 'portal' : 'aqua', 0, 0.15, 3.92, 4.26, 1.11, 0xb2cfc5)
+          F.block(0, 4.56, 4.71, 0.23, 1.33, 0.54, bronze)
         }
       } else {
         F.block(0, -0.8, 4.99, 18.23, 1.07, 3, dark)
@@ -287,23 +289,92 @@ export function landmarks(scene, kit) {
       rod(x + 11.31 * Math.cos(a), y - 0.39, z + 11.31 * Math.sin(a), 0.25, 5.24, bronze)
     }
     addBlock(box(-51, -234, 6, 6))
-    {
-      const f = facade(-92.4, y, -232.4, 0.969, -0.247),
-        len = 53
-      const n = Math.round(len / 6.38),
-        w = len / n
-      f.block(0, -2, len, 19.29, 0.37, 3.7, stone, wall)
-      f.block(0, 15.13, len, 3.4, -0.04, 3.9, 0x647178, panels)
-      for (let i = 0; i < n; i++) {
-        const u = (i + 0.5) * w - len / 2
-        f.window('glass', u, 0.1, w - 1.5, 4.51, 0.54)
-        f.window('glass', u, 9.19, w - 2.55, 4.44, 0.54)
-        f.block(u, 4.69, w - 0.41, 0.37, 0.69, 0.38, trim)
-        f.block(u, 5.06, 0.23, 4.17, 0.69, 0.37, dark)
-        f.block(u - w / 2, -1, 1.2, 18.92, 1.67, 2.88, stone, wall)
-        f.block(u - w / 2, 17.78, 1.28, 0.21, 1.72, 2.99, trim)
+
+    const { x: fx, z: fz, dx, dz } = staufferFront
+    const f = facade(fx, y, fz, dx, dz)
+    const length = 55,
+      bays = 12,
+      spacing = length / bays
+    const limestone = 0xece2c9,
+      rail = 0x4a5451,
+      wood = 0x855842
+    // The upper openings look through to a setback terrace and the main library.
+    f.block(0, -1.9, length + 1.03, 7.25, -2.72, 7.9, limestone, wall)
+    f.block(0, 4.48, length + 1.04, 1.76, 0.64, 6, limestone, wall)
+    f.block(0, 10.42, length + 1.03, 1.19, 0.63, 3.38, limestone, wall)
+    f.block(0, 11.58, length + 1.16, 0.105, 0.69, 3.47, trim)
+    for (let i = 0; i <= bays; i++) {
+      const u = i * spacing - length / 2
+      f.block(u, -2.05, 1.22, 13.77, 1.14, 2.3, limestone, wall)
+      f.block(u, 11.69, 1.25, 0.91, 1.17, 1.19, 0xd8cfb7, panels)
+      addBlock(
+        [
+          [-0.61, 1.14],
+          [0.61, 1.14],
+          [0.61, -1.16],
+          [-0.61, -1.16],
+        ].map(([a, d]) => {
+          const [x, , z] = f.pt(u + a, 0, d)
+          return [x, z]
+        }),
+      )
+      if (i === bays) break
+      const center = u + spacing / 2
+      const opening = spacing - 1.25
+      for (const h of [6.32, 7.36]) f.block(center, h, opening, 0.066, 0.25, 0.065, rail)
+      for (let j = 0; j < 14; j++)
+        f.block(center + opening * ((j + 0.5) / 14 - 0.5), 6.24, 0.044, 1.19, 0.26, 0.05, rail)
+      if (i < 3) {
+        f.block(center, 0.04, opening + 0.8, 4.42, -2.61, 0.4, 0xcec3a7)
+      } else {
+        f.block(center, 0.08, opening + 0.04, 4.21, -2.59, 0.34, wood)
+        for (const side of [-1, 1]) {
+          f.window('aqua', center + side * 0.77, 0.27, 1.42, 2.66, -2.52, 0x8cbab1)
+          f.block(center + side * 0.12, 1.25, 0.045, 0.55, -2.43, 0.1, trim)
+        }
+        f.window('aqua', center, 3.08, 2.93, 1.01, -2.52, 0x8cbab1)
       }
+      if (i % 2 === 0) f.block(center, 5.16, 0.25, 0.58, 0.77, 0.18, cream)
     }
+    // Low stone benches frame the tree beds along Union.
+    for (const u of [-24, -10, 1, 12, 21]) {
+      for (const leg of [-0.95, 0.95]) f.block(u + leg, -0.34, 0.2, 0.62, 3.1, 0.48, sill)
+      f.block(u, 0.27, 2.54, 0.15, 3.23, 0.7, trim)
+    }
+    // Pale blank stone and narrow stair towers rise behind the open colonnade.
+    f.block(1.5, 5.5, 34.8, 14.85, -8.4, 19.2, limestone, wall)
+    f.block(1.5, 20.35, 34.94, 0.18, -8.31, 19.29, sill)
+    for (const side of [-1, 1]) {
+      const u = 1.5 + side * 17.9
+      f.block(u, 5.95, 4.12, 18.39, -7.9, 5.1, limestone, wall)
+      f.block(u, 24.34, 4.22, 0.13, -7.83, 5.21, bronze)
+      f.window('aqua', u - side * 2.61, 11.5, 0.82, 8.71, -8.22, 0x8eb5ad)
+      const p = (a, h) => f.pt(u + side * a, h, -8.44)
+      solid.face([p(1.7, 11), p(7.8, 11), p(1.7, 18.1)], limestone)
+    }
+    const bay = 3.0
+    const glassBays = [
+      [-3, -7.18],
+      [-1.98, -6.8],
+      [-0.68, -6.62],
+      [0.68, -6.62],
+      [1.98, -6.8],
+      [3, -7.18],
+    ]
+    for (let i = 0; i < glassBays.length - 1; i++) {
+      const [a, ad] = glassBays[i],
+        [b, bd] = glassBays[i + 1]
+      const [x, , z] = f.pt(bay + (a + b) / 2, 0, (ad + bd) / 2)
+      const wx = f.pt(bay + b, 0, bd),
+        ax = f.pt(bay + a, 0, ad)
+      const width = Math.hypot(wx[0] - ax[0], wx[2] - ax[2])
+      const pane = facade(x, y, z, (wx[0] - ax[0]) / width, (wx[2] - ax[2]) / width)
+      pane.block(0, 11.45, width + 0.03, 5.47, 0.006, 2.08, 0x50635e)
+      pane.window('aqua', 0, 12.15, width + 0.03, 4.38, 0.02, 0x89b5ac)
+      pane.block(-width / 2, 11.89, 0.083, 5.7, 0.12, 0.17, 0xb8c9c6)
+      pane.block(0, 14.08, width, 0.08, 0.087, 0.13, rail)
+    }
+    for (let i = -3; i <= 3; i++) f.block(bay + i * 1.04, 19.39, 0.06, 2.55, -8.34, 0.07, 0xe8e7d8)
   }
   function goodes() {
     const y = ground(-191, -208),

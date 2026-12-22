@@ -5,6 +5,7 @@ import { batch, tex, paint } from './mesh.js'
 import {
   ground,
   beamish,
+  staufferFront,
   heights,
   terrain,
   canvas,
@@ -254,7 +255,16 @@ export function landscape(scene) {
     for (let u = -16; u < 60; u += 4) c.fillRect(u, u < 0 ? -49 : 0, 0.24, u < 0 ? 73 : 24)
     for (let d = -48; d < 24; d += 4) c.fillRect(-18, d, d < 0 ? 18 : 78, 0.24)
     c.restore()
-    // Library colonnade and the Division Street service walk.
+    // Union Street's stone forecourt and the Division Street service walk.
+    c.save()
+    c.translate(staufferFront.x, staufferFront.z)
+    c.rotate(-0.25)
+    c.fillStyle = '#d5cbb5'
+    c.fillRect(-29, -5, 57, 10.2)
+    c.fillStyle = '#bcb39f'
+    for (let u = -28; u < 28; u += 3.5) c.fillRect(u, -5, 0.09, 10.2)
+    for (let d = -4; d < 5; d += 1.65) c.fillRect(-29, d, 57, 0.07)
+    c.restore()
     c.fillRect(-61, -314, 21, 66)
     c.fillRect(-51, -333, 11, 20)
     c.fillRect(128, -398, 8, 54)
@@ -408,6 +418,7 @@ export function landscape(scene) {
     // Check the final trunk location even for hand-placed and shifted trees.
     if (overlapsStreet(x, z, h * 0.036 + 0.25)) return
     if (!forced && blocked(x, z, 0.45)) return
+    if (!forced && x > -122 && x < -48 && z > -242 && z < -220) return
     let { foliage, trunks } = cluster(x, z),
       y = ground(x, z)
     planted.push([x, z])
@@ -457,6 +468,14 @@ export function landscape(scene) {
     plant(...p, true)
   for (let [x, z] of trees) plant(x, z)
   for (let i = 0; i < 3800; i++) plant(rnd() * 1110 - 585, rnd() * 960 - 540)
+  for (const [u, h, color] of [
+    [-24, 3.8, 0x9eb04c],
+    [-1, 5.3, 0xba7c45],
+    [12, 4.1, 0xa8ab52],
+  ]) {
+    const { x, z, dx, dz } = staufferFront
+    plant(x + u * dx - 3.4 * dz, z + u * dz + 3.4 * dx, h, color, true)
+  }
   // Frame the Smith lawn without obscuring the new entrance or the sign.
   plant(-155, -212, 8.3, 0xb6b543, true)
   plant(-150, -220, 6.1, 0xd48629, true)

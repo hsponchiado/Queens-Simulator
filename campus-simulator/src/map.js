@@ -204,6 +204,24 @@ export function addBlock(p) {
       blocks.get(k).push(p)
     }
 }
+export const staufferFront = { x: -92.4, z: -232.4, dx: Math.cos(0.25), dz: -Math.sin(0.25) }
+export function staufferBody(ring, setback) {
+  const { x, z, dx, dz } = staufferFront
+  const depth = ([a, b]) => (b - z) * dx - (a - x) * dz + setback
+  const trimmed = []
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i],
+      b = ring[(i + 1) % ring.length]
+    const da = depth(a),
+      db = depth(b)
+    if (da <= 0) trimmed.push(a)
+    if (da <= 0 !== db <= 0) {
+      const t = da / (da - db)
+      trimmed.push([mix(a[0], b[0], t), mix(a[1], b[1], t)])
+    }
+  }
+  return trimmed
+}
 // Recess the ARC lobby between the two wings to open the pedestrian forecourt.
 for (const [name, , p] of buildings) {
   if (name.includes('Recreation Centre') && p.some(([x, z]) => x === 44.47 && z === -324.41)) {
@@ -221,7 +239,15 @@ for (const [name, , p] of buildings) {
     if (corner >= 0)
       p.splice(corner, 1, beamishPoint(25.6, -9.5), beamishPoint(17, -9.5), beamishPoint(17, -2))
   }
-  if (p === marketLot) {
+  if (name === 'Stauffer Library') {
+    addBlock(staufferBody(p, 2.72))
+    addBlock(
+      Array.from({ length: 20 }, (_, i) => {
+        const angle = (i * Math.PI) / 10
+        return [-57.75 + 9.5 * Math.cos(angle), -240.74 + 9.5 * Math.sin(angle)]
+      }),
+    )
+  } else if (p === marketLot) {
     addBlock([p[0], marketEntry[1], marketEntry[0], ...p.slice(4)])
     addBlock(box(318.61, -402.47, 0.16, 0.16))
   } else addBlock(p)
