@@ -197,8 +197,11 @@ export function buildWest(scene) {
     const t = paint(
       1024,
       (c) => {
-        c.fillStyle = bg
-        c.fillRect(0, 0, 1024, 128)
+        // Without a background only the letters show, as if fixed to the wall.
+        if (bg) {
+          c.fillStyle = bg
+          c.fillRect(0, 0, 1024, 128)
+        }
         c.fillStyle = fg
         c.font = 'bold 91px Arial'
         c.textAlign = 'center'
@@ -207,7 +210,7 @@ export function buildWest(scene) {
       },
       128,
     )
-    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t }))
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t, transparent: !bg }))
     m.position.set(x, y, z)
     m.rotation.y = angle
     scene.add(m)
