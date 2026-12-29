@@ -177,16 +177,16 @@ export function traffic(scene, streets = roads) {
   })
   const paths = streets
     .filter(([w, p]) => w >= 6 && p.length > 2)
-    .map(([w, p]) => {
+    .map(([w, p, oneWay]) => {
       const length = [0]
       for (let i = 1; i < p.length; i++)
         length.push(length.at(-1) + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]))
-      return { p, length, total: length.at(-1), lane: Math.min(2.3, w * 0.23) }
+      return { p, length, oneWay, total: length.at(-1), lane: Math.min(2.3, w * 0.23) }
     })
     .filter((p) => p.total > 110)
   const cars = []
   for (let path of paths)
-    for (let direction of [-1, 1])
+    for (let direction of path.oneWay ? [1] : [-1, 1])
       for (let i = 0; i < Math.ceil(path.total / 120); i++)
         cars.push({
           path,
