@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { kingstonTime, labelMinutes, campusBusy } from '../src/kingston.js'
+import { kingstonTime, labelMinutes, campusBusy, isWinter } from '../src/kingston.js'
 import { drawClock } from '../src/architecture.js'
 
 // Same local boundaries in standard time and daylight saving time.
@@ -64,3 +64,12 @@ for (const [day, offset] of [['2026-11-17', '-05:00'], ['2026-09-15', '-04:00']]
 const saturday = at('2026-11-21', '13:23', '-05:00')
 assert(campusBusy(saturday) < 0.5)
 assert.equal(campusBusy(at('2026-11-17', '03:00', '-05:00'), 803), campusBusy(at('2026-11-17', '13:23', '-05:00')))
+
+// Winter runs from December to March in Kingston, whatever the player's time zone.
+for (const [time, winter] of [
+  ['2026-11-30T23:59:00-05:00', false],
+  ['2026-12-01T00:00:00-05:00', true],
+  ['2027-03-31T23:59:00-04:00', true],
+  ['2027-04-01T00:00:00-04:00', false],
+])
+  assert.equal(isWinter(Date.parse(time)), winter)

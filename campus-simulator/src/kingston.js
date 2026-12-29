@@ -20,6 +20,11 @@ export function kingstonDate(now) {
   }
 }
 
+export function isWinter(now) {
+  const { month } = kingstonDate(now)
+  return month === 12 || month < 4
+}
+
 export function kingstonTime(now) {
   const { minutes } = kingstonDate(now)
   const period = minutes < 450 || minutes >= 1200 ? 3 : minutes < 720 ? 0 : minutes < 1095 ? 1 : 2
