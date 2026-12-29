@@ -25,6 +25,7 @@ async function bundle() {
     .map((pkg) => readFileSync('node_modules/' + pkg + '/LICENSE', 'utf8'))
     .join('\n')
   file = readFileSync('src/page.html', 'utf8')
+    .replace('ICON', 'data:image/png;base64,' + readFileSync('src/icon.png').toString('base64'))
     .replace('/*STYLE*/', () => readFileSync('src/ui.css', 'utf8').replace('FONTBASE64', font))
     .replace('/*SCRIPT*/', () => result.outputFiles[0].text.replaceAll('</script', '<\\/script'))
   if (!admin)
