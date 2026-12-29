@@ -14,6 +14,7 @@ import { joinRoom } from './room.js'
 import { closet } from './closet.js'
 import { kingstonTime, labelMinutes, campusBusy } from './kingston.js'
 import { weather, autoWeather, conditions } from './weather.js'
+import { sound, paved } from './sound.js'
 import { buildWest, westMap } from './west.js'
 import { westStops, westExtra, westFree } from './westPlan.js'
 import { mainFree, onWest, setWest } from './map.js'
@@ -372,8 +373,7 @@ function init(crest) {
     running = false,
     drag = null,
     joy = null,
-    toastTimer,
-    audio
+    toastTimer
   function toast(t) {
     $('#toast').textContent = t
     $('#toast').classList.add('on')
@@ -425,8 +425,8 @@ function init(crest) {
   }
   function chime() {
     if (music.paused) return
-    audio ??= new AudioContext()
-    if (audio.state !== 'running') return
+    const audio = ambientSound.context
+    if (audio?.state !== 'running') return
     for (let i = 0; i < 3; i++) {
       const o = audio.createOscillator(),
         g = audio.createGain(),
@@ -625,6 +625,27 @@ function init(crest) {
     }
     if (fight?.active) face = yaw
     if (!flight.active) player.move(x, z, face, dist, elapsed, run || sliding, riding, lift, crouch)
+    const { rain, snow } = atmosphere.now
+    ambientSound.update(
+      dt,
+      {
+        dt,
+        dist: flight.active ? 0 : dist,
+        run: run || sliding,
+        crouch,
+        riding,
+        airborne: airTime > 0 || flight.active,
+        sliding,
+        wet: rain,
+        surface: () =>
+          snow > 0.5 || (LOCAL_ROOM && !onWest && insideArena(x, z))
+            ? 'snow'
+            : paved(x, z)
+              ? 'pavement'
+              : 'grass',
+      },
+      { rain, snow, busy, birds: period !== 3 && rain + snow < 0.2 },
+    )
     network?.(dt, elapsed, x, z, face, run || sliding, riding, lift, cfg.appearance, crouch)
     const ux = Math.sin(yaw),
       uz = Math.cos(yaw),
@@ -1072,7 +1093,7 @@ function init(crest) {
       elapsed += dt
       step(dt)
       renderer.render(scene, camera)
-    }
+    } else ambientSound.still()
     requestAnimationFrame(frame)
   }
   step(0)
@@ -1121,6 +1142,7 @@ function init(crest) {
   else start()
 }
 // One player survives the transition from the welcome screen to the campus.
+const ambientSound = sound()
 const music = document.createElement('audio')
 let soundEnabled = true
 music.preload = 'auto'
@@ -1131,6 +1153,7 @@ document.body.append(music)
 // Autoplay may be pending until a gesture. Only the player can switch sound off.
 const soundButtons = document.querySelectorAll('#welcome-sound, #sound')
 function updateSound() {
+  ambientSound.enable(soundEnabled)
   for (const button of soundButtons) {
     button.querySelector('use').setAttribute('href', soundEnabled ? '#volume' : '#mute')
     button.setAttribute('aria-label', soundEnabled ? 'Mute sound' : 'Enable sound')
