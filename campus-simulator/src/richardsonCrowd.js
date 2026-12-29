@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { randGen } from './map.js'
-import { seatRows } from './westPlan.js'
+import { pavilion, seatRows } from './westPlan.js'
 
 const shirts = [0xa92840, 0xc03048, 0x17366a, 0x244e8e, 0xdba321, 0xf0c142]
 const pants = [0x26324b, 0x333d56, 0x44516d, 0x272735]
@@ -69,12 +69,15 @@ export function richardsonCrowd(scene) {
   const color = (palette) => palette[Math.floor(rng() * palette.length)]
   const placements = new T.Object3D()
 
-  for (const [x, z, y, length, heading] of seatRows) {
-    const count = Math.floor(length / 0.77)
+  // Supporters also line the terrace rail, leaving the middle clear for the view.
+  const terrace = [-1, 1].map((s) => [pavilion.x + s * 17, pavilion.front - 1.1, 0, 22, 0])
+  for (const [x, z, y, length, heading] of [...seatRows, ...terrace]) {
+    const count = Math.floor(length / 0.77),
+      rail = heading === 0
     for (let seat = 0; seat < count; seat++) {
-      if (rng() < 0.1) continue
+      if (rng() < (rail ? 0.35 : 0.1)) continue
       const u = ((seat + 0.5) / count - 0.5) * length + (rng() - 0.5) * 0.13
-      const mood = rng()
+      const mood = rail ? 0.8 + rng() * 0.2 : rng()
       const pose = mood < 0.79 ? 'seated' : mood < 0.95 ? 'standing' : 'cheering'
       // Everyone on their feet stands in front of the bench.
       const step = pose === 'seated' ? 0 : 0.26,

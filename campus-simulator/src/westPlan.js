@@ -53,6 +53,7 @@ export const westExtra = [
     pinZ: -137,
     pitch: 0,
   },
+  { name: 'Lang Pavilion terrace', x: -67, z: -281, tx: -67, tz: -250, pitch: -0.12 },
   { name: 'Penitentiary Water Tower', x: 131.5, z: -11, tx: 131.5, tz: 4, pitch: 0.3 },
 ]
 // Width, centre line and, for the two sides of the divided boulevard, one-way traffic.
