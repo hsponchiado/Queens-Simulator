@@ -7,6 +7,7 @@ import { batch, masonry, paint, white } from './mesh.js'
 import { path, box, randGen, segmentDistance } from './map.js'
 import { life } from './life.js'
 import { lawn, lawnMask, leafy } from './foliage.js'
+import { snowyMap } from './winter.js'
 import { traffic, frame } from './traffic.js'
 import { parkedCar } from './divisionLot.js'
 import {
@@ -154,7 +155,7 @@ export function buildWest(scene) {
       )
     }
   }
-  apron.mesh(scene, texture)
+  apron.mesh(scene, texture, { onBeforeCompile: snowyMap })
   const north = z - d - bank
   for (const size of [704, 1800]) {
     const shape = new T.Shape(box(0, 0, size, size).map(([u, v]) => new T.Vector2(u, v)))
@@ -165,7 +166,10 @@ export function buildWest(scene) {
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / size + 0.5, uv.getY(i) / size + 0.5)
     const plane = new T.Mesh(
       geo,
-      new T.MeshLambertMaterial(size === 704 ? { map: texture } : { color: 0x9db95e }),
+      new T.MeshLambertMaterial({
+        ...(size === 704 ? { map: texture } : { color: 0x9db95e }),
+        onBeforeCompile: snowyMap,
+      }),
     )
     plane.rotation.x = -Math.PI / 2
     plane.position.y = size === 704 ? 0 : -0.035

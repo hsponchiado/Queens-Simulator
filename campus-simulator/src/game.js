@@ -12,7 +12,7 @@ import {
 import musicUrl from './welcome.mp3'
 import { joinRoom } from './room.js'
 import { closet } from './closet.js'
-import { kingstonTime, labelMinutes, campusBusy } from './kingston.js'
+import { kingstonTime, labelMinutes, campusBusy, isWinter } from './kingston.js'
 import { weather, autoWeather, conditions } from './weather.js'
 import { sound, paved } from './sound.js'
 import { buildWest, westMap } from './west.js'
@@ -27,6 +27,7 @@ import * as T from 'three'
 import { architecture } from './architecture.js'
 import { landscape, sky } from './outdoors.js'
 import { foliage, followSun } from './foliage.js'
+import { bare, snow as snowCover } from './winter.js'
 import { stops as mainStops, extra, ground, blocked, free, clamp, canvas, drawMap, mapPin } from './map.js'
 import { walker } from './walker.js'
 const $ = (s) => document.querySelector(s)
@@ -42,6 +43,7 @@ const cfg = {
   shadows: true,
   quality: 1.25,
   weather: 'Auto',
+  season: 'Auto',
   visited: [],
 }
 try {
@@ -128,6 +130,7 @@ function init(crest) {
     showTime(current.label)
   }
   let condition,
+    settled = false,
     airMinute,
     busy = 0
   function showTime(label) {
@@ -143,6 +146,10 @@ function init(crest) {
     airMinute = minute
     condition = conditions.includes(cfg.weather) ? cfg.weather : autoWeather(now)
     atmosphere.set(condition)
+    bare.value = Number(cfg.season === 'Auto' ? isWinter(now) : cfg.season === 'Winter')
+    // Settle in at once on arrival, then drift in and out.
+    if (!settled) snowCover.value = snowDepth()
+    settled = true
     const crowd = campusBusy(now, automatic ? undefined : labelMinutes(times[period][1]))
     busy = crowd * { Clear: 1, Cloudy: 1, Rain: 0.65, Snow: 0.75 }[condition]
     const clear = condition === 'Clear'
@@ -153,6 +160,7 @@ function init(crest) {
       'Change time and weather. ' + $('#time span').textContent + ', ' + condition,
     )
   }
+  const snowDepth = () => Number(bare.value || condition === 'Snow')
   function light(id) {
     period = id
     changeLights(id)
@@ -625,6 +633,8 @@ function init(crest) {
     }
     if (fight?.active) face = yaw
     if (!flight.active) player.move(x, z, face, dist, elapsed, run || sliding, riding, lift, crouch)
+    snowCover.value = T.MathUtils.damp(snowCover.value, snowDepth(), 0.9, dt)
+    if (Math.abs(snowCover.value - snowDepth()) < 0.004) snowCover.value = snowDepth()
     const { rain, snow } = atmosphere.now
     ambientSound.update(
       dt,
@@ -642,7 +652,9 @@ function init(crest) {
             ? 'snow'
             : paved(x, z)
               ? 'pavement'
-              : 'grass',
+              : snowCover.value > 0.5
+                ? 'snow'
+                : 'grass',
       },
       { rain, snow, busy, birds: period !== 3 && rain + snow < 0.2 },
     )
@@ -769,6 +781,20 @@ function init(crest) {
           panel.close()
         },
         name === cfg.weather,
+      )
+    section('', 'Season')
+    const seasons = section('options')
+    for (const name of ['Auto', 'Autumn', 'Winter'])
+      button(
+        seasons,
+        name,
+        () => {
+          cfg.season = name
+          save()
+          syncAir(true)
+          panel.close()
+        },
+        name === cfg.season,
       )
   }
   function settings() {

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { canvas, randGen } from './map.js'
+import { frost } from './winter.js'
 export const tex = (c) => {
   const t = new T.CanvasTexture(c)
   t.colorSpace = T.SRGBColorSpace
@@ -84,7 +85,13 @@ export function batch() {
     geo.computeVertexNormals()
     const m = new T.Mesh(
       geo,
-      new T.MeshLambertMaterial({ map: map || null, vertexColors: true, side: T.DoubleSide, ...options }),
+      new T.MeshLambertMaterial({
+        map: map || null,
+        vertexColors: true,
+        side: T.DoubleSide,
+        onBeforeCompile: frost,
+        ...options,
+      }),
     )
     m.castShadow = true
     m.receiveShadow = true

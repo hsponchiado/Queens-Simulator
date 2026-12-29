@@ -1,4 +1,5 @@
 import { insideArena } from './snowRules.js'
+import { bare } from './winter.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { randGen, ground, roads, free, stops, extra, overlapsStreet } from './map.js'
@@ -350,7 +351,7 @@ export function life(scene, paths = roads, canWalk = free) {
         a.addUpdateRange(0, m.count * a.itemSize)
         a.needsUpdate = true
       }
-    leaves.visible = !main || !LOCAL_ROOM || !insideArena(x, z)
+    leaves.visible = !bare.value && (!main || !LOCAL_ROOM || !insideArena(x, z))
     for (let [j, [a, b, t, r]] of drift.entries()) {
       const h = (t + 13 - ((time * 0.97) % 13)) % 13
       const X = a + 32 * Math.round((x - a) / 32) + Math.sin(time + t) * 1.2,

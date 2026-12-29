@@ -83,7 +83,8 @@ export function stadium({ scene, solid, glass, sign, lights }) {
     [cx - w, -depth, cz - d],
     white,
   )
-  field.mesh(scene, paint(1216, turf, 2336)).castShadow = false
+  // The turf is cleared for the match.
+  field.mesh(scene, paint(1216, turf, 2336), { onBeforeCompile() {} }).castShadow = false
   const { cube, rod } = solid
   const concrete = 0xc9c6bd
   function corners(offset, y) {

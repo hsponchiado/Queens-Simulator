@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { canvas, heights, onWest, randGen } from './map.js'
+import { bare, frost, snow, SNOW } from './winter.js'
 // Shared clock for everything that moves in the wind.
 export const wind = { value: 0 }
 // 1 at night, for the stars, the moon and the pools of lamplight.
@@ -44,6 +45,92 @@ function leaves() {
   )
   texture.anisotropy = 4
   return texture
+}
+
+// Forked twigs for the winter crowns, in the same two channels.
+let bareTexture
+function twigs() {
+  if (bareTexture) return bareTexture
+  const r = randGen(88)
+  bareTexture = new T.CanvasTexture(
+    canvas(256, (c) => {
+      c.fillStyle = 'rgb(120,0,0)'
+      c.fillRect(0, 0, 256, 256)
+      c.lineCap = 'round'
+      function grow(x, y, a, len, w) {
+        const u = x + Math.cos(a) * len,
+          v = y + Math.sin(a) * len
+        c.strokeStyle = 'rgb(' + Math.floor(90 + 110 * r()) + ',255,0)'
+        c.lineWidth = w
+        c.beginPath()
+        c.moveTo(x, y)
+        c.lineTo(u, v)
+        c.stroke()
+        if (len < 13) return
+        for (const side of [-1, 1])
+          grow(u, v, a + side * (0.25 + r() * 0.4), len * (0.66 + r() * 0.16), w * 0.74)
+      }
+      for (let i = 0; i < 5; i++) grow(128, 128, i * 1.257 + r() * 0.5, 34 + r() * 8, 7)
+    }),
+  )
+  bareTexture.anisotropy = 4
+  return bareTexture
+}
+// One bare tree a metre tall. Every tree borrows it for the winter.
+let skeleton, bark
+const skeletons = []
+function branches() {
+  const pos = [],
+    r = randGen(57),
+    up = new T.Vector3(0, 1, 0)
+  function limb(from, dir, len, w, depth) {
+    const to = from.clone().addScaledVector(dir, len),
+      side = new T.Vector3()
+        .crossVectors(dir, Math.abs(dir.y) > 0.9 ? new T.Vector3(1, 0, 0) : up)
+        .normalize(),
+      across = new T.Vector3().crossVectors(dir, side)
+    const ring = (at, w, i) =>
+      at
+        .clone()
+        .addScaledVector(side, w * Math.cos(i * 2.0944))
+        .addScaledVector(across, w * Math.sin(i * 2.0944))
+    for (let i = 0; i < 3; i++) {
+      const [a, b, c, d] = [
+        ring(from, w, i),
+        ring(from, w, i + 1),
+        ring(to, w * 0.6, i + 1),
+        ring(to, w * 0.6, i),
+      ]
+      for (const p of [a, b, c, a, c, d]) pos.push(p.x, p.y, p.z)
+    }
+    if (!depth) return
+    const n = depth === 2 ? 3 : 2
+    for (let i = 0; i < n; i++) {
+      const spread = new T.Vector3(r() - 0.5, r() * 0.5, r() - 0.5).normalize()
+      limb(
+        to,
+        dir.clone().addScaledVector(spread, 0.85).normalize(),
+        len * (0.62 + r() * 0.2),
+        w * 0.6,
+        depth - 1,
+      )
+    }
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = i * 2.4,
+      rise = 0.5 + i * 0.22
+    limb(
+      new T.Vector3(0, 0.36 + i * 0.065, 0),
+      new T.Vector3(Math.cos(a), rise, Math.sin(a)).normalize(),
+      0.2,
+      0.013,
+      2,
+    )
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+  geo.computeVertexNormals()
+  return geo
 }
 
 // A tuft of tilted leaf cards around a unit sphere.
@@ -102,6 +189,21 @@ float gust=.6+.4*sin(wind*.55+at.x*.045+at.z*.03);
 transformed+=gust*(.035*sin(wind*1.7+at.x*.7+at.z+vec3(0.,1.7,3.1))+.02*sin(wind*4.3+position.yzx*7.));`,
     )
 }
+// Leaves in season, twigs in winter. Evergreens keep their leaves.
+const cover = (map, uv) => `vec4 leaf=mix(texture2D(${map},${uv}),texture2D(twigs,${uv}),vBare);`
+function shed(shader) {
+  Object.assign(shader.uniforms, { bare, snow, twigs: { value: twigs() } })
+  shader.vertexShader =
+    'attribute vec4 crown; uniform float bare; varying float vBare,vTop;\n' +
+    shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+vBare=crown.w<0.?0.:bare;
+vTop=normalize(mat3(instanceMatrix)*position).y;`,
+    )
+  shader.fragmentShader =
+    'uniform sampler2D twigs; uniform float snow; varying float vBare,vTop;\n' + shader.fragmentShader
+}
 let material, depth, tree, shrub
 // Each puff is { x, y, z, w, h, d, turn, color, crown: [x, y, z, radius] }.
 export function leafy(scene, puffs, small = false) {
@@ -114,29 +216,30 @@ export function leafy(scene, puffs, small = false) {
       vertexColors: true,
     })
     material.onBeforeCompile = (shader) => {
+      shed(shader)
       flutter(shader)
       // Light the crown as one soft volume with darker leaves inside and below.
-      shader.vertexShader =
-        'attribute vec4 crown;\n' +
-        shader.vertexShader.replace(
-          '#include <defaultnormal_vertex>',
-          `#include <defaultnormal_vertex>
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <defaultnormal_vertex>',
+        `#include <defaultnormal_vertex>
 vec3 around=mat3(instanceMatrix)*position;
-vec3 out3=crown.xyz+around*crown.w;
+vec3 out3=crown.xyz+around*abs(crown.w);
 transformedNormal=normalMatrix*normalize(normalize(out3+vec3(0.,.12,0.))+.75*normalize(around));
+if(bare>0.&&crown.w>0.) vColor.rgb=vec3(.15,.095,.07);
 vColor.rgb*=mix(.5,1.06,smoothstep(.3,1.05,length(out3)))*mix(.7,1.06,smoothstep(-.8,.7,out3.y));`,
-        )
+      )
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <alphamap_fragment>',
-          `vec4 leaf=texture2D(alphaMap,vAlphaMapUv);
+          `${cover('alphaMap', 'vAlphaMapUv')}
 vec2 dx=dFdx(vAlphaMapUv)*256.,dy=dFdy(vAlphaMapUv)*256.;
 // Keep the coverage of distant crowns as the mipmaps average leaves with gaps.
-diffuseColor.a*=leaf.g*(1.+.3*max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy)))));
+diffuseColor.a*=leaf.g*(1.+mix(.3,.1,vBare)*max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy)))));
 // Cards seen edge-on would smear into streaks.
 vec3 flat3=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
 diffuseColor.a*=smoothstep(.06,.34,abs(dot(flat3,normalize(vViewPosition))));
-diffuseColor.rgb*=.68+.62*leaf.r;`,
+diffuseColor.rgb*=.68+.62*leaf.r;
+diffuseColor.rgb=mix(diffuseColor.rgb,${SNOW},snow*smoothstep(.1,.75,vTop+(leaf.r-.6)*.7)*mix(.85,.45,vBare));`,
         )
         .replace(
           '#include <normal_fragment_begin>',
@@ -144,7 +247,14 @@ diffuseColor.rgb*=.68+.62*leaf.r;`,
         )
     }
     depth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking })
-    depth.onBeforeCompile = flutter
+    depth.onBeforeCompile = (shader) => {
+      shed(shader)
+      flutter(shader)
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <alphamap_fragment>',
+        cover('alphaMap', 'vAlphaMapUv') + 'diffuseColor.a*=leaf.g;',
+      )
+    }
     tree = tuft(13)
     shrub = tuft(9)
   }
@@ -152,19 +262,43 @@ diffuseColor.rgb*=.68+.62*leaf.r;`,
   const crowns = new Float32Array(puffs.length * 4)
   const m = new T.InstancedMesh(geo, material, puffs.length),
     o = new T.Object3D()
+  const trees = new Map()
+  let evergreen = small
   puffs.forEach(({ x, y, z, w, h, d = w, turn, color, crown: [a, b, c, r] }, i) => {
+    if (!small && !trees.has(a + ' ' + c)) {
+      evergreen = color.g > 2.6 * color.r
+      trees.set(a + ' ' + c, evergreen ? null : [a, b, c, r / 0.4])
+    }
     o.position.set(x, y, z)
     o.rotation.y = turn
     o.scale.set(w, h, d)
     o.updateMatrix()
     m.setMatrixAt(i, o.matrix)
     m.setColorAt(i, color)
-    crowns.set([(x - a) / r, (y - b) / r, (z - c) / r, 1 / r], i * 4)
+    crowns.set([(x - a) / r, (y - b) / r, (z - c) / r, (evergreen ? -1 : 1) / r], i * 4)
   })
   geo.setAttribute('crown', new T.InstancedBufferAttribute(crowns, 4))
   m.customDepthMaterial = depth
   m.castShadow = m.receiveShadow = true
   scene.add(m)
+  const shedding = [...trees.values()].filter(Boolean)
+  if (shedding.length) {
+    skeleton ??= branches()
+    bark ??= new T.MeshLambertMaterial({ color: 0x5b3d2d, side: T.DoubleSide, onBeforeCompile: frost })
+    const limbs = new T.InstancedMesh(skeleton, bark, shedding.length)
+    shedding.forEach(([x, y, z, h], i) => {
+      o.position.set(x, y - 0.7 * h, z)
+      o.rotation.y = x * 7 + z
+      o.scale.setScalar(h)
+      o.updateMatrix()
+      limbs.setMatrixAt(i, o.matrix)
+    })
+    limbs.castShadow = limbs.receiveShadow = true
+    limbs.computeBoundingSphere()
+    // The trunk group is culled as a whole, so hide the bare limbs through their count.
+    skeletons.push([limbs, shedding.length])
+    scene.add(limbs)
+  }
   return m
 }
 
@@ -242,6 +376,7 @@ export function lawn(scene, map, size, mask, hilly) {
     : data(new Float32Array(4), 2, T.RedFormat, T.FloatType)
   const uniforms = {
     wind,
+    snow,
     ground: { value: map },
     lawnMask: { value: smooth },
     relief: { value: relief },
@@ -257,7 +392,7 @@ export function lawn(scene, map, size, mask, hilly) {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader =
       `attribute vec4 blade; attribute vec3 cell;
-uniform float wind,size,reach; uniform vec2 walker; uniform vec3 grade;
+uniform float wind,size,reach,snow; uniform vec2 walker; uniform vec3 grade;
 uniform sampler2D ground,lawnMask; uniform highp sampler2D relief;
 varying vec3 vBlade; varying vec2 vRoot;
 float land(vec2 p){
@@ -279,6 +414,8 @@ float away=distance(root,walker);
 float grow=smoothstep(.7,1.,textureLod(lawnMask,root/size+.5,0.).r)*(cell.z>0.?1.-smoothstep(5.,${NEAR - 1}.,away):1.-smoothstep(reach*.45,reach-1.,away));
 float tall=(.1+.17*blade.w*blade.w)*(.75+.35*sin(root.x*.9+sin(root.y*.7))*sin(root.y*.8))*grow;
 tall*=.35+.65*smoothstep(.2,.8,away);
+// Only the longest blades stand clear of the snow.
+tall*=mix(1.,smoothstep(.55,.95,blade.w)*step(.55,seed.y)*.8,snow);
 vec2 dir=vec2(cos(blade.z+seed.x*6.),sin(blade.z+seed.x*6.));
 float bow=sin(wind*1.5+root.x*.33+root.y*.24)+.4*sin(wind*3.7+blade.w*6.);
 vec2 bend=(dir.yx*vec2(.4,-.4)+vec2(.2,.13)*bow)*tall*position.y;
@@ -287,7 +424,8 @@ vec3 transformed=vec3(root.x+dir.x*wide+bend.x,land(root)+tall*position.y-.01,ro
 vec3 soil=textureLod(ground,vec2(root.x/size+.5,.5-root.y/size),0.).rgb;
 vRoot=root;
 vBlade=soil*grade*mix(mix(.6,.85,away/reach),mix(1.02+.3*blade.w,.92,away/reach),position.y);
-vBlade.r*=.92+.3*seed.y*blade.w;`,
+vBlade.r*=.92+.3*seed.y*blade.w;
+vBlade=mix(vBlade,mix(${SNOW},vec3(.5,.4,.22),position.y),snow);`,
         )
     shader.fragmentShader =
       'varying vec3 vBlade; varying vec2 vRoot; uniform float night;\n' +
@@ -312,6 +450,7 @@ const touch = globalThis.matchMedia?.('(pointer: coarse)').matches
 // Advance the breeze and keep the blades around the player. Low quality has none.
 export function foliage(time, x, z, quality = 2) {
   wind.value = time
+  for (const [limbs, count] of skeletons) limbs.count = bare.value ? count : 0
   const grass = lawns[onWest ? 1 : 0]
   if (!grass) return
   const reach = quality < 1 ? 0 : quality < 2 || touch ? 20 : REACH

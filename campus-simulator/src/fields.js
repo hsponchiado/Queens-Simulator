@@ -2,6 +2,7 @@ import { tindall } from './snowRules.js'
 import { Vector3, Vector4 } from 'three'
 import { batch, paint } from './mesh.js'
 import { GRADE, lamplight, night } from './foliage.js'
+import { snow, snowNoise, snowGround, lawnAt } from './winter.js'
 import { addBlock, ground } from './map.js'
 
 // Outlined varsity Q, in the same local coordinates for the turf and the ARC fascia.
@@ -150,8 +151,14 @@ export function applyTurf(mat, detail) {
       detail: { value: detail },
       grade: { value: new Vector3(...GRADE) },
       night,
+      snow,
     })
-    let declarations = 'uniform sampler2D detail; uniform vec3 grade; uniform float night;\n' + lamplight
+    let declarations =
+      'uniform sampler2D detail; uniform vec3 grade; uniform float night;\n' +
+      lamplight +
+      snowNoise +
+      snowGround +
+      lawnAt
     let surface = `vec2 groundXZ=(vMapUv-.5)*vec2(1200.,-1200.);
 // Underfoot the painted map is coarse: fray the edges of the lawns and crisp up the kerbs.
 vec3 plain=texture2D(map,vMapUv).rgb,wide=texture2D(map,vMapUv,3.).rgb;
@@ -178,7 +185,8 @@ diffuseColor.rgb=clamp(diffuseColor.rgb+(plain-wide)*.8*(1.-verge),0.,.9);
         '#include <map_fragment>',
         surface +
           `
-float lawn=smoothstep(.018,.095,diffuseColor.g-diffuseColor.r)*smoothstep(.04,.15,diffuseColor.g-diffuseColor.b);
+float lawn=lawnAt(diffuseColor.rgb);
+float turfed=grassAt(diffuseColor.rgb);
 vec3 grain=texture2D(detail,groundXZ*.37).rgb;
 float patches=sin(groundXZ.x*.14+sin(groundXZ.y*.21))*sin(groundXZ.y*.12+cos(groundXZ.x*.19));
 float mowing=sin((groundXZ.x+groundXZ.y*.32)*.46);
@@ -186,6 +194,7 @@ float mowing=sin((groundXZ.x+groundXZ.y*.32)*.46);
 float grit=texture2D(detail,groundXZ*.83).g+texture2D(detail,groundXZ.yx*.09).g;
 diffuseColor.rgb*=mix(vec3(.74+grit*.36+patches*.03),grain*1.27*grade,lawn);
 diffuseColor.rgb*=1.+lawn*(patches*.12+mowing*.045);
+if(snow>0.) diffuseColor.rgb=snowGround(diffuseColor.rgb,turfed*.96,grassAt(textureLod(map,vMapUv,4.).rgb),groundXZ);
 totalEmissiveRadiance+=diffuseColor.rgb*lamplight(groundXZ);
 `,
       )
