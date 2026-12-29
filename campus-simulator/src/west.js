@@ -1,6 +1,6 @@
 import { richardsonCrowd } from './richardsonCrowd.js'
 import { footballTeams } from './richardsonTeams.js'
-import { bowl, bank, south, southApronHeight } from './westPlan.js'
+import { bowl, bank, pavilion, south, southApronHeight } from './westPlan.js'
 import { gaels } from './fields.js'
 import * as T from 'three'
 import { batch, paint, white } from './mesh.js'
@@ -72,9 +72,10 @@ function surface(c, map) {
       box(bowl.x, bowl.z, 2 * (bowl.halfWidth + bank) + 14, 2 * (bowl.halfLength + bank) + 8),
       '#c9c3b4',
     )
-    path(c, box(-17, -184, 26, 145), '#c9c3b4')
+    path(c, box(2, bowl.z, 28, 150), '#d3cdbf')
+    path(c, box(-138, bowl.z, 33, 205), '#8f8e8c')
     path(c, box(bowl.x, south.back + 5, 2 * south.width, 13), '#b2ad9b')
-    path(c, box(bowl.x, bowl.z - bowl.halfLength - bank - 10, 9, 26), '#d5cebd')
+    path(c, box(pavilion.x, pavilion.back - 1, pavilion.width + 4, 18), '#d3cdbf')
   }
   c.lineCap = c.lineJoin = 'round'
   // The entrance court of Duncan McArthur Hall is one slab of concrete.
@@ -116,9 +117,9 @@ export function westMap(c) {
     }
   for (const side of [-1, 1]) {
     c.fillStyle = '#193451'
-    c.fillRect(-120, -184 + side * 59 - 9, 60, 18)
+    c.fillRect(bowl.x - 30, bowl.z + side * 59 - 9, 60, 18)
   }
-  gaels(c, -90, -184, 18)
+  gaels(c, bowl.x, bowl.z, 18)
 }
 export function buildWest(scene) {
   const solid = batch(),
@@ -280,7 +281,7 @@ export function buildWest(scene) {
       obstacles.some(([a, b, w, d]) => Math.abs(x - a) < w / 2 + 3.4 && Math.abs(z - b) < d / 2 + 3.4) ||
       byRoad(x, z, belt ? 1.5 : 3) ||
       [...westStops, ...westExtra].some((p) => segmentDistance(x, z, [p.x, p.z], [p.tx, p.tz]) < 6) ||
-      (x > -160 && x < -20 && z < -74 && z > -280)
+      (x > -160 && x < 14 && z < -78 && z > -306)
     )
       continue
     const h = 5 + rnd() * 6,
@@ -324,7 +325,7 @@ export function buildWest(scene) {
             v = z + ((b - z) * j - (a - x) * 2.4) / len
           if (
             !westFree(u, v) ||
-            (v < -100 && u < -34) ||
+            (v < -100 && u < 0) ||
             westRoads.some(
               ([width, line]) =>
                 width >= 6 && line.slice(1).some((p, i) => segmentDistance(u, v, line[i], p) < width / 2 + 1),

@@ -22,10 +22,10 @@ export const westStops = [
   ],
   [
     'Richardson Stadium',
-    -37,
-    -184,
-    -49,
-    -184,
+    -9,
+    -198,
+    -21,
+    -198,
     'Start at the east concourse and follow the centre stairs down to the turf.',
     -0.21,
   ],
@@ -42,15 +42,15 @@ export const westStops = [
   ['Practice field', -49, 56, -49, 20, 'Follow the tree line north toward the stadium.', 0.01],
 ].map(([name, x, z, tx, tz, tip, pitch], id) => ({ name, x, z, tx, tz, tip, pitch, id }))
 export const westExtra = [
-  { name: 'Richardson Stadium · Midfield', x: -70, z: -168, tx: -90, tz: -184, pitch: 0.01 },
+  { name: 'Richardson Stadium · Midfield', x: -47, z: -182, tx: -67, tz: -198, pitch: 0.01 },
   {
     name: 'Richardson Stadium · South end zone',
-    x: -104,
-    z: -123,
-    tx: -114,
-    tz: -197,
-    pinX: -90,
-    pinZ: -123,
+    x: -81,
+    z: -137,
+    tx: -91,
+    tz: -211,
+    pinX: -67,
+    pinZ: -137,
     pitch: 0,
   },
   { name: 'Penitentiary Water Tower', x: 131.5, z: -11, tx: 131.5, tz: 4, pitch: 0.3 },
@@ -321,12 +321,9 @@ export const westRoads = [
       [60.2, 39.9],
       [31.3, 0],
       [30.3, -115.8],
-      [7.6, -140.5],
-      [7.2, -184],
-      [6.9, -251.4],
-      [10, -272],
-      [12, -292],
-      [-148, -294],
+      [11, -135],
+      [11, -240],
+      [-9, -275],
     ],
   ],
   [
@@ -348,28 +345,51 @@ export const westRoads = [
       [155, -11.5],
     ],
   ],
+  // Stadium concourse: along the east stand, behind Lang Pavilion and back past the media tower
   [
     4,
     [
-      [7.2, -184],
-      [-26, -184],
-      [-37, -184],
+      [11, -150],
+      [-9, -150],
     ],
   ],
   [
     4,
     [
-      [-26, -75],
-      [-26, -184],
-      [-26, -274],
-      [10, -274],
+      [-9, -80],
+      [-9, -275],
+      [-9, -300],
+    ],
+  ],
+  [
+    3,
+    [
+      [-9, -300],
+      [-132, -300],
+      [-151, -300],
+    ],
+  ],
+  [
+    3,
+    [
+      [-132, -300],
+      [-132, -150],
+      [-127, -106],
+      [-127, -75],
+    ],
+  ],
+  [
+    4,
+    [
+      [-67, -299],
+      [-67, -326],
     ],
   ],
   // Practice fields
   [
     4,
     [
-      [-26, -75],
+      [-9, -80],
       [-17.5, -66],
       [-17.5, 56],
       [-14, 84],
@@ -379,6 +399,7 @@ export const westRoads = [
   [
     4,
     [
+      [-9, -80],
       [-26, -75],
       [-146, -75],
       [-146, 22],
@@ -421,7 +442,7 @@ export const lots = [
 ]
 export const yards = lots.map((lot) => turned(...lot))
 export const pitches = [
-  [-90, -184, 76, 146],
+  [-67, -198, 82, 158],
   [-48.9, -4.4, 56.4, 111.2],
   [-111.8, -23.5, 57.2, 83],
 ]
@@ -448,26 +469,30 @@ export const halls = outlines.map(([kind, h, p]) => {
   return { kind, h, p, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }
 })
 
-// Distances from midfield. The top landing is flush with the campus paths.
-export const bowl = { x: -90, z: -184, halfWidth: 38, halfLength: 73, rows: 18, run: 0.8, rise: 0.35 }
-const { x: cx, z: cz, halfWidth: w, halfLength: d, rows, run, rise } = bowl
-export const depth = rows * rise
+// Distances from midfield. The concourse is flush with the campus paths, the field well below it.
+export const bowl = { x: -67, z: -198, halfWidth: 41, halfLength: 79, rows: 15, run: 0.9 }
+const { x: cx, z: cz, halfWidth: w, halfLength: d, rows, run } = bowl
+export const depth = 6.5
 export const bank = rows * run
-// All three seating banks share a playing surface, row count and top elevation.
+// The front row sits above a two-metre wall, so the stands are shallower than the aisles between them.
+export const wall = 2
+export const rowHeight = (i) => wall - depth + (i * (depth - wall)) / rows
+// All three seating banks share a playing surface, row count and top elevation. The south corners are bevelled.
 export const cornerCut = 0.68
 export const south = {
   start: cz + d + bank,
   deck: 3.4,
   run: 8.8,
   drop: 3.15,
-  stairs: 25,
+  stairs: (w * 2) / 3,
   stairWidth: 2.8,
   width: w + (1 - cornerCut) * bank,
 }
 south.back = south.start + south.deck
 south.foot = south.back + south.run
 south.apronEnd = south.foot + 14
-export const pavilion = { x: cx, z: cz - d - 7.7, width: 62, length: 13.9 }
+// Lang Pavilion: its roof is a terrace at concourse level overlooking the north end zone.
+export const pavilion = { x: cx, front: cz - d, back: cz - d - 20, width: 62 }
 const clampUnit = (v) => Math.max(0, Math.min(1, v))
 export function southApronHeight(x, z) {
   const cut = clampUnit((w + bank - Math.abs(x - cx)) / 7)
@@ -484,34 +509,70 @@ export function westGround(x, z) {
       return (-south.drop * (z - south.back)) / south.run
     return southApronHeight(x, z)
   }
+  if (z < pavilion.front && Math.abs(x - cx) <= pavilion.width / 2) return 0
   const u = Math.abs(x - cx) - w
   const v = Math.abs(z - cz) - d
   const corner = z > cz ? (u + v) / (2 - cornerCut) : -Infinity
   const out = Math.max(0, u, v, corner)
-  return Math.min(0, (out * rise) / run - depth)
+  return Math.min(0, (out * depth) / bank - depth)
 }
 const stands = [
   [cx, cz + d + bank / 2, 2 * w, bank, 1, 'stand'],
-  [pavilion.x, pavilion.z, pavilion.width, pavilion.length, 4, 'pavilion'],
+  [
+    pavilion.x,
+    (pavilion.front + pavilion.back) / 2,
+    pavilion.width,
+    pavilion.front - pavilion.back,
+    6,
+    'pavilion',
+  ],
+  [0, cz, 12, 65, 4, 'service'],
+  [-142, cz, 15, 79, 4, 'service'],
 ]
+// Blocks which stop the player, and every row in them as x, z, height, length and the way it faces.
 export const seats = []
+export const seatRows = []
 for (const side of [-1, 1]) {
-  stands.push([cx + side * (w + bank / 2), cz, bank, 2 * d, side < 0 ? 9 : 5, 'stand'])
+  stands.push([cx + side * (w + bank / 2), cz, bank, 2 * d, side < 0 ? 11 : 2, 'stand'])
   const span = d / 6
   for (let i = -6; i < 6; i++) {
-    seats.push([cx + side * (w + bank / 2), cz + (i + 0.5) * span, bank, span - 2.2, side, false])
+    const z = cz + (i + 0.5) * span
+    seats.push([cx + side * (w + bank / 2), z, bank, span - 2.2])
+    for (let j = 0; j < rows; j++)
+      seatRows.push([cx + side * (w + (j + 0.5) * run), z, rowHeight(j), span - 2.2, (-side * Math.PI) / 2])
   }
 }
 for (let i = -3; i < 3; i++) {
   const span = w / 3
-  seats.push([cx + (i + 0.5) * span, cz + d + bank / 2, span - 2.2, bank, 1, true])
+  const x = cx + (i + 0.5) * span
+  seats.push([x, cz + d + bank / 2, span - 2.2, bank])
+  for (let j = 0; j < rows; j++)
+    seatRows.push([x, cz + d + (j + 0.5) * run, rowHeight(j), span - 2.2, Math.PI])
+}
+// The south-east corner is filled with a wedge of benches. The south-west one is an open platform.
+const bevel = (o) => [
+  [cx + w + o, cz + d + o - cornerCut * o],
+  [cx + w + o - cornerCut * o, cz + d + o],
+]
+export const wedge = [...bevel(3.6), ...bevel(bank).reverse()]
+for (let j = 4; j < rows; j++) {
+  const [a, b] = bevel((j + 0.5) * run)
+  const length = cornerCut * Math.SQRT2 * (j + 0.5) * run - 0.9
+  seatRows.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, rowHeight(j), length, (-3 * Math.PI) / 4])
 }
 // Outline, height and style of everything tall enough to fly around.
 export const footprints = [
   ...halls.map(({ p, h, kind }) => [p, h, kind]),
   ...stands.map(([x, z, w, d, h, kind]) => [turned(x, z, w, d), h, kind]),
 ]
-export const obstacles = [[pavilion.x, pavilion.z, pavilion.width, pavilion.length]]
+export const obstacles = [
+  // Terrace rails, the walls below them and the clubhouse under the canopy.
+  [pavilion.x, pavilion.front, pavilion.width, 0.6],
+  ...[-1, 1].map((s) => [pavilion.x + (s * pavilion.width) / 2, pavilion.front - 7, 0.6, 14]),
+  [pavilion.x, pavilion.back + 5, 46, 8],
+  [0, cz, 12, 65],
+  [-142, cz, 15, 79],
+]
 export const rearRails = [
   [-south.width, -south.stairs - south.stairWidth / 2],
   [-south.stairs + south.stairWidth / 2, south.stairs - south.stairWidth / 2],
@@ -553,4 +614,5 @@ export const westFree = (x, z) =>
   z < westEnd &&
   !(z > south.back && z < south.foot && Math.abs(x - cx) < south.width && !onSouthStairs(x)) &&
   !westBlocked(x, z) &&
-  !overlaps(x, z, 0.27, seats)
+  !overlaps(x, z, 0.27, seats) &&
+  !near(x, z, wedge, 0.27)

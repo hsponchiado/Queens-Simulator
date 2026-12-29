@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { randGen } from './map.js'
-import { bank, bowl, depth, seats } from './westPlan.js'
+import { seatRows } from './westPlan.js'
 
 const shirts = [0xa92840, 0xc03048, 0x17366a, 0x244e8e, 0xdba321, 0xf0c142]
 const pants = [0x26324b, 0x333d56, 0x44516d, 0x272735]
@@ -64,40 +64,40 @@ function spectatorGeometry(pose) {
 
 export function richardsonCrowd(scene) {
   const rng = randGen(1429)
-  const { run, rise, rows } = bowl
   const clock = { value: 0 }
   const poses = { seated: [], standing: [], cheering: [] }
   const color = (palette) => palette[Math.floor(rng() * palette.length)]
   const placements = new T.Object3D()
 
-  for (const [x, z, width, length, side, end] of seats) {
-    const span = end ? width : length
-    const count = Math.floor(span / 0.77)
-    const angle = end ? Math.PI : (-side * Math.PI) / 2
-    for (let row = 0; row < rows; row++) {
-      for (let seat = 0; seat < count; seat++) {
-        if (rng() < 0.1) continue
-        const u = ((seat + 0.5) / count - 0.5) * span + (rng() - 0.5) * 0.13
-        const mood = rng()
-        const pose = mood < 0.79 ? 'seated' : mood < 0.95 ? 'standing' : 'cheering'
-        const across = (row + 0.5) * run - bank / 2 - (pose === 'seated' ? 0 : 0.26)
-        const height = -depth + (row + 0.5) * rise + (pose === 'seated' ? 0.31 : -rise / 4)
-        placements.position.set(end ? x + u : x + side * across, height, end ? z + side * across : z + u)
-        placements.rotation.y = angle + (rng() - 0.5) * 0.34
-        const scale = 0.79 + rng() * 0.24
-        placements.scale.setScalar(scale)
-        placements.updateMatrix()
-        const shirt = color(shirts)
-        const trim = color(shirts.filter((candidate) => candidate !== shirt))
-        poses[pose].push({
-          matrix: placements.matrix.clone(),
-          shirt,
-          trim,
-          pants: color(pants),
-          face: color(faces),
-          hair: color(hair),
-        })
-      }
+  for (const [x, z, y, length, heading] of seatRows) {
+    const count = Math.floor(length / 0.77)
+    for (let seat = 0; seat < count; seat++) {
+      if (rng() < 0.1) continue
+      const u = ((seat + 0.5) / count - 0.5) * length + (rng() - 0.5) * 0.13
+      const mood = rng()
+      const pose = mood < 0.79 ? 'seated' : mood < 0.95 ? 'standing' : 'cheering'
+      // Everyone on their feet stands in front of the bench.
+      const step = pose === 'seated' ? 0 : 0.26,
+        along = Math.cos(heading),
+        ahead = Math.sin(heading)
+      placements.position.set(
+        x + u * along + step * ahead,
+        y + (pose === 'seated' ? 0.31 : 0),
+        z - u * ahead + step * along,
+      )
+      placements.rotation.y = heading + (rng() - 0.5) * 0.34
+      placements.scale.setScalar(0.79 + rng() * 0.24)
+      placements.updateMatrix()
+      const shirt = color(shirts)
+      const trim = color(shirts.filter((candidate) => candidate !== shirt))
+      poses[pose].push({
+        matrix: placements.matrix.clone(),
+        shirt,
+        trim,
+        pants: color(pants),
+        face: color(faces),
+        hair: color(hair),
+      })
     }
   }
 

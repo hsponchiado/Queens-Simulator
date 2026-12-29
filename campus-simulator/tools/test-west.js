@@ -11,6 +11,7 @@ import {
   depth,
   bank,
   south,
+  pavilion,
   westRoads,
   westBenches,
   halls,
@@ -27,7 +28,7 @@ for (let offset = 0; offset <= bank; offset += 0.4) {
   assert(Math.max(east, west, southBank) - Math.min(east, west, southBank) < 1e-9)
 }
 let previous = 0
-for (let x = gate.x + 12; x >= bowl.x; x -= 0.1) {
+for (let x = gate.x; x >= bowl.x; x -= 0.1) {
   assert(westFree(x, gate.z), 'Obstruction in the east aisle at ' + x)
   const h = westGround(x, gate.z)
   assert(h <= previous && previous - h < 0.05, 'Unexpected drop at ' + x)
@@ -51,6 +52,12 @@ for (const sign of [-1, 1]) {
   }
   assert.equal(last, -depth)
 }
+// The terrace is level with the concourse, reached from behind, and railed off from the field below.
+for (let z = pavilion.back - 2; z < pavilion.front - 1; z += 0.1)
+  (assert.equal(westGround(pavilion.x + 27, z), 0),
+    assert(westFree(pavilion.x + 27, z), 'Terrace blocked at ' + z))
+for (let x = pavilion.x - 40; x < pavilion.x + 40; x += 0.2)
+  assert(!westFree(x, pavilion.front) || Math.abs(x - pavilion.x) > pavilion.width / 2, 'Gap in the rail')
 for (const [width, line] of westRoads)
   if (width >= 6)
     for (let i = 1; i < line.length; i++) {
