@@ -13,6 +13,43 @@ const limestone = 0xe5dfd5,
   slate = 0x40546a,
   copper = 0x467c78,
   iron = 0x293241
+export function drawClock(c, minutes) {
+  c.setTransform(1, 0, 0, 1, 256, 256)
+  for (let [r, k] of [
+    [256, '#6e675f'],
+    [245, '#ede0bf'],
+    [233, '#78372b'],
+    [222, '#172535'],
+  ]) {
+    c.fillStyle = k
+    c.beginPath()
+    c.arc(0, 0, r, 0, 7)
+    c.fill()
+  }
+  c.fillStyle = '#ffe5ab'
+  c.textAlign = 'center'
+  c.font = 'bold 55px Georgia'
+  for (let s of ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI']) {
+    c.fillText(s, 0, -152)
+    for (let j = 0; j < 5; j++) {
+      c.fillRect(-3, -216, 6, 11)
+      c.rotate(Math.PI / 30)
+    }
+  }
+  // The hour hand turns once in 720 minutes and the minute hand once in 60.
+  for (const [period, x, y, w, h] of [
+    [720, -10, -133, 20, 152],
+    [60, -6, -182, 12, 200],
+  ]) {
+    c.save()
+    c.rotate((minutes / period) * 2 * Math.PI)
+    c.fillRect(x, y, w, h)
+    c.restore()
+  }
+  c.beginPath()
+  c.arc(0, 0, 18, 0, 7)
+  c.fill()
+}
 export function architecture(scene, crest) {
   const stone = masonry()
   const wall = batch(),
@@ -47,46 +84,9 @@ export function architecture(scene, crest) {
     cube(x, y - 0.13, z, w, 0.26, d, iron)
     if (ridge) cube(x, y + h, z, u * 2 + 0.16, 0.18, v * 2 + 0.16, iron)
   }
-  let clockMat
-  function clockTexture(hours, minutes) {
-    return paint(512, (c) => {
-      c.translate(256, 256)
-      for (let [r, k] of [
-        [256, '#6e675f'],
-        [245, '#ede0bf'],
-        [233, '#78372b'],
-        [222, '#172535'],
-      ]) {
-        c.fillStyle = k
-        c.beginPath()
-        c.arc(0, 0, r, 0, 7)
-        c.fill()
-      }
-      c.fillStyle = '#ffe5ab'
-      c.textAlign = 'center'
-      c.font = 'bold 55px Georgia'
-      for (let s of ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI']) {
-        c.fillText(s, 0, -152)
-        for (let j = 0; j < 5; j++) {
-          c.fillRect(-3, -216, 6, 11)
-          c.rotate(Math.PI / 30)
-        }
-      }
-      c.rotate((hours * Math.PI) / 6)
-      c.fillRect(-10, -133, 20, 152)
-      c.rotate((minutes * Math.PI) / 30 - (hours * Math.PI) / 6)
-      c.fillRect(-6, -182, 12, 200)
-      c.beginPath()
-      c.arc(0, 0, 18, 0, 7)
-      c.fill()
-    })
-  }
+  const dial = paint(512, (c) => drawClock(c, 0))
   function clockFace() {
-    const m = (clockMat = new T.MeshBasicMaterial({
-      map: clockTexture(2.5, 30),
-      side: T.DoubleSide,
-      transparent: true,
-    }))
+    const m = new T.MeshBasicMaterial({ map: dial, side: T.DoubleSide, transparent: true })
     for (let i = 0; i < 4; i++) {
       const a = (i * Math.PI) / 2,
         mesh = new T.Mesh(new T.PlaneGeometry(3.45, 3.45), m)
@@ -288,11 +288,15 @@ export function architecture(scene, crest) {
     }
   flush()
   const lights = lamps.mesh(scene)
-  return (id) => {
-    lightMarket(id)
-    lights.material.emissive.set([0x161008, 0x171209, 0xffbc59, 0xffd582][id])
-    glow.value = [0, 0, 0.46, 1.4][id]
-    clockMat.map.dispose()
-    clockMat.map = clockTexture([8, 2.5, 6.25, 9][id], [0, 30, 15, 0][id])
+  return {
+    light(id) {
+      lightMarket(id)
+      lights.material.emissive.set([0x161008, 0x171209, 0xffbc59, 0xffd582][id])
+      glow.value = [0, 0, 0.46, 1.4][id]
+    },
+    setClock(minutes) {
+      drawClock(dial.image.getContext('2d'), minutes)
+      dial.needsUpdate = true
+    },
   }
 }

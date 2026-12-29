@@ -376,8 +376,8 @@ export function buildWest(scene) {
   const people = life(scene, westRoads, westFree),
     cars = traffic(scene, westRoads)
   return {
-    animate(t, x, z) {
-      people(t, x, z)
+    animate(t, x, z, busy) {
+      people(t, x, z, busy)
       cars(t, x, z)
       animateTeams(t)
       animateCrowd(t)

@@ -12,7 +12,7 @@ import {
 import musicUrl from './welcome.mp3'
 import { joinRoom } from './room.js'
 import { closet } from './closet.js'
-import { kingstonTime } from './kingston.js'
+import { kingstonTime, labelMinutes, campusBusy } from './kingston.js'
 import { buildWest, westMap } from './west.js'
 import { westStops, westExtra, westFree } from './westPlan.js'
 import { mainFree, onWest, setWest } from './map.js'
@@ -91,7 +91,7 @@ function init(crest) {
     west = new T.Group()
   scene.add(main, west)
   let campus
-  const changeLights = architecture(main, crest)
+  const { light: changeLights, setClock } = architecture(main, crest)
   parking(main)
   landscape(main)
   const player = walker(scene, cfg.appearance),
@@ -100,7 +100,7 @@ function init(crest) {
     animatePit = vicPit(main),
     animateTraffic = traffic(main),
     animate = (time, x, z) => {
-      animatePeople(time, x, z)
+      animatePeople(time, x, z, busy)
       animatePit(time, x, z, period === 3)
       animateTraffic(time, x, z)
     }
@@ -121,7 +121,21 @@ function init(crest) {
     lastMinute = minute
     const current = kingstonTime(now)
     if (current.period !== period) light(current.period)
-    $('#time span').textContent = current.label
+    showTime(current.label)
+  }
+  let busyMinute,
+    busy = 0
+  function showTime(label) {
+    $('#time span').textContent = label
+    setClock(labelMinutes(label))
+    syncCrowd(true)
+  }
+  function syncCrowd(force = false) {
+    const now = Date.now(),
+      minute = Math.floor(now / 60000)
+    if (minute === busyMinute && !force) return
+    busyMinute = minute
+    busy = campusBusy(now, automatic ? undefined : labelMinutes(times[period][1]))
   }
   function light(id) {
     period = id
@@ -143,6 +157,7 @@ function init(crest) {
     sun.color.set(k)
     sun.intensity = p
     ambient.groundColor.set(bounce)
+    showTime(label)
   }
   syncClock()
   // Geometry beyond the fog is invisible, so skip whole distant blocks.
@@ -644,7 +659,7 @@ function init(crest) {
       for (let { m, u, v, r } of culled)
         m.visible = (u - x) ** 2 + (v - z) ** 2 < (r + (flight.active ? 120 : 0)) ** 2
     }
-    if (onWest) campus.animate(elapsed, x, z)
+    if (onWest) campus.animate(elapsed, x, z, busy)
     else animate(elapsed, x, z)
     mini()
     marker()
@@ -1020,6 +1035,7 @@ function init(crest) {
     let dt = Math.min(0.07, (now - last) / 1000)
     last = now
     if (automatic) syncClock()
+    syncCrowd()
     if (!panel.open) {
       elapsed += dt
       step(dt)
