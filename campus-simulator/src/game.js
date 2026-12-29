@@ -24,6 +24,7 @@ import { life } from './life.js'
 import * as T from 'three'
 import { architecture } from './architecture.js'
 import { landscape, sky } from './outdoors.js'
+import { foliage, followSun } from './foliage.js'
 import { stops as mainStops, extra, ground, blocked, free, clamp, canvas, drawMap, mapPin } from './map.js'
 import { walker } from './walker.js'
 const $ = (s) => document.querySelector(s)
@@ -103,12 +104,14 @@ function init(crest) {
       animatePit(time, x, z, period === 3)
       animateTraffic(time, x, z)
     }
+  // Label, clock, zenith, horizon, sun, strength, sky light, strength, bounced light, lit cloud, cloud shade.
   const times = [
-    ['Morning', '8:00 AM', 0x67b1ee, 0xffe3b7, 0xffdeaa, 1.95, 0xfff6ee, 1.77],
-    ['Afternoon', '2:30 PM', 0x2789e1, 0xfff2d2, 0xffeed4, 2.14, 0xf3f8ff, 1.59],
-    ['Sunset', '6:15 PM', 0x756bd0, 0xffad6c, 0xff9347, 2.55, 0xffafba, 1.17],
-    ['Night', '9:00 PM', 0x091743, 0x465880, 0xadbfff, 0.71, 0x97acff, 0.81],
+    ['Morning', '8:00 AM', 0x4f9fe6, 0xffe2b8, 0xffdcab, 2.6, 0xe6ecff, 1.6, 0xd9c9b6, 0xfff6e6, 0xb7bcd8],
+    ['Afternoon', '2:30 PM', 0x2478d6, 0xdcebf2, 0xfff3e0, 2.75, 0xe8eeff, 1.6, 0xd6d1c6, 0xffffff, 0x9db4d6],
+    ['Sunset', '6:15 PM', 0x5a55b8, 0xffa566, 0xff9350, 3.1, 0xd0b4ea, 1.3, 0xc9938a, 0xffd2a8, 0x9a6ba6],
+    ['Night', '9:00 PM', 0x060f30, 0x2c3e6b, 0xa9c0ff, 0.85, 0x7f96e0, 0.95, 0x5c5c96, 0x5a6b9c, 0x1f2b52],
   ]
+  const sunHeight = () => [44, 77, 26, 78][period]
   let period, lastMinute
   let automatic = true
   function syncClock() {
@@ -124,17 +127,22 @@ function init(crest) {
     period = id
     changeLights(id)
     campus?.light(id)
-    const [, label, top, fog, k, p, h, l] = times[id]
+    const [, label, top, fog, k, p, h, l, bounce, cloud, shade] = times[id]
     $('#time span').textContent = label
     use('#time', id === 3 ? 'moon' : 'sun')
     skyMat.uniforms.zenith.value.set(top)
     skyMat.uniforms.horizon.value.set(fog)
+    skyMat.uniforms.sunColor.value.set(k)
+    skyMat.uniforms.sunDir.value.set(-79, sunHeight(), -44).normalize()
+    skyMat.uniforms.cloudColor.value.set(cloud)
+    skyMat.uniforms.cloudShade.value.set(shade)
+    skyMat.uniforms.night.value = id === 3 ? 1 : 0
     scene.fog.color.set(fog)
     ambient.color.set(h)
     ambient.intensity = l
     sun.color.set(k)
     sun.intensity = p
-    ambient.groundColor.set(id === 3 ? 0x8077ba : id === 2 ? 0xbb9abf : 0xddd9ff)
+    ambient.groundColor.set(bounce)
   }
   syncClock()
   // Geometry beyond the fog is invisible, so skip whole distant blocks.
@@ -628,8 +636,8 @@ function init(crest) {
     fight?.update(dt, elapsed, x, z, crouch)
     dome.position.copy(camera.position)
     clouds.rotation.y = elapsed * 0.002
-    sun.target.position.set(x, y, z)
-    sun.position.set(x - 79, y + [44, 77, 26, 78][period], z - 44)
+    foliage(elapsed, x, z, cfg.quality)
+    followSun(sun, skyMat.uniforms.sunDir.value, x + ux * 22, y, z + uz * 22)
     if (!onWest && Math.abs(x - lastX) + Math.abs(z - lastZ) > 6) {
       lastX = x
       lastZ = z

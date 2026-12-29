@@ -1,6 +1,7 @@
 import { tindall } from './snowRules.js'
-import { Vector4 } from 'three'
+import { Vector3, Vector4 } from 'three'
 import { batch, paint } from './mesh.js'
+import { GRADE, lamplight, night } from './foliage.js'
 import { addBlock, ground } from './map.js'
 
 // Outlined varsity Q, in the same local coordinates for the turf and the ARC fascia.
@@ -47,6 +48,10 @@ export function onTrack(x, z, margin = 0) {
     v = (z - s.z) * a - (x - s.x) * b
   return Math.hypot(Math.max(0, Math.abs(u) - 34), v) < 37 + margin
 }
+export const trackRing = Array.from({ length: 48 }, (_, i) => {
+  const a = (i * Math.PI) / 24
+  return local(sites[1], 34 * Math.sign(Math.cos(a)) + 37 * Math.cos(a), 37 * Math.sin(a))
+})
 function drawTurf(c, rugby) {
   c.translate(1024, 640)
   c.scale(12.8, 12.8)
@@ -141,9 +146,20 @@ function drawTurf(c, rugby) {
 export function applyTurf(mat, detail) {
   const textures = sites.map((s) => paint(2048, (c) => drawTurf(c, s.rugby), 1280))
   mat.onBeforeCompile = (shader) => {
-    shader.uniforms.detail = { value: detail }
-    let declarations = 'uniform sampler2D detail;\n'
-    let surface = '#include <map_fragment>\nvec2 groundXZ=(vMapUv-.5)*vec2(1200.,-1200.);\n'
+    Object.assign(shader.uniforms, {
+      detail: { value: detail },
+      grade: { value: new Vector3(...GRADE) },
+      night,
+    })
+    let declarations = 'uniform sampler2D detail; uniform vec3 grade; uniform float night;\n' + lamplight
+    let surface = `vec2 groundXZ=(vMapUv-.5)*vec2(1200.,-1200.);
+// Underfoot the painted map is coarse: fray the edges of the lawns and crisp up the kerbs.
+vec3 plain=texture2D(map,vMapUv).rgb,wide=texture2D(map,vMapUv,3.).rgb;
+float verge=smoothstep(.05,.16,plain.g-plain.b)*smoothstep(-.07,.0,plain.g-plain.r);
+vec2 fray=(texture2D(detail,groundXZ*.31).rg-vec2(.51,.57))*vec2(.0011,-.0011)*verge;
+diffuseColor*=texture2D(map,vMapUv+fray);
+diffuseColor.rgb=clamp(diffuseColor.rgb+(plain-wide)*.8*(1.-verge),0.,.9);
+`
     sites.forEach(({ x, z, angle }, i) => {
       const key = 'turf' + i
       shader.uniforms[key] = { value: textures[i] }
@@ -166,8 +182,11 @@ float lawn=smoothstep(.018,.095,diffuseColor.g-diffuseColor.r)*smoothstep(.04,.1
 vec3 grain=texture2D(detail,groundXZ*.37).rgb;
 float patches=sin(groundXZ.x*.14+sin(groundXZ.y*.21))*sin(groundXZ.y*.12+cos(groundXZ.x*.19));
 float mowing=sin((groundXZ.x+groundXZ.y*.32)*.46);
-diffuseColor.rgb*=mix(vec3(.97),grain*1.27,lawn);
+// Paving gets a fine aggregate and broad weathering in place of the blades.
+float grit=texture2D(detail,groundXZ*.83).g+texture2D(detail,groundXZ.yx*.09).g;
+diffuseColor.rgb*=mix(vec3(.74+grit*.36+patches*.03),grain*1.27*grade,lawn);
 diffuseColor.rgb*=1.+lawn*(patches*.12+mowing*.045);
+totalEmissiveRadiance+=diffuseColor.rgb*lamplight(groundXZ);
 `,
       )
   }

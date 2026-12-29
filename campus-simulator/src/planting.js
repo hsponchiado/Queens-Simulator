@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { batch, paint } from './mesh.js'
+import { leafy } from './foliage.js'
 import { ground, randGen, ellis } from './map.js'
 
 // Leaf clusters on the masonry, with the stems and autumn colours generated locally.
@@ -131,20 +132,16 @@ export function planting(scene, facade) {
       for (let k = 0; k < 2; k++) {
         let X = a + (rnd() - 0.5) * 0.51,
           Z = b + (rnd() - 0.5) * 0.54
-        shrubs.push([X, ground(X, Z) + 0.31 * height, Z, r, (k === 0 ? 0.5 : 0.8) * height * r])
+        const w = r,
+          h = (k === 0 ? 0.5 : 0.8) * height * r,
+          y = ground(X, Z)
+        shrubs.push({ x: X, y: y + 0.31 * height, z: Z, w: w * 1.12, h: h * 1.3, crown: [X, y, Z, height] })
       }
     }
   }
-  const m = new T.InstancedMesh(new T.DodecahedronGeometry(1), new T.MeshLambertMaterial(), shrubs.length)
-  const temp = new T.Object3D()
-  shrubs.forEach(([x, y, z, w, h], i) => {
-    temp.position.set(x, y, z)
-    temp.rotation.y = rnd() * 6
-    temp.scale.set(w, h, w * 0.84)
-    temp.updateMatrix()
-    m.setMatrixAt(i, temp.matrix)
-    m.setColorAt(i, new T.Color([0x5b792d, 0x465e31, 0x68813b, 0x718831, 0x405933][(rnd() * 5) | 0]))
-  })
-  m.castShadow = m.receiveShadow = true
-  scene.add(m)
+  for (const shrub of shrubs) {
+    shrub.turn = rnd() * 6
+    shrub.color = new T.Color([0x5b792d, 0x465e31, 0x68813b, 0x718831, 0x405933][(rnd() * 5) | 0])
+  }
+  leafy(scene, shrubs, true)
 }

@@ -1,7 +1,8 @@
 import { divisionPaving } from './divisionLot.js'
-import { applyTurf, posts, nixonBleachers, onTrack } from './fields.js'
+import { applyTurf, posts, nixonBleachers, onTrack, trackRing } from './fields.js'
 import * as T from 'three'
 import { batch, tex, paint } from './mesh.js'
+import { lawn, lawnMask, leafy, night, wind } from './foliage.js'
 import {
   ground,
   beamish,
@@ -23,6 +24,7 @@ import {
   blocked,
   addBlock,
   box,
+  clamp,
 } from './map.js'
 const rnd = randGen(235)
 export function landscape(scene) {
@@ -300,10 +302,13 @@ export function landscape(scene) {
   const c = map.getContext('2d')
   const pixels = c.getImageData(0, 0, size, size).data
   const pitches = land.filter(([kind]) => kind === 'pitch')
+  const green = (r, g, b) => g > r && b < 148 && r > 125
+  // Dry yellow patches are still lawn, unlike the kerbs beside them.
+  const blades = (r, g, b) => g > r * 0.94 && b < g * 0.72 && r > 90
   function isGrass(x, z) {
     if (onTrack(x, z) || pitches.some(([, ring]) => inside(x, z, ring))) return false
     const i = 4 * (Math.floor(res * (z + 600)) * size + Math.floor(res * (x + 600)))
-    return pixels[i + 1] > pixels[i] && pixels[i + 2] < 148 && pixels[i] > 125
+    return green(pixels[i], pixels[i + 1], pixels[i + 2])
   }
   const detail = paint(512, (c) => {
     c.fillStyle = '#8d9768'
@@ -325,11 +330,14 @@ export function landscape(scene) {
   const pos = floor.attributes.position
   for (let i = 0; i < pos.count; i++) pos.setY(i, terrain(pos.getX(i), pos.getZ(i)))
   floor.computeVertexNormals()
-  const mat = new T.MeshLambertMaterial({ map: tex(map), alphaTest: 0.5 })
+  const surface = tex(map)
+  const mat = new T.MeshLambertMaterial({ map: surface, alphaTest: 0.5 })
   applyTurf(mat, detail)
   const field = new T.Mesh(floor, mat)
   field.receiveShadow = true
   scene.add(field)
+  const solids = [...buildings.map(([, , p]) => p), ...land.map(([, p]) => p), trackRing]
+  lawn(scene, surface, 1200, lawnMask(pixels, 1200, blades, solids), true)
   const waterplane = new T.Mesh(new T.PlaneGeometry(2400, 1200), new T.MeshBasicMaterial({ color: 0x74bfd0 }))
   waterplane.rotation.x = -Math.PI / 2
   waterplane.position.set(0, -16.39, 712)
@@ -374,9 +382,7 @@ export function landscape(scene) {
     c.fillRect(x - r, z - r, 2 * r, 2 * r)
   }
   const planted = [],
-    parts = new Map(),
-    geom = new T.DodecahedronGeometry(1, 0),
-    dummy = new T.Object3D()
+    parts = new Map()
   const palette = [0xffb31d, 0xe75c20, 0xbac632, 0xcb3925, 0xf28918, 0xffcc38, 0x83ac3e, 0x519453, 0xef7036]
   function cluster(x, z) {
     const key = Math.floor(x / 130) + 100 * Math.floor(z / 130)
@@ -434,25 +440,30 @@ export function landscape(scene) {
         trunks.quad(t(-0.21, 0), t(0.21, 0), t(0.09, 1), t(-0.09, 1), 0x523128)
       }
     }
+    // Vary the habit by location: round, upright or spreading, always inside the same envelope.
+    const [wide, tall] = [
+      [1, 1],
+      [0.78, 1.14],
+      [1.08, 0.86],
+    ][Math.abs(Math.floor(x * 7 + z * 13)) % 3]
+    const crown = [x, y + h * 0.7, z, h * 0.4]
     const count = h > 9 ? 12 : 8
     for (let j = 0; j < count; j++) {
       const a = j * 2.399,
-        dist = j ? h * (0.11 + rnd() * 0.107) : 0,
-        r = h * (0.154 + rnd() * 0.095)
-      dummy.position.set(
-        x + Math.sin(a) * dist,
-        y + h * (j ? 0.52 + rnd() * 0.28 : 0.86),
-        z + Math.cos(a) * dist,
-      )
-      dummy.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3)
-      dummy.scale.set(r, r * (1 + rnd() * 0.38), r)
-      dummy.updateMatrix()
-      foliage.push([
-        dummy.matrix.clone(),
-        new T.Color(color)
-          .offsetHSL((rnd() - 0.5) * 0.034, 0.01, (rnd() - 0.5) * 0.11)
-          .multiplyScalar(j ? 0.74 + rnd() * 0.36 : 1.08),
-      ])
+        dist = j ? h * wide * (0.14 + rnd() * 0.1) : 0,
+        r = h * (0.13 + rnd() * 0.08)
+      const puff = {
+        x: x + Math.sin(a) * dist,
+        y: y + h * (0.7 + (j ? rnd() * 0.32 - 0.19 : 0.17) * tall),
+        z: z + Math.cos(a) * dist,
+        turn: rnd() * 3 + rnd() * 3 + rnd() * 3,
+        w: r,
+        h: r * (0.9 + rnd() * 0.3),
+        crown,
+        color: new T.Color(color).offsetHSL((rnd() - 0.25) * 0.045, 0.01, (rnd() - 0.5) * 0.09),
+      }
+      if (j) puff.color.multiplyScalar(0.84 + rnd() * 0.3)
+      foliage.push(puff)
     }
   }
   for (let p of [
@@ -484,13 +495,7 @@ export function landscape(scene) {
   plant(156.61, -283.91, 5.54, 0xadbd54, true)
   for (let { foliage, trunks } of parts.values()) {
     trunks.mesh(scene)
-    const m = new T.InstancedMesh(geom, new T.MeshLambertMaterial({ flatShading: true }), foliage.length)
-    foliage.forEach(([mat, col], i) => {
-      m.setMatrixAt(i, mat)
-      m.setColorAt(i, col)
-    })
-    m.castShadow = m.receiveShadow = true
-    scene.add(m)
+    leafy(scene, foliage)
   }
   // Little copper and yellow leaves on the paths
   const b = batch()
@@ -514,40 +519,199 @@ export function landscape(scene) {
     }
   b.mesh(scene).castShadow = false
 }
+// Four towering clouds modelled as heaps of lit spheres with a noisy outline.
+// Red carries the light and green the coverage, so the sky can recolour lit and shaded sides.
+function cumulus() {
+  const r = randGen(77),
+    n = 512,
+    grid = Array.from({ length: 1024 }, r)
+  const smooth = (t) => t * t * (3 - 2 * t)
+  function noise(x, y) {
+    const i = Math.floor(x),
+      j = Math.floor(y),
+      a = smooth(x - i),
+      at = (u, v) => grid[((v & 31) << 5) | (u & 31)]
+    const top = at(i, j) + (at(i + 1, j) - at(i, j)) * a,
+      low = at(i, j + 1) + (at(i + 1, j + 1) - at(i, j + 1)) * a
+    return top + (low - top) * smooth(y - j)
+  }
+  const fray = (x, y) => (noise(x / 30, y / 30) - 0.5) * 13 + (noise(x / 9, y / 9) - 0.5) * 9
+  const drift = new Float32Array(n * n)
+  for (let i = 0; i < n * n; i++) drift[i] = fray(i % n, Math.floor(i / n))
+  return paint(2 * n, (c) => {
+    for (let k = 0; k < 4; k++) {
+      const depth = new Float32Array(n * n),
+        image = c.createImageData(n, n)
+      for (let i = 3; i < image.data.length; i += 4) image.data[i] = 255
+      const ball = (x, y, z, size, level) => {
+        for (let j = Math.max(0, Math.floor(y - size - 25)); j < Math.min(n, y + size + 25); j++)
+          for (let i = Math.max(0, Math.floor(x - size - 25)); i < Math.min(n, x + size + 25); i++) {
+            const p = j * n + i,
+              u = (i + drift[p] - x) / size,
+              v = (j + drift[(p + 9999) % (n * n)] - y) / size,
+              q = 1 - u * u - v * v
+            if (q <= 0) continue
+            const w = Math.sqrt(q),
+              tone = 0.42 - 0.3 * u - 0.5 * v + 0.16 * w - (0.3 * (j - 150)) / 260
+            image.data[4 * p + 1] = Math.max(
+              image.data[4 * p + 1],
+              255 *
+                smooth(Math.min(1, q * 2.4)) *
+                smooth(clamp((425 - j - drift[p]) / 50, 0, 1)) *
+                smooth(clamp((250 - Math.abs(i - 256)) / 40, 0, 1)),
+            )
+            const near = z + w * size - depth[p]
+            if (near <= 0) continue
+            depth[p] += near
+            // Blend across each crease for a brushed rather than a faceted surface.
+            const mix = depth[p] === near ? 1 : Math.min(1, near / 16)
+            image.data[4 * p] += (255 * clamp(tone, 0, 1) - image.data[4 * p]) * mix
+          }
+        if (level)
+          for (let i = 0; i < 6; i++) {
+            const a = -0.35 - r() * 2.45
+            ball(
+              x + Math.cos(a) * size * 0.82,
+              y + Math.sin(a) * size * 0.7,
+              z + (r() - 0.3) * size * 0.8,
+              size * (0.36 + r() * 0.22),
+              level - 1,
+            )
+          }
+      }
+      const peak = [250, 190, 310, 225][k]
+      for (let i = 0; i < 7; i++) {
+        const x = 95 + i * 54,
+          tall = Math.exp(-(((x - peak) / [95, 120, 80, 150][k]) ** 2))
+        for (let y = 395; y > 380 - tall * [215, 120, 170, 75][k]; y -= 48)
+          ball(x + (r() - 0.5) * 24, y, 60 * tall, 34 + tall * 34, 2)
+      }
+      c.putImageData(image, (k % 2) * n, (k >> 1) * n)
+    }
+  })
+}
+function wisps() {
+  const r = randGen(501)
+  const t = paint(512, (c) => {
+    c.fillStyle = '#000'
+    c.fillRect(0, 0, 512, 512)
+    for (let i = 0; i < 520; i++) {
+      const x = r() * 512,
+        y = r() * 512,
+        w = 26 + r() * 70,
+        k = 0.12 + r() * 0.25
+      for (const a of [-512, 0, 512])
+        for (const b of [-512, 0, 512]) {
+          if (Math.abs(x + a - 256) > 360 || Math.abs(y + b - 256) > 360) continue
+          c.save()
+          c.translate(x + a, y + b + 26 * Math.sin((x / 512) * 6.283))
+          c.scale(1, k)
+          const g = c.createRadialGradient(0, 0, 0, 0, 0, w)
+          g.addColorStop(0, i % 3 ? '#ffffff24' : '#00000030')
+          g.addColorStop(1, i % 3 ? '#ffffff00' : '#00000000')
+          c.fillStyle = g
+          c.fillRect(-w, -w, 2 * w, 2 * w)
+          c.restore()
+        }
+    }
+  })
+  t.wrapS = t.wrapT = T.RepeatWrapping
+  return t
+}
 export function sky(scene) {
+  // The old clouds drew these numbers before the trees did. Skip them to keep every tree in place.
+  for (let i = 0; i < 540; i++) rnd()
+  const uniforms = {
+    zenith: { value: new T.Color(0x3589db) },
+    horizon: { value: new T.Color(0xfff4d1) },
+    sunColor: { value: new T.Color(0xffedc9) },
+    sunDir: { value: new T.Vector3(0, 1, 0) },
+    cloudColor: { value: new T.Color(0xffffff) },
+    cloudShade: { value: new T.Color(0x9fb2d0) },
+    cloudOpacity: { value: 1 },
+    night,
+    wind,
+  }
   const material = new T.ShaderMaterial({
-    uniforms: { zenith: { value: new T.Color(0x3589db) }, horizon: { value: new T.Color(0xfff4d1) } },
+    uniforms: { ...uniforms, wisps: { value: wisps() } },
     side: T.BackSide,
     depthWrite: false,
     vertexShader:
       'varying vec3 v; void main(){ v=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `uniform vec3 zenith,horizon; varying vec3 v;
-    void main(){float h=max(normalize(v).y,0.);gl_FragColor=vec4(mix(horizon,zenith,1.-exp(-4.2*h)),1.);
-    #include <colorspace_fragment>
+    fragmentShader: `uniform vec3 zenith,horizon,sunColor,sunDir,cloudColor; uniform float night,wind,cloudOpacity;
+    uniform sampler2D wisps; varying vec3 v;
+    void main(){
+      vec3 d=normalize(v); float h=max(d.y,0.),s=max(dot(d,sunDir),0.);
+      vec3 k=mix(horizon,zenith,1.-exp(-3.6*h));
+      k=mix(k,zenith*.72,smoothstep(.35,1.,h)*.6);
+      // Warm the air around the sun, most of all near the horizon.
+      k+=sunColor*(pow(s,6.)*.16*(1.-h)+pow(s,48.)*.22)*(1.-night*.75);
+      vec2 cell=d.xz/(1.+d.y)*210.,id=floor(cell);
+      vec3 star=fract(sin(vec3(dot(id,vec2(127.1,311.7)),dot(id,vec2(269.5,183.3)),dot(id,vec2(419.2,371.9))))*43758.5453);
+      float twinkle=.7+.3*sin(wind*(1.+star.y*2.)+star.x*40.);
+      k+=night*smoothstep(.02,.3,h)*step(.965,star.z)*twinkle*(.2+1.1*star.x*star.x)*smoothstep(.26,.04,distance(fract(cell),.3+.4*star.xy));
+      vec2 u=d.xz/(d.y+.16);
+      float w=texture2D(wisps,u*.16+wind*vec2(.0011,.0006)).r*1.25+texture2D(wisps,u.yx*.37-wind*vec2(.0008,.0017)).r*.5;
+      w=smoothstep(.42,1.05,w)*smoothstep(.02,.3,h)*cloudOpacity;
+      k=mix(k,cloudColor,w*.62*(1.-night*.55));
+      // A crisp disc: the sun by day, a softly mottled moon at night.
+      float disc=smoothstep(mix(.99925,.9994,night),mix(.9995,.99955,night),dot(d,sunDir));
+      float craters=.86+.14*sin(d.x*190.+sin(d.y*230.))*sin(d.z*210.);
+      k=mix(k,mix(sunColor*1.15+.12,vec3(.95,.96,1.)*craters,night),disc*(1.-w*.6));
+      gl_FragColor=vec4(k,1.);
+      #include <colorspace_fragment>
     }`,
   })
   const sky = new T.Mesh(new T.SphereGeometry(680, 36, 24), material)
-  sky.renderOrder = -10
+  // Fill only the pixels that no building or tree has covered.
+  sky.renderOrder = 10
   scene.add(sky)
   const group = new T.Group(),
-    cloud = new T.DodecahedronGeometry(1, 1),
-    cm = new T.MeshLambertMaterial({ color: 0xfff8ec, fog: false })
-  const clouds = new T.InstancedMesh(cloud, cm, 180),
-    temp = new T.Object3D()
-  for (let i = 0; i < 180; i++) {
-    const a = ((i / 10) | 0) * 0.35,
-      d = 440 + rnd() * 23,
-      w = ((i % 10) - 5) * 10,
-      h = 8 + rnd() * 18
-    temp.position.set(
-      Math.sin(a) * d + w * Math.cos(a),
-      75 + Math.sin(((i / 10) | 0) * 43) * 44 + h * 0.5,
-      Math.cos(a) * d - w * Math.sin(a),
-    )
-    temp.scale.set(18 + rnd() * 19, h * 0.7, 23)
-    temp.updateMatrix()
-    clouds.setMatrixAt(i, temp.matrix)
+    r = randGen(31),
+    dummy = new T.Object3D(),
+    count = 27
+  const card = new T.PlaneGeometry(1, 1)
+  const clouds = new T.InstancedMesh(
+    card,
+    new T.ShaderMaterial({
+      uniforms: { ...uniforms, map: { value: cumulus() } },
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `attribute float kind; varying vec2 vUv; varying vec3 v;
+      void main(){ vUv=(uv+vec2(mod(kind,2.),1.-floor(kind/2.)))*.5;
+      vec4 p=instanceMatrix*vec4(position,1.); v=(modelMatrix*p).xyz-cameraPosition;
+      gl_Position=projectionMatrix*modelViewMatrix*p; }`,
+      fragmentShader: `uniform sampler2D map; uniform vec3 cloudColor,cloudShade,horizon,sunColor,sunDir;
+      uniform float cloudOpacity; varying vec2 vUv; varying vec3 v;
+      void main(){
+        vec4 t=texture2D(map,vUv); vec3 d=normalize(v);
+        vec3 k=mix(cloudShade,cloudColor,smoothstep(.08,.6,t.r));
+        k+=sunColor*pow(max(dot(d,sunDir),0.),12.)*.3;
+        k=mix(horizon,k,smoothstep(-.02,.2,d.y)*.8+.12);
+        gl_FragColor=vec4(k,t.g*cloudOpacity);
+        #include <colorspace_fragment>
+      }`,
+    }),
+    count,
+  )
+  const kinds = new Float32Array(count)
+  for (let i = 0; i < count; i++) {
+    const high = i % 3 === 0,
+      a = (i / count) * 6.283 + (r() - 0.5) * 0.25,
+      d = high ? 430 : 520 - i,
+      w = (high ? 170 : 300) + r() * 170,
+      h = w * (high ? 0.62 : 0.86)
+    kinds[i] = high ? 1 + 2 * (i % 2) : (i * 7) % 4
+    dummy.position.set(Math.sin(a) * d, (high ? 130 + r() * 90 : 4 + r() * 26) + h * 0.3, Math.cos(a) * d)
+    dummy.lookAt(0, dummy.position.y, 0)
+    dummy.scale.set(w * (r() < 0.5 ? -1 : 1), h, 1)
+    dummy.updateMatrix()
+    clouds.setMatrixAt(i, dummy.matrix)
   }
+  card.setAttribute('kind', new T.InstancedBufferAttribute(kinds, 1))
+  clouds.material.side = T.DoubleSide
+  clouds.frustumCulled = false
+  clouds.renderOrder = -9
   group.add(clouds)
   sky.add(group)
   return { sky, group, material }

@@ -6,6 +6,7 @@ import * as T from 'three'
 import { batch, masonry, paint, white } from './mesh.js'
 import { path, box, randGen, segmentDistance } from './map.js'
 import { life } from './life.js'
+import { lawn, lawnMask, leafy } from './foliage.js'
 import { traffic, frame } from './traffic.js'
 import { parkedCar } from './divisionLot.js'
 import {
@@ -115,6 +116,17 @@ export function buildWest(scene) {
     surface(c, false)
   })
 
+  // Mown practice turf, lots, buildings and the whole stadium stay clear of long grass.
+  const pixels = texture.image.getContext('2d').getImageData(0, 0, 4096, 4096).data
+  const solids = [...pitches, ...lots, ...footprints].map(([x, z, w, d]) => box(x, z, w, d))
+  solids.push(box(bowl.x, bowl.z + 10, 2 * (bowl.halfWidth + bank) + 14, 2 * (bowl.halfLength + bank) + 46))
+  lawn(
+    scene,
+    texture,
+    704,
+    lawnMask(pixels, 704, (r, g, b) => g > r + 6 && g > b + 30, solids),
+  )
+
   // Cut through both the textured ground and the distant grass fallback.
   const { x, z, halfWidth: w, halfLength: d } = bowl
   const apron = batch()
@@ -180,6 +192,7 @@ export function buildWest(scene) {
     scene.add(m)
   }
   stadium({ scene, solid, glass, sign, lights })
+  const shrubs = []
   const animateTeams = footballTeams(scene)
   const animateCrowd = richardsonCrowd(scene)
   for (const [x, z, w, d, h, kind] of halls) {
@@ -235,15 +248,16 @@ export function buildWest(scene) {
         const u = x + side * 5
         cube(u, 0.18, front + 6, 2.5, 0.36, 6, 0xb9ada1)
         for (let i = 0; i < 8; i++)
-          rod(
-            u + 0.33 * Math.sin(i),
-            0.36,
-            front + 3.35 + i * 0.74,
-            0.91,
-            0.6 + (i % 3) * 0.12,
-            i % 2 ? 0x587038 : 0x738b3e,
-            0.55,
-          )
+          shrubs.push({
+            x: u + 0.33 * Math.sin(i),
+            y: 0.62,
+            z: front + 3.35 + i * 0.74,
+            w: 0.91,
+            h: 0.45 + (i % 3) * 0.12,
+            turn: i,
+            color: new T.Color(i % 2 ? 0x587038 : 0x738b3e),
+            crown: [u, 0.36, front + 3.35 + i * 0.74, 0.9],
+          })
         cube(x + side * 4, 0.52, front + 11, 0.6, 0.14, 3, 0x97512e)
         for (let t of [-1, 1]) cube(x + side * 4, 0.25, front + 11 + t, 0.51, 0.5, 0.11, navy)
       }
@@ -286,10 +300,9 @@ export function buildWest(scene) {
         obstacles.push([a, b, 2, 4.8])
       }
   }
-  const leaves = new T.InstancedMesh(new T.DodecahedronGeometry(1), new T.MeshLambertMaterial(), 1800)
-  const obj = new T.Object3D()
-  let n = 0
-  for (let i = 0; i < 1100 && n < 1800; i++) {
+  const crowns = [],
+    puffs = randGen(612)
+  for (let i = 0; i < 1100 && crowns.length < 600; i++) {
     const x = rnd() * 610 - 305,
       z = rnd() * 690 - 345
     if (
@@ -307,18 +320,32 @@ export function buildWest(scene) {
       k = [0xd89718, 0xca4b23, 0x799637, 0xa9b536, 0xaf3433][Math.floor(rnd() * 5)]
     rod(x, 0, z, 0.24, h * 0.8, 0x624132, 0.1)
     obstacles.push([x, z, 0.52, 0.52])
-    for (let j = -1; j <= 1; j++) {
-      obj.position.set(x + j * h * 0.13, h * (j ? 0.62 : 0.84), z + rnd() - 0.5)
-      obj.scale.setScalar(h * 0.25)
-      obj.rotation.y = rnd() * 6
-      obj.updateMatrix()
-      leaves.setMatrixAt(n, obj.matrix)
-      leaves.setColorAt(n++, new T.Color(k))
-    }
+    // Keep the seeded sequence that places the remaining trees and lamps.
+    crowns.push([x, z, h, k])
+    for (let j = 0; j < 6; j++) rnd()
   }
-  leaves.count = n
-  leaves.castShadow = true
-  scene.add(leaves)
+  const foliage = crowns.flatMap(([x, z, h, k]) => {
+    const wide = 0.8 + puffs() * 0.35
+    return Array.from({ length: 8 }, (_, j) => {
+      const a = j * 2.399,
+        dist = j ? h * wide * (0.13 + puffs() * 0.1) : 0,
+        r = h * (0.15 + puffs() * 0.07)
+      return {
+        x: x + Math.sin(a) * dist,
+        y: h * (j ? 0.55 + puffs() * 0.3 : 0.88),
+        z: z + Math.cos(a) * dist,
+        w: r,
+        h: r,
+        turn: puffs() * 6,
+        crown: [x, h * 0.7, z, h * 0.4],
+        color: new T.Color(k)
+          .offsetHSL((puffs() - 0.25) * 0.045, 0, (puffs() - 0.5) * 0.09)
+          .multiplyScalar(0.84 + puffs() * 0.3),
+      }
+    })
+  })
+  leafy(scene, foliage)
+  leafy(scene, shrubs, true)
   for (const [width, line] of westRoads)
     if (width === 4)
       for (let i = 1; i < line.length; i++) {
