@@ -1,39 +1,100 @@
 import * as T from 'three'
+import { gaels } from './fields.js'
 import { paint } from './mesh.js'
 import { bowl, westGround } from './westPlan.js'
 
-export function finalScore(scene, x, y, z) {
-  const texture = paint(
-    1024,
-    (c) => {
-      c.fillStyle = '#101a2a'
-      c.fillRect(0, 0, 1024, 448)
-      c.textAlign = 'center'
-      c.textBaseline = 'middle'
-      c.fillStyle = '#142d56'
-      c.fillRect(24, 104, 476, 318)
-      c.fillStyle = '#38205e'
-      c.fillRect(524, 104, 476, 318)
-      c.fillStyle = '#e7ebf0'
-      c.font = 'bold 46px Arial'
-      c.fillText('RICHARDSON STADIUM  ·  FINAL', 512, 56)
-      c.font = 'bold 62px Arial'
-      c.fillStyle = '#ffd066'
-      c.fillText('QUEEN’S', 262, 164)
-      c.fillStyle = '#e2cbff'
-      c.fillText('WESTERN', 762, 164)
-      c.font = 'bold 200px Arial'
-      c.fillStyle = '#ffd066'
-      c.fillText('45', 262, 308)
-      c.fillStyle = '#f1e8fa'
-      c.fillText('7', 762, 308)
-    },
-    448,
-  )
-  const display = new T.Mesh(new T.PlaneGeometry(14, 6.12), new T.MeshBasicMaterial({ map: texture }))
-  display.position.set(x, y, z)
-  display.rotation.y = Math.PI
-  scene.add(display)
+export function videoBoard(scene, x, y, z) {
+  const screen = (width, height, h, up, draw) => {
+    const map = paint(1024, draw, h)
+    const display = new T.Mesh(
+      new T.PlaneGeometry(width, height),
+      new T.MeshBasicMaterial({ map, transparent: up > 0, side: T.DoubleSide }),
+    )
+    display.position.set(x, y + up, z)
+    display.rotation.y = Math.PI
+    scene.add(display)
+  }
+  screen(15, 10.8, 736, 0, (c) => {
+    c.fillStyle = '#141d2b'
+    c.fillRect(0, 0, 1024, 736)
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    // The big picture, between two sponsor columns.
+    const sky = c.createLinearGradient(0, 14, 0, 450)
+    sky.addColorStop(0, '#17305c')
+    sky.addColorStop(1, '#2d5aa0')
+    c.fillStyle = sky
+    c.fillRect(150, 14, 724, 436)
+    for (const [k, a] of [
+      ['#c62841', 150],
+      ['#ffbc19', 200],
+    ]) {
+      c.fillStyle = k
+      c.beginPath()
+      c.moveTo(a, 450)
+      c.lineTo(a + 170, 14)
+      c.lineTo(a + 205, 14)
+      c.lineTo(a + 35, 450)
+      c.fill()
+    }
+    gaels(c, 512, 178, 130)
+    c.fillStyle = '#ffd066'
+    c.font = '900 104px Arial'
+    c.fillText('GAELS WIN', 540, 372, 600)
+    c.fillStyle = '#ffd066'
+    c.font = 'bold 44px Arial'
+    for (const [u, text] of [
+      [75, 'GO GAELS'],
+      [949, 'CHA GHEILL'],
+    ]) {
+      c.save()
+      c.translate(u, 232)
+      c.rotate(-Math.PI / 2)
+      c.fillText(text, 0, 0, 400)
+      c.restore()
+    }
+    c.strokeStyle = '#f2b234'
+    c.lineWidth = 5
+    c.strokeRect(6, 462, 1012, 150)
+    c.strokeRect(6, 612, 1012, 118)
+    for (const [text, u, v, size, k] of [
+      ['QUEEN’S', 190, 495, 46, '#f2b234'],
+      ['WESTERN', 834, 495, 46, '#f2b234'],
+      ['45', 190, 566, 82, '#ff4b33'],
+      ['7', 834, 566, 82, '#ff4b33'],
+      ['0:00', 512, 540, 100, '#ff4b33'],
+      ['DOWN', 130, 638, 32, '#f2b234'],
+      ['TO GO', 330, 638, 32, '#f2b234'],
+      ['BALL ON', 690, 638, 32, '#f2b234'],
+      ['QTR', 890, 638, 32, '#f2b234'],
+      ['FINAL', 512, 672, 58, '#f2b234'],
+      ['1', 130, 692, 62, '#ff4b33'],
+      ['10', 330, 692, 62, '#ff4b33'],
+      ['35', 690, 692, 62, '#ff4b33'],
+      ['4', 890, 692, 62, '#ff4b33'],
+    ]) {
+      c.fillStyle = k
+      c.font = 'bold ' + size + 'px Arial'
+      c.fillText(text, u, v)
+    }
+  })
+  // Lettering standing on the truss.
+  screen(11, 1.7, 158, 7.1, (c) => {
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.font = '900 112px Arial'
+    c.lineWidth = 12
+    c.strokeStyle = '#17305c'
+    c.fillStyle = '#d9b56a'
+    for (const [text, u] of [
+      ['HOME OF', 245],
+      ['GAELS', 800],
+    ]) {
+      c.strokeText(text, u, 84, 440)
+      c.fillText(text, u, 84, 440)
+    }
+    gaels(c, 560, 79, 74)
+  })
 }
 
 export function footballTeams(scene) {

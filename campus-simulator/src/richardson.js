@@ -1,4 +1,4 @@
-import { finalScore } from './richardsonTeams.js'
+import { videoBoard } from './richardsonTeams.js'
 import { gaels } from './fields.js'
 import { batch, paint, white } from './mesh.js'
 import {
@@ -614,5 +614,5 @@ function southStand(scene, solid) {
     cube(a, (13.9 + arch(i)) / 2, z, 0.09, arch(i) - 13.9, 0.09, steel)
   }
   obstacles.push([x, z, 14, 1.4])
-  finalScore(scene, x, 8.4, z - 0.38)
+  videoBoard(scene, x, 8.4, z - 0.38)
 }
