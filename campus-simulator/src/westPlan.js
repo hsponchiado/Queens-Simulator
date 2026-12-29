@@ -53,6 +53,7 @@ export const westExtra = [
     pinZ: -123,
     pitch: 0,
   },
+  { name: 'Penitentiary Water Tower', x: 131.5, z: -11, tx: 131.5, tz: 4, pitch: 0.3 },
 ]
 // Width, centre line and, for the two sides of the divided boulevard, one-way traffic.
 export const westRoads = [

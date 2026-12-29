@@ -24,9 +24,9 @@ Touch devices have a joystick, drag to look, and a Run toggle. Tour progress and
 
 ## West Campus
 
-Open the map with **M** or tap the minimap. Select **West Campus** to browse eight destinations, then choose a pin, a search result or open ground to travel. Use **Main Campus** to return to the original 86 destinations. The two tours save progress separately.
+Open the map with **M** or tap the minimap. Select **West Campus** to browse nine destinations, then choose a pin, a search result or open ground to travel. Use **Main Campus** to return to the original 86 destinations. The two tours save progress separately.
 
-West Campus follows OpenStreetMap outlines, turned 4° so the stadium sits square, with façades modelled on photographs. Heights and details are approximate. Explore both phases of [Jean Royce Hall](https://www.queensu.ca/residences/buildings/jean-royce), Duncan McArthur Hall, John Orr Tower, the practice fields and Richardson Stadium. Enter Richardson Stadium at the top of the east stands and follow the centre aisle down to the turf. The field sits an estimated 6.3 metres below campus grade. The midfield and south end zone pins take you directly to field level. Run `node tools/test-west.js` after building to check travel between campuses.
+West Campus follows OpenStreetMap outlines, turned 4° so the stadium sits square, with façades modelled on photographs. Heights and details are approximate. Explore both phases of [Jean Royce Hall](https://www.queensu.ca/residences/buildings/jean-royce), Duncan McArthur Hall, John Orr Tower, the old penitentiary water tower, the practice fields and Richardson Stadium. Enter Richardson Stadium at the top of the east stands and follow the centre aisle down to the turf. The field sits an estimated 6.3 metres below campus grade. The midfield and south end zone pins take you directly to field level. Run `node tools/test-west.js` after building to check travel between campuses.
 
 ## Cycling
 

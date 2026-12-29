@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { batch, paint } from './mesh.js'
+import { batch, masonry, paint } from './mesh.js'
 import { inside, randGen } from './map.js'
 import { frame } from './traffic.js'
 import { halls, obstacles } from './westPlan.js'
@@ -56,6 +56,7 @@ function inset(p, by) {
 
 export function westHalls(scene, solid, glass, sign) {
   const cladding = batch(),
+    stone = batch(),
     rnd = randGen(417)
   const { cube, rod } = solid
   const pane = (mat, f, u, y, d, w, h, k) =>
@@ -215,6 +216,56 @@ export function westHalls(scene, solid, glass, sign) {
           }
         }
     },
+    // The Kingston Penitentiary water tower of the 1890s: three blind arches on every side.
+    limestone(b, f, length) {
+      const k = 0xc6c2b5,
+        top = 15.2,
+        bay = (length - 1.3) / 3,
+        r = (bay - 1.3) / 2,
+        spring = top - 1.2 - r
+      wall(stone, f, 0, 0, length, b.h, 0xa8a59b, 1, false, -0.45)
+      wall(stone, f, 0, top, length, b.h - top, k)
+      f.block(length / 2, 0, length + 0.3, 1.1, 0.25, 0.7, 0xb1ada1)
+      f.block(length / 2, top - 0.1, length + 0.5, 0.4, 0.3, 0.75, 0xb9b5a8)
+      f.block(length / 2, b.h - 0.5, length + 1, 0.6, 0.6, 1, 0xb9b5a8)
+      for (let i = 0; i < 4; i++) {
+        wall(stone, f, i * bay, 0, 1.3, spring, k)
+        for (const side of [0, 1.3])
+          stone.quad(
+            f.pt(i * bay + side, 0, 0),
+            f.pt(i * bay + side, 0, -0.45),
+            f.pt(i * bay + side, spring, -0.45),
+            f.pt(i * bay + side, spring, 0),
+            0xaaa699,
+            0.1,
+            spring / 4,
+          )
+        for (let y = 1.4; y < spring - 0.5; y += 1.3)
+          f.block(i * bay + 0.65, y, 1.34, 0.62, 0.09, 0.09, 0xaeaa9d)
+        if (i === 3) continue
+        const u = i * bay + 1.3 + r
+        wall(stone, f, i * bay, spring, 1.3, top - spring, k)
+        for (let n = 0; n < 8; n++) {
+          const [a, e] = [n, n + 1].map((q) => (q * Math.PI) / 8),
+            [x, y, X, Y] = [
+              u - Math.cos(a) * r,
+              spring + Math.sin(a) * r,
+              u - Math.cos(e) * r,
+              spring + Math.sin(e) * r,
+            ]
+          stone.face([f.pt(x, y, 0), f.pt(X, Y, 0), f.pt(X, top, 0), f.pt(x, top, 0)], k, [
+            [x / 4, y / 4],
+            [X / 4, Y / 4],
+            [X / 4, top / 4],
+            [x / 4, top / 4],
+          ])
+          stone.quad(f.pt(x, y, 0), f.pt(X, Y, 0), f.pt(X, Y, -0.45), f.pt(x, y, -0.45), 0xaaa699, 0.2, 0.1)
+        }
+        for (const y of [3, 9]) pane(solid, f, u, y, -0.4, 0.95, 1.7, dark)
+        if (i !== 1) pane(solid, f, u, top + 1.1, 0.03, 0.8, 1.2, dark)
+      }
+      wall(stone, f, 3 * bay, spring, 1.3, top - spring, k)
+    },
   }
   function ribbon(b, f, length, y, h) {
     if (length < 5) return
@@ -239,6 +290,19 @@ export function westHalls(scene, solid, glass, sign) {
         for (let u = 1.5; u < e.length - 1; u += 2.4)
           if (Math.floor(u / 12) % 4 !== 2) pane(glass, f, u, 0.3, 0.05, 2.2, 3, 0x3a525e)
       }
+    }
+    if (b.kind === 'limestone') {
+      const [x, z] = [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2],
+        r = (b.x1 - b.x0) / 2 + 0.8,
+        roof = [
+          [-r, r],
+          [r, r],
+          [r, -r],
+          [-r, -r],
+        ].map(([u, v]) => [x + u, b.h, z + v])
+      roof.forEach((p, i) => solid.face([p, roof[(i + 1) % 4], [x, b.h + 3.4, z]], 0x8b9aa5))
+      stone.cube(b.x0 + 1.6, b.h + 2, b.z0 + 1.6, 1.3, 4, 1.3, 0xa27c66)
+      continue
     }
     deck(b.p, b.h, b.kind === 'wing' || b.kind === 'low' ? 0xa9a69f : 0x8c8d8c)
   }
@@ -308,4 +372,5 @@ export function westHalls(scene, solid, glass, sign) {
     sign(name, a, y, b, w, w / 8 + 0.15, -angle, '#102747', '#ffffff')
   }
   cladding.mesh(scene, boards())
+  stone.mesh(scene, masonry())
 }
