@@ -126,6 +126,11 @@ svg {
 #marker svg {
   color: var(--gold);
 }
+#time small {
+  margin-left: -3px;
+  font-size: 13px;
+  color: #d4deeb;
+}
 #marker {
   position: absolute;
   text-align: center;
@@ -546,9 +551,13 @@ dialog.wide {
     font-size: 12px;
     height: 33px;
     gap: 6px;
+    white-space: nowrap;
   }
   #time svg {
     width: 16px;
+  }
+  #time small {
+    display: none;
   }
   #mini {
     width: min(96px, 24vw);

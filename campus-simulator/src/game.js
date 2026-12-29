@@ -13,6 +13,7 @@ import musicUrl from './welcome.mp3'
 import { joinRoom } from './room.js'
 import { closet } from './closet.js'
 import { kingstonTime, labelMinutes, campusBusy } from './kingston.js'
+import { weather, autoWeather, conditions } from './weather.js'
 import { buildWest, westMap } from './west.js'
 import { westStops, westExtra, westFree } from './westPlan.js'
 import { mainFree, onWest, setWest } from './map.js'
@@ -39,6 +40,7 @@ const cfg = {
   markers: true,
   shadows: true,
   quality: 1.25,
+  weather: 'Auto',
   visited: [],
 }
 try {
@@ -92,6 +94,7 @@ function init(crest) {
   scene.add(main, west)
   let campus
   const { light: changeLights, setClock } = architecture(main, crest)
+  const atmosphere = weather(scene, { ambient, sun, skyMat })
   parking(main)
   landscape(main)
   const player = walker(scene, cfg.appearance),
@@ -123,19 +126,31 @@ function init(crest) {
     if (current.period !== period) light(current.period)
     showTime(current.label)
   }
-  let busyMinute,
+  let condition,
+    airMinute,
     busy = 0
   function showTime(label) {
     $('#time span').textContent = label
     setClock(labelMinutes(label))
-    syncCrowd(true)
+    syncAir(true)
   }
-  function syncCrowd(force = false) {
+  // Weather follows the real Kingston date even when the player picks a preset hour.
+  function syncAir(force = false) {
     const now = Date.now(),
       minute = Math.floor(now / 60000)
-    if (minute === busyMinute && !force) return
-    busyMinute = minute
-    busy = campusBusy(now, automatic ? undefined : labelMinutes(times[period][1]))
+    if (minute === airMinute && !force) return
+    airMinute = minute
+    condition = conditions.includes(cfg.weather) ? cfg.weather : autoWeather(now)
+    atmosphere.set(condition)
+    const crowd = campusBusy(now, automatic ? undefined : labelMinutes(times[period][1]))
+    busy = crowd * { Clear: 1, Cloudy: 1, Rain: 0.65, Snow: 0.75 }[condition]
+    const clear = condition === 'Clear'
+    use('#time', clear ? (period === 3 ? 'moon' : 'sun') : condition.toLowerCase())
+    $('#time small').textContent = condition
+    $('#time').setAttribute(
+      'aria-label',
+      'Change time and weather. ' + $('#time span').textContent + ', ' + condition,
+    )
   }
   function light(id) {
     period = id
@@ -157,6 +172,7 @@ function init(crest) {
     sun.color.set(k)
     sun.intensity = p
     ambient.groundColor.set(bounce)
+    atmosphere.capture()
     showTime(label)
   }
   syncClock()
@@ -643,6 +659,8 @@ function init(crest) {
       z - uz * offset,
     )
     scene.fog.density = flight.active ? 0.0039 : 0.0059
+    const arena = LOCAL_ROOM && !onWest && insideArena(x, z)
+    atmosphere.update(dt, arena)
     camera.rotation.order = 'YXZ'
     camera.rotation.set(viewPitch, Math.PI + yaw, 0)
     camera.fov = (innerHeight > innerWidth ? 74 : 58) + clamp((pace - 3.55) * 0.86, 0, 7)
@@ -716,6 +734,20 @@ function init(crest) {
           panel.close()
         },
         !automatic && period === i,
+      )
+    section('', 'Weather')
+    const skies = section('options')
+    for (const name of ['Auto', ...conditions])
+      button(
+        skies,
+        name,
+        () => {
+          cfg.weather = name
+          save()
+          syncAir(true)
+          panel.close()
+        },
+        name === cfg.weather,
       )
   }
   function settings() {
@@ -1022,7 +1054,7 @@ function init(crest) {
   $('#tour').onclick = () => tour()
   $('#settings').onclick = settings
   $('#time').onclick = () => {
-    open('Time of day')
+    open('Time and weather')
     pickTime()
   }
   const edit = $('#edit-look')
@@ -1035,7 +1067,7 @@ function init(crest) {
     let dt = Math.min(0.07, (now - last) / 1000)
     last = now
     if (automatic) syncClock()
-    syncCrowd()
+    syncAir()
     if (!panel.open) {
       elapsed += dt
       step(dt)

@@ -629,6 +629,7 @@ export function sky(scene) {
     cloudColor: { value: new T.Color(0xffffff) },
     cloudShade: { value: new T.Color(0x9fb2d0) },
     cloudOpacity: { value: 1 },
+    cover: { value: 0 },
     night,
     wind,
   }
@@ -638,18 +639,18 @@ export function sky(scene) {
     depthWrite: false,
     vertexShader:
       'varying vec3 v; void main(){ v=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `uniform vec3 zenith,horizon,sunColor,sunDir,cloudColor; uniform float night,wind,cloudOpacity;
+    fragmentShader: `uniform vec3 zenith,horizon,sunColor,sunDir,cloudColor; uniform float night,wind,cloudOpacity,cover;
     uniform sampler2D wisps; varying vec3 v;
     void main(){
       vec3 d=normalize(v); float h=max(d.y,0.),s=max(dot(d,sunDir),0.);
       vec3 k=mix(horizon,zenith,1.-exp(-3.6*h));
       k=mix(k,zenith*.72,smoothstep(.35,1.,h)*.6);
       // Warm the air around the sun, most of all near the horizon.
-      k+=sunColor*(pow(s,6.)*.16*(1.-h)+pow(s,48.)*.22)*(1.-night*.75);
+      k+=sunColor*(pow(s,6.)*.16*(1.-h)+pow(s,48.)*.22)*(1.-night*.75)*(1.-cover);
       vec2 cell=d.xz/(1.+d.y)*210.,id=floor(cell);
       vec3 star=fract(sin(vec3(dot(id,vec2(127.1,311.7)),dot(id,vec2(269.5,183.3)),dot(id,vec2(419.2,371.9))))*43758.5453);
       float twinkle=.7+.3*sin(wind*(1.+star.y*2.)+star.x*40.);
-      k+=night*smoothstep(.02,.3,h)*step(.965,star.z)*twinkle*(.2+1.1*star.x*star.x)*smoothstep(.26,.04,distance(fract(cell),.3+.4*star.xy));
+      k+=night*(1.-cover)*smoothstep(.02,.3,h)*step(.965,star.z)*twinkle*(.2+1.1*star.x*star.x)*smoothstep(.26,.04,distance(fract(cell),.3+.4*star.xy));
       vec2 u=d.xz/(d.y+.16);
       float w=texture2D(wisps,u*.16+wind*vec2(.0011,.0006)).r*1.25+texture2D(wisps,u.yx*.37-wind*vec2(.0008,.0017)).r*.5;
       w=smoothstep(.42,1.05,w)*smoothstep(.02,.3,h)*cloudOpacity;
@@ -657,7 +658,7 @@ export function sky(scene) {
       // A crisp disc: the sun by day, a softly mottled moon at night.
       float disc=smoothstep(mix(.99925,.9994,night),mix(.9995,.99955,night),dot(d,sunDir));
       float craters=.86+.14*sin(d.x*190.+sin(d.y*230.))*sin(d.z*210.);
-      k=mix(k,mix(sunColor*1.15+.12,vec3(.95,.96,1.)*craters,night),disc*(1.-w*.6));
+      k=mix(k,mix(sunColor*1.15+.12,vec3(.95,.96,1.)*craters,night),disc*(1.-w*.6)*(1.-cover));
       gl_FragColor=vec4(k,1.);
       #include <colorspace_fragment>
     }`,
@@ -682,11 +683,11 @@ export function sky(scene) {
       vec4 p=instanceMatrix*vec4(position,1.); v=(modelMatrix*p).xyz-cameraPosition;
       gl_Position=projectionMatrix*modelViewMatrix*p; }`,
       fragmentShader: `uniform sampler2D map; uniform vec3 cloudColor,cloudShade,horizon,sunColor,sunDir;
-      uniform float cloudOpacity; varying vec2 vUv; varying vec3 v;
+      uniform float cloudOpacity,cover; varying vec2 vUv; varying vec3 v;
       void main(){
         vec4 t=texture2D(map,vUv); vec3 d=normalize(v);
         vec3 k=mix(cloudShade,cloudColor,smoothstep(.08,.6,t.r));
-        k+=sunColor*pow(max(dot(d,sunDir),0.),12.)*.3;
+        k+=sunColor*pow(max(dot(d,sunDir),0.),12.)*.3*(1.-cover);
         k=mix(horizon,k,smoothstep(-.02,.2,d.y)*.8+.12);
         gl_FragColor=vec4(k,t.g*cloudOpacity);
         #include <colorspace_fragment>
