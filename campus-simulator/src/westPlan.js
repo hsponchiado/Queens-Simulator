@@ -1,22 +1,24 @@
-// Local metres, north up. Approximate footprints traced against the supplied site plan.
+import { near } from './map.js'
+import { outlines } from './westOutlines.js'
+// Local metres. Roads and buildings follow OpenStreetMap, turned 4° so the stadium runs due north.
 export const westStops = [
   [
     'Jean Royce Hall · Phase I',
-    -78,
-    240,
-    -78,
-    206,
-    'Follow the courtyard walk to the red-brick residence houses.',
-    0.131,
+    -80.5,
+    190,
+    -57,
+    190,
+    'Follow the walk into the courtyard between the red and white houses.',
+    0.1,
   ],
   [
     'Jean Royce Hall · Phase II',
-    -144,
-    105,
-    -144,
-    81,
-    'Cross Hargreaves Way to the second residence cluster.',
-    0.14,
+    -86.1,
+    69.5,
+    -106,
+    82.7,
+    'Cross Stadium Lane to the second cluster of houses.',
+    0.1,
   ],
   [
     'Richardson Stadium',
@@ -29,15 +31,15 @@ export const westStops = [
   ],
   [
     'Duncan McArthur Hall',
-    33,
-    230,
-    33,
-    198,
-    'Explore the Faculty of Education complex facing Union Street.',
-    0.14,
+    78.9,
+    239,
+    78.9,
+    205,
+    'Head between the concrete wings to the coloured panels over the main doors.',
+    0.1,
   ],
-  ['John Orr Tower', 49, -8, 49, -47, 'Look for the high-rise beside the practice field.', 0.42],
-  ['Practice field', -78, 35, -78, 3, 'Follow the tree line north toward the stadium.', 0.01],
+  ['John Orr Tower', 77, 7.3, 65.7, 1.9, 'Look for the sixteen-storey tower beside Hargreaves Way.', 0.42],
+  ['Practice field', -49, 56, -49, 20, 'Follow the tree line north toward the stadium.', 0.01],
 ].map(([name, x, z, tx, tz, tip, pitch], id) => ({ name, x, z, tx, tz, tip, pitch, id }))
 export const westExtra = [
   { name: 'Richardson Stadium · Midfield', x: -70, z: -168, tx: -90, tz: -184, pitch: 0.01 },
@@ -52,126 +54,303 @@ export const westExtra = [
     pitch: 0,
   },
 ]
+// Width, centre line and, for the two sides of the divided boulevard, one-way traffic.
 export const westRoads = [
+  // Sir John A. Macdonald Boulevard
   [
-    12,
+    8,
     [
-      [194, -420],
-      [194, 0],
-      [194, 241],
-      [194, 380],
+      [118, -400],
+      [145.7, -333],
+      [153.1, -306.6],
+      [160.3, -271.3],
+      [162.5, -232.7],
+      [163.1, -158.3],
+      [165.3, -19.4],
+      [166.2, 105.6],
+      [167.9, 214],
+      [168.5, 262],
+      [176, 400],
     ],
-  ],
-  [
-    12,
-    [
-      [-320, 344],
-      [-76, 308],
-      [194, 241],
-      [350, 202],
-    ],
-  ],
-  [
-    9,
-    [
-      [-49, 301],
-      [-55, 251],
-      [-119, 251],
-      [-128, 241],
-      [-128, 137],
-      [-91, 108],
-      [68, 23],
-      [95, -8],
-      [95, -239],
-      [80, -277],
-      [41, -292],
-      [-179, -292],
-      [-179, -78],
-      [-213, 33],
-      [-199, 41],
-      [-111, 41],
-      [-91, 67],
-      [-91, 108],
-    ],
+    true,
   ],
   [
     8,
     [
-      [95, -47],
-      [194, -47],
+      [188, 400],
+      [180.5, 254],
+      [180, 207.6],
+      [179.3, 107.8],
+      [177.4, -19.2],
+      [176, -160.3],
+      [175.3, -234.4],
+      [172.9, -273.6],
+      [167.2, -306.5],
+      [159.1, -336.2],
+      [133, -400],
+    ],
+    true,
+  ],
+  // Union Street
+  [
+    11,
+    [
+      [-298, 440],
+      [-186, 384],
+      [-100.9, 358.1],
+      [-3, 323.3],
+      [29.4, 311.3],
+      [122, 278.2],
+      [159.5, 262],
+      [223, 243.6],
+      [340, 200],
     ],
   ],
+  // Hargreaves Way
+  [
+    7.5,
+    [
+      [-3, 323.3],
+      [-9.8, 288.9],
+      [-17.2, 250.7],
+      [-24.5, 254.9],
+      [-31.8, 255.5],
+      [-63.3, 252.9],
+      [-73.3, 250.1],
+      [-81.7, 243.4],
+      [-86.8, 232.6],
+      [-87.6, 227],
+      [-87.8, 163.4],
+      [-86.5, 148.9],
+      [-81.6, 137.9],
+      [-70.9, 125.6],
+      [-49.3, 111.6],
+      [-12.4, 88],
+      [60.2, 39.9],
+      [73.7, 30.2],
+      [84.3, 14.3],
+      [90.5, -2.1],
+      [92.5, -18.4],
+      [91.9, -125.1],
+      [92.1, -219.7],
+      [90.5, -236.6],
+      [85.8, -254],
+      [78.9, -267.5],
+      [70, -279.9],
+      [60.4, -288.5],
+      [43.6, -298.4],
+      [20.9, -306],
+      [-32.7, -320.3],
+      [-50.5, -327.6],
+      [-70.7, -343.9],
+      [-80, -370],
+    ],
+  ],
+  // Stadium Lane
+  [
+    6.5,
+    [
+      [-49.3, 111.6],
+      [-54.2, 104.1],
+      [-89.1, 52.7],
+      [-100.4, 42.2],
+      [-112.2, 35.8],
+      [-123.8, 32.4],
+      [-144.3, 32.1],
+      [-153, 29.5],
+      [-156, 20.2],
+      [-156, -113.5],
+      [-155, -287.6],
+      [-155, -370],
+    ],
+  ],
+  // Water Tower Lane, the Duncan McArthur Hall loop and the residence car park
   [
     7,
     [
-      [95, -104],
-      [-6, -104],
+      [92.5, -18.4],
+      [165.3, -19.4],
     ],
   ],
   [
-    7,
+    6.5,
     [
-      [-55, 251],
-      [116, 239],
-      [156, 224],
-      [194, 224],
+      [-17.2, 250.7],
+      [-2.9, 256.5],
+      [16.4, 252.8],
+      [38.6, 246],
+      [80.2, 246.4],
+      [82.2, 256.4],
+      [87, 264.6],
+      [93.5, 266.6],
+      [105.9, 266.2],
+      [113, 262.5],
+      [114.4, 254.6],
+      [108.2, 246.8],
+      [80.2, 246.4],
     ],
   ],
   [
-    4,
+    6,
     [
-      [-78, 204],
-      [-78, 241],
-      [34, 241],
-      [34, 198],
+      [-84.5, 143.5],
+      [-107.2, 136],
+      [-130.3, 100.6],
+      [-142.7, 81.5],
+      [-130.3, 67],
+      [-129, 61],
+      [-100.4, 42.2],
     ],
   ],
+  // Residence walks
   [
-    4,
+    3,
     [
-      [-144, 81],
-      [-144, 119],
-      [-115, 119],
-      [-115, 233],
-      [-78, 233],
-    ],
-  ],
-  [
-    4,
-    [
-      [-115, 119],
-      [-32, 119],
-      [-32, 111],
-      [76, 111],
-      [138, 111],
-      [171, 111],
-      [171, 217],
-      [34, 217],
-    ],
-  ],
-  [
-    4,
-    [
-      [49, -39],
-      [49, 8],
-      [138, 111],
+      [-9.1, 93.2],
+      [-46, 116.8],
+      [-67.5, 130.8],
+      [-75.5, 138.5],
+      [-79.6, 146],
+      [-80.7, 156],
+      [-81.2, 165],
     ],
   ],
   [
     4,
     [
-      [49, 8],
-      [-26, 8],
-      [-26, -89],
-      [-26, -184],
-      [-26, -274],
-      [84, -274],
+      [-81.2, 165],
+      [-81.2, 231],
+      [-76.4, 239.5],
+      [-70.5, 243.8],
+      [-63, 245.8],
+      [-31, 248],
+      [-20, 243.5],
+      [-2.5, 240.5],
+      [78.9, 240.5],
+      [132, 240.5],
+      [148, 248.4],
+    ],
+  ],
+  [
+    3.4,
+    [
+      [-81.2, 190],
+      [-59.2, 190],
+    ],
+  ],
+  [
+    3.4,
+    [
+      [-104, 81.4],
+      [-73.2, 61],
+    ],
+  ],
+  // Around Duncan McArthur Hall
+  [
+    5,
+    [
+      [78.9, 240.5],
+      [78.9, 206.5],
     ],
   ],
   [
     4,
     [
-      [-4, -184],
+      [-9.1, 93.2],
+      [2, 118],
+      [19, 126.3],
+      [57.4, 126.5],
+      [123, 127.5],
+      [128, 127.5],
+      [128, 212],
+      [132, 240.5],
+    ],
+  ],
+  [
+    3,
+    [
+      [57.4, 126.5],
+      [57.6, 156],
+      [60, 165],
+      [58, 174],
+      [62, 183],
+      [70, 188],
+      [80, 188],
+    ],
+  ],
+  [
+    3,
+    [
+      [68.3, 240.5],
+      [80.8, 285.3],
+    ],
+  ],
+  // Union Street and boulevard sidewalks
+  [
+    3,
+    [
+      [-100, 346.5],
+      [-16, 317.5],
+      [13.5, 308.6],
+      [30.6, 302.9],
+      [80.8, 285.3],
+      [130.7, 267.8],
+      [148, 248.4],
+      [160, 240],
+      [190, 219.6],
+    ],
+  ],
+  [
+    3,
+    [
+      [187.9, -300],
+      [187.9, 16.7],
+      [188.2, 204.5],
+      [190, 219.6],
+      [194.3, 228],
+      [208.7, 238.5],
+    ],
+  ],
+  // North past John Orr Tower to the stadium
+  [
+    4,
+    [
+      [123, 127.5],
+      [102.6, 98.4],
+      [60.2, 39.9],
+      [31.3, 0],
+      [30.3, -115.8],
+      [7.6, -140.5],
+      [7.2, -184],
+      [6.9, -251.4],
+      [10, -272],
+      [12, -292],
+      [-148, -294],
+    ],
+  ],
+  [
+    3,
+    [
+      [31.3, 20],
+      [45.7, 20],
+      [66, 20],
+      [77, 7.3],
+      [67, 2.5],
+    ],
+  ],
+  [
+    3,
+    [
+      [77, 7.3],
+      [100, 5],
+      [104, -11.5],
+      [155, -11.5],
+    ],
+  ],
+  [
+    4,
+    [
+      [7.2, -184],
       [-26, -184],
       [-37, -184],
     ],
@@ -179,81 +358,94 @@ export const westRoads = [
   [
     4,
     [
-      [-115, 119],
-      [-126, 34],
-      [-126, -75],
       [-26, -75],
+      [-26, -184],
+      [-26, -274],
+      [10, -274],
+    ],
+  ],
+  // Practice fields
+  [
+    4,
+    [
+      [-26, -75],
+      [-17.5, -66],
+      [-17.5, 56],
+      [-14, 84],
+      [-9.1, 93.2],
     ],
   ],
   [
     4,
     [
-      [-26, 8],
-      [-26, 111],
+      [-26, -75],
+      [-146, -75],
+      [-146, 22],
+      [-118, 25.5],
+      [-96, 37.5],
+      [-83.7, 49],
+      [-48.8, 100.5],
+      [-38.5, 111.8],
     ],
   ],
   [
-    4,
+    3,
     [
-      [76, 111],
-      [76, 217],
-    ],
-  ],
-  [
-    4,
-    [
-      [188, -302],
-      [188, 219],
-      [157, 236],
-      [-74, 293],
+      [-17.5, 56],
+      [-79, 56],
     ],
   ],
 ]
+// Corners of a rectangle centred on x, z and turned clockwise as seen from above.
+export function turned(x, z, w, d, angle = 0) {
+  const c = Math.cos(angle) / 2,
+    s = Math.sin(angle) / 2
+  return [
+    [-w, -d],
+    [w, -d],
+    [w, d],
+    [-w, d],
+  ].map(([a, b]) => [x + a * c - b * s, z + a * s + b * c])
+}
+// x, z, width, depth, turn
 export const lots = [
-  [25, -184, 92, 139],
-  [-158.5, -184, 12, 132],
-  [139, 40, 72, 84],
-  [18, 84, 66, 36],
-  [-180, 165, 66, 83],
-  [16, 265, 84, 25],
+  [49.5, -191.5, 61, 123],
+  [59, -110, 43, 40],
+  [59, -47, 45, 30],
+  [39, 85.5, 66, 29, -0.551],
+  [37, 278, 66, 32, -0.3],
+  [129.5, 60, 43, 72],
+  [-147, 110, 15, 90],
+  [-126, 145, 27, 24],
 ]
+export const yards = lots.map((lot) => turned(...lot))
 export const pitches = [
   [-90, -184, 76, 146],
-  [-78, -23, 65, 96],
+  [-48.9, -4.4, 56.4, 111.2],
+  [-111.8, -23.5, 57.2, 83],
 ]
-// x, z, width, depth, height, style
-export const halls = []
-for (const [x, z] of [
-  [-98, 143],
-  [-58, 143],
-  [-98, 176],
-  [-58, 176],
-  [-98, 198],
-  [-58, 198],
-  [-98, 215],
-  [-58, 215],
-  [-160, 58],
-  [-128, 58],
-  [-160, 82],
-  [-128, 82],
-]) {
-  halls.push(
-    [x, z, 24, 14, 12.8, 'house'],
-    [x + Math.sign(x < -110 ? -144 - x : -78 - x) * 9, z + 7, 6, 4, 13.6, 'stair'],
-  )
-}
-halls.push(
-  [-78, 168, 16, 68, 7, 'link'],
-  [-78, 204, 16, 8, 8, 'lobby'],
-  [-144, 69, 8, 34, 7, 'link'],
-  [-144, 84, 8, 6, 8, 'lobby'],
-  [-17, 168, 58, 47, 8, 'commons'],
-  [28, 165, 63, 78, 13, 'education'],
-  [37, 185, 74, 38, 11, 'education'],
-  [113, 154, 59, 82, 14, 'education'],
-  [71, 167, 26, 9, 7, 'link'],
-  [49, -50, 22, 22, 52, 'tower'],
-)
+export const wood = [
+  [-13, -70],
+  [5.9, -85.1],
+  [26, -67.7],
+  [27, -8],
+  [22.8, -1.3],
+  [17.2, 6.7],
+  [13.7, 51.4],
+  [-13, 46],
+]
+// x, z and the way a seated person faces.
+export const westBenches = [
+  [75, 222, Math.PI / 2],
+  [82.8, 222, -Math.PI / 2],
+  [-61, 186.4, -Math.PI / 2],
+  [-61, 193.6, -Math.PI / 2],
+]
+export const halls = outlines.map(([kind, h, p]) => {
+  const xs = p.map((q) => q[0]),
+    zs = p.map((q) => q[1])
+  return { kind, h, p, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }
+})
 
 // Distances from midfield. The top landing is flush with the campus paths.
 export const bowl = { x: -90, z: -184, halfWidth: 38, halfLength: 73, rows: 18, run: 0.8, rise: 0.35 }
@@ -313,8 +505,12 @@ for (let i = -3; i < 3; i++) {
   const span = w / 3
   seats.push([cx + (i + 0.5) * span, cz + d + bank / 2, span - 2.2, bank, 1, true])
 }
-export const footprints = [...halls, ...stands]
-export const obstacles = [...halls, [pavilion.x, pavilion.z, pavilion.width, pavilion.length]]
+// Outline, height and style of everything tall enough to fly around.
+export const footprints = [
+  ...halls.map(({ p, h, kind }) => [p, h, kind]),
+  ...stands.map(([x, z, w, d, h, kind]) => [turned(x, z, w, d), h, kind]),
+]
+export const obstacles = [[pavilion.x, pavilion.z, pavilion.width, pavilion.length]]
 export const rearRails = [
   [-south.width, -south.stairs - south.stairWidth / 2],
   [-south.stairs + south.stairWidth / 2, south.stairs - south.stairWidth / 2],
@@ -342,11 +538,18 @@ export const westBlocked = (x, z, r = 0.34) => {
     z > cz &&
     Math.abs(t) < bevel / 2 + r &&
     Math.abs(u + v - (w + d + 2 * bank - bevel)) < (r + 0.06) * Math.SQRT2
-  return onCornerRail || overlaps(x, z, r, obstacles)
+  return (
+    onCornerRail ||
+    overlaps(x, z, r, obstacles) ||
+    halls.some((b) => x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r && near(x, z, b.p, r))
+  )
 }
+// Far enough south for the whole of Union Street.
+export const westEnd = 345
 export const westFree = (x, z) =>
   Math.abs(x) < 230 &&
-  Math.abs(z) < 313 &&
+  z > -313 &&
+  z < westEnd &&
   !(z > south.back && z < south.foot && Math.abs(x - cx) < south.width && !onSouthStairs(x)) &&
   !westBlocked(x, z) &&
   !overlaps(x, z, 0.27, seats)

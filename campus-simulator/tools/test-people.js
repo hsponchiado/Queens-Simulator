@@ -101,7 +101,7 @@ const west = life(scene, westRoads, westFree), westCars = traffic(scene, westRoa
 window.runs = [
   () => simulate('main', main, cars, free, roads, -29.4, -33.5, 120),
   () => simulate('union', main, cars, free, roads, -33, -200, 80),
-  () => (setWest(true), simulate('west', west, westCars, westFree, westRoads, -78, 235, 100)),
+  () => (setWest(true), simulate('west', west, westCars, westFree, westRoads, -20, 100, 100)),
 ]
 window.setup = setup
 `

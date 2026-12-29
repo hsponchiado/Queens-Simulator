@@ -11,7 +11,7 @@ import { buildWest } from './west.js'
 import { lawns } from './foliage.js'
 import { onTrack } from './fields.js'
 import { roads, buildings, land, water, inside, smith } from './map.js'
-import { westRoads, footprints, lots, pitches, bowl, bank } from './westPlan.js'
+import { westRoads, footprints, yards, pitches, turned, bowl, bank } from './westPlan.js'
 import { insideArena } from './snowRules.js'
 sky(new Scene())
 landscape(new Scene())
@@ -38,8 +38,8 @@ for (const [main, lines] of [[true, roads], [false, westRoads]])
         }
     })
 let green = 0, total = 0
-const inBox = (x, z) => ([a, b, w, d]) => Math.abs(x - a) < w / 2 && Math.abs(z - b) < d / 2
-const stadium = [bowl.x, bowl.z, 2 * (bowl.halfWidth + bank), 2 * (bowl.halfLength + bank)]
+const stadium = turned(bowl.x, bowl.z, 2 * (bowl.halfWidth + bank), 2 * (bowl.halfLength + bank))
+const firmWest = [...footprints.map(([p]) => p), ...yards, ...pitches.map((p) => turned(...p)), stadium]
 const firm = {
   arena: insideArena,
   track: onTrack,
@@ -51,7 +51,7 @@ for (let x = -599; x < 599; x += 4.3)
   for (let z = -599; z < 599; z += 4.3) {
     total++
     if (Math.abs(x) < 351 && Math.abs(z) < 351 && grows([false, x, z]))
-      if ([...footprints, ...lots, ...pitches, stadium].some(inBox(x, z))) never('west', false, x, z)
+      if (firmWest.some((p) => inside(x, z, p))) never('west', false, x, z)
     if (!grows([true, x, z])) continue
     green++
     for (const name in firm) if (firm[name](x, z)) never(name, true, x, z)

@@ -1,6 +1,7 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
+import { inside, near } from '../src/map.js'
 import {
   westStops,
   westExtra,
@@ -11,6 +12,9 @@ import {
   bank,
   south,
   westRoads,
+  westBenches,
+  halls,
+  yards,
 } from '../src/westPlan.js'
 // The gate, upper walkway and surrounding campus share one elevation.
 const gate = westStops.find((s) => s.name === 'Richardson Stadium')
@@ -63,6 +67,22 @@ for (const [width, line] of westRoads)
         )
       }
     }
+// Roads, walks, benches and arrival points keep clear of the buildings, and cars off the car parks’ rows.
+for (const [width, line] of westRoads)
+  line.slice(1).forEach(([a, b], i) => {
+    const [x, z] = line[i],
+      length = Math.hypot(a - x, b - z)
+    for (let t = 0; t <= length; t += 0.5)
+      for (const side of [-0.5, 0, 0.5]) {
+        const u = x + ((a - x) * t) / length - ((b - z) / length) * side * width,
+          v = z + ((b - z) * t) / length + ((a - x) / length) * side * width
+        const hit = halls.find((h) => near(u, v, h.p, 0.2))
+        assert(!hit, `${hit?.kind} on a ${width} m way at ${[u, v]}`)
+        if (width > 6) assert(!yards.some((p) => inside(u, v, p)), 'Road through a car park at ' + [u, v])
+      }
+  })
+for (const s of westStops) assert(westFree(s.x, s.z), s.name)
+for (const [x, z] of westBenches) assert(westFree(x, z), 'Bench in a wall at ' + [x, z])
 mkdirSync('.cache', { recursive: true })
 const browser = await chromium.launch({
   channel: 'chrome',

@@ -1,5 +1,5 @@
 import { inside, land, roads, segmentDistance, onWest, stops, extra } from './map.js'
-import { westRoads, lots, bowl, bank, south } from './westPlan.js'
+import { westRoads, yards, bowl, bank, south } from './westPlan.js'
 
 const along =
   (x, z, margin) =>
@@ -15,7 +15,7 @@ export function paved(x, z) {
       length = 2 * (bowl.halfLength + bank) + 8
     return (
       westRoads.some(along(x, z, 0.8)) ||
-      lots.some((lot) => within(x, z, lot)) ||
+      yards.some((p) => inside(x, z, p)) ||
       within(x, z, [bowl.x, bowl.z, width, length]) ||
       within(x, z, [bowl.x, south.back + 5, 2 * south.width, 13])
     )

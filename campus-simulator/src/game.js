@@ -16,7 +16,7 @@ import { kingstonTime, labelMinutes, campusBusy, isWinter } from './kingston.js'
 import { weather, autoWeather, conditions } from './weather.js'
 import { sound, paved } from './sound.js'
 import { buildWest, westMap } from './west.js'
-import { westStops, westExtra, westFree } from './westPlan.js'
+import { westStops, westExtra, westEnd, westFree } from './westPlan.js'
 import { mainFree, onWest, setWest } from './map.js'
 import crestUrl from './queens-crest.png'
 import { parking, traffic } from './traffic.js'
@@ -599,7 +599,7 @@ function init(crest) {
       oz = z
     if (flight.active) {
       x = clamp(x + dx, onWest ? -229 : -509, onWest ? 229 : 420)
-      z = clamp(z + dz, onWest ? -312 : -453, onWest ? 312 : 499)
+      z = clamp(z + dz, onWest ? -312 : -453, onWest ? westEnd - 1 : 499)
     } else if (fight?.active) {
       // Resolve each axis along the pitch so strafing slides along angled fort walls.
       const a = Math.cos(tindall.angle),
@@ -1000,9 +1000,10 @@ function init(crest) {
       c.fillStyle = '#4c504e'
       for (let [name, a, b, angle] of preview
         ? [
-            ['UNION ST', 112, 266, -0.246],
-            ['HARGREAVES WAY', 100, -171, -1.57],
-            ['STADIUM LN', -183, -170, -1.57],
+            ['UNION ST', 76, 296, -0.34],
+            ['HARGREAVES WAY', 95, -171, -1.57],
+            ['STADIUM LN', -160, -170, -1.57],
+            ['SIR JOHN A. MACDONALD BLVD', 190, -110, -1.57],
           ]
         : [
             ['UNION STREET', -300, -202, 0],

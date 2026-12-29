@@ -3,7 +3,7 @@ import { bare } from './winter.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { randGen, ground, roads, free, stops, extra, overlapsStreet } from './map.js'
-import { halls, westStops, westExtra } from './westPlan.js'
+import { westBenches, westStops, westExtra } from './westPlan.js'
 import { crowd, stride, stance, RANGE } from './people.js'
 
 // Busy pavements around Grant Hall which the mapped footpaths leave out.
@@ -68,9 +68,7 @@ export function life(scene, paths = roads, canWalk = free) {
     : {
         extras: [],
         zebras: [],
-        benches: halls
-          .filter((h) => h[5] === 'lobby')
-          .flatMap(([x, z, , d]) => [-1, 1].map((s) => [x + s * 4, z + d / 2 + 11, (-s * Math.PI) / 2])),
+        benches: westBenches,
         places: [...westStops, ...westExtra],
         spots: 24,
       }

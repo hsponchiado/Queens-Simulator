@@ -29,11 +29,11 @@ roofs.push({
   z1: stack.z + 4,
   top: ground(stack.x, stack.z) + stack.h + 3,
 })
-const westRoofs = footprints.map(([x, z, w, d, top]) => ({
-  x0: x - w / 2,
-  x1: x + w / 2,
-  z0: z - d / 2,
-  z1: z + d / 2,
+const westRoofs = footprints.map(([p, top]) => ({
+  x0: Math.min(...p.map((q) => q[0])),
+  x1: Math.max(...p.map((q) => q[0])),
+  z0: Math.min(...p.map((q) => q[1])),
+  z1: Math.max(...p.map((q) => q[1])),
   top: top + 4,
 }))
 export function clearance(x, z) {
