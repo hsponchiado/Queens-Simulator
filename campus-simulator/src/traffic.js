@@ -1,6 +1,7 @@
 import { insideArena } from './snowRules.js'
 import { onTrack } from './fields.js'
 import * as T from 'three'
+import { streetLife } from './people.js'
 import { parkedCar } from './divisionLot.js'
 import { batch } from './mesh.js'
 import {
@@ -192,7 +193,30 @@ export function traffic(scene, streets = roads) {
           direction,
           distance: ((i + 0.32) * path.total) / Math.ceil(path.total / 120),
           variant: cars.length % variants.length,
+          speed: 7.8,
+          held: 0,
+          on: false,
+          x: 0,
+          z: 0,
+          dx: 0,
+          dz: 0,
         })
+  const street = streetLife(streets)
+  street.cars = cars
+  // Someone in the lane ahead, or about to step into it.
+  function yields(car) {
+    for (let i = 0; i < street.count; i++) {
+      const w = street.walkers[i],
+        x = w.x - car.x,
+        z = w.z - car.z,
+        along = x * car.dx + z * car.dz
+      if (along < 1.5 || along > 10) continue
+      const side = z * car.dx - x * car.dz,
+        drift = w.v * (Math.cos(w.heading) * car.dx - Math.sin(w.heading) * car.dz)
+      if (Math.abs(side) < 1.75 || (along > 4.5 && Math.abs(side + drift) < 1.5)) return true
+    }
+    return false
+  }
   const meshes = variants.map((v) => {
     const m = new T.InstancedMesh(v.geometry, v.material, cars.length)
     m.castShadow = true
@@ -229,9 +253,19 @@ export function traffic(scene, streets = roads) {
       const future = sample(path, Math.max(0, Math.min(path.total, car.distance + direction * 7)), direction)
       const nearPlayer = Math.hypot(future.x - x, future.z - z) < 3
       const conflict = occupied.some((q) => Math.hypot(future.x - q.x, future.z - q.z) < 5.7)
-      if (!nearPlayer && !conflict)
-        car.distance = (car.distance + direction * 7.8 * dt + path.total) % path.total
+      car.x = p.x
+      car.z = p.z
+      car.dx = Math.cos(p.angle)
+      car.dz = Math.sin(p.angle)
+      const yielding = yields(car)
+      car.held = yielding ? car.held + dt : Math.max(0, car.held - dt * 3)
+      car.speed =
+        nearPlayer || conflict || yielding
+          ? Math.max(0, car.speed - 14 * dt)
+          : Math.min(7.8, car.speed + 4 * dt)
+      car.distance = (car.distance + direction * car.speed * dt + path.total) % path.total
       occupied.push(p)
+      car.on = false
       if (
         Math.hypot(p.x - x, p.z - z) > 260 ||
         (streets === roads && (onTrack(p.x, p.z, 2.6) || (LOCAL_ROOM && insideArena(p.x, p.z)))) ||
@@ -239,6 +273,8 @@ export function traffic(scene, streets = roads) {
       )
         continue
       const scale = Math.min(1, car.distance / 8, (path.total - car.distance) / 8)
+      // Cars shrink away at the ends of a street. Too small to be an obstacle there.
+      car.on = scale > 0.5
       dummy.position.set(p.x, ground(p.x, p.z), p.z)
       let incline = 0
       if (streets === roads) {
