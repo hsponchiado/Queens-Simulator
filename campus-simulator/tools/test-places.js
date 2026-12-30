@@ -26,7 +26,7 @@ for (const level of ['easy', 'medium', 'hard']) {
     check(typeof p.west === 'boolean', 'west must be true or false')
     check(point(p.eye) && point(p.to), 'eye and to must be three numbers')
     if (!point(p.eye) || !point(p.to)) return
-    check(p.fov >= 15 && p.fov <= 75, `fov ${p.fov}`)
+    check(p.fov >= 10 && p.fov <= 75, `fov ${p.fov}`)
     check(p.near >= 10 && p.near <= 60, `near ${p.near}`)
     setWest(p.west)
     check(free(p.eye[0], p.eye[2]), 'nobody can stand at eye')

@@ -109,15 +109,6 @@ export default [
     fact: 'Three of its floors are underground. That kept the math building from competing with Grant Hall’s tower.',
   },
   {
-    name: 'Grey House',
-    west: false,
-    eye: [-195.5, 2.2, 103.8],
-    to: [-206, 5, 92],
-    fov: 60,
-    near: 18,
-    fact: 'Built in 1900, this is the last of the original Victorian houses on Bader Lane.',
-  },
-  {
     name: 'Goodwin Hall',
     west: false,
     eye: [209.4, 2.2, -181.5],
@@ -125,6 +116,15 @@ export default [
     fov: 56,
     near: 26,
     fact: 'Goodwin Hall opened in 1972 for mining engineers. The School of Computing also has its home here.',
+  },
+  {
+    name: 'Grey House',
+    west: false,
+    eye: [-195.5, 2.2, 103.8],
+    to: [-206, 5, 92],
+    fov: 60,
+    near: 18,
+    fact: 'Built in 1900, this is the last of the original Victorian houses on Bader Lane.',
   },
   {
     name: 'Leonard Hall',
