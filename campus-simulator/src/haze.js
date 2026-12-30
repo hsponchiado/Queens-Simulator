@@ -25,22 +25,23 @@ swap(
 swap(
   'fog_fragment',
   'float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );',
-  `float hazeFar = length( vHaze ), hazeDeep = fogDensity * hazeFar;
-  vec3 hazeWay = vHaze / max( hazeFar, .001 );
-  // A little mist far out on the ground softens the horizon.
-  hazeDeep *= 1. + .7 * max( 1. - abs( hazeWay.y + .008 ) * 45., 0. ) * smoothstep( 130., 240., hazeFar );
-  float fogFactor = 1.0 - exp( - hazeDeep * hazeDeep * hazeDeep );`,
+  'float hazeFar = length( vHaze ), hazeDeep = fogDensity * hazeFar;',
 )
 // The scene is drawn in linear light, where pale fog would swallow dark buildings. Mix it by eye instead.
-// The colour follows the dome in outdoors.js.
+// The colour follows the dome in outdoors.js. Up close there is nothing to see, so skip the work.
 swap(
   'fog_fragment',
   'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',
-  `float hazeUp = max( hazeWay.y, 0. ), hazeNear = max( dot( hazeWay, hazeSun ), 0. );
-  hazeNear *= hazeNear * hazeNear;
-  vec3 haze = mix( fogColor, hazeTop, 1. - exp( - 3.6 * hazeUp ) ) + hazeGlow * hazeNear * hazeNear * ( 1. - hazeUp );
-  gl_FragColor.rgb = mix( sqrt( max( gl_FragColor.rgb, 0. ) ), sqrt( haze ), fogFactor );
-  gl_FragColor.rgb *= gl_FragColor.rgb;`,
+  `if ( hazeDeep > .12 ) {
+    vec3 hazeWay = vHaze / hazeFar;
+    // A little mist far out on the ground softens the horizon.
+    hazeDeep *= 1. + .7 * max( 1. - abs( hazeWay.y + .008 ) * 45., 0. ) * smoothstep( 130., 240., hazeFar );
+    float hazeUp = max( hazeWay.y, 0. ), hazeNear = max( dot( hazeWay, hazeSun ), 0. );
+    hazeNear *= hazeNear * hazeNear;
+    vec3 haze = mix( fogColor, hazeTop, 1. - exp( - 3.6 * hazeUp ) ) + hazeGlow * hazeNear * hazeNear * ( 1. - hazeUp );
+    gl_FragColor.rgb = mix( sqrt( max( gl_FragColor.rgb, 0. ) ), sqrt( haze ), 1. - exp( - hazeDeep * hazeDeep * hazeDeep ) );
+    gl_FragColor.rgb *= gl_FragColor.rgb;
+  }`,
 )
 
 export function haze({ zenith, sunColor, sunDir, night, cover }) {
