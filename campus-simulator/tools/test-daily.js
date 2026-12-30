@@ -11,7 +11,7 @@ import {
   load,
   minutesLeft,
   placeOn,
-  shareText,
+  square,
   streakNow,
 } from '../src/daily/rules.js'
 import { stops } from '../src/map.js'
@@ -88,23 +88,15 @@ for (const bad of [
 ]) {
   const daily = load(bad, 3)
   assert.equal(daily.streak, 0)
-  shareText(daily)
   daily.levels.hard = { state: 'playing', guesses: 0, time: 0 }
   finish(daily, 'hard', false)
   assert.equal(daily.streak, 1)
 }
-const shared = load(play([8, 9, 10, 11, 12]), 12)
-shared.levels = {
-  easy: { state: 'found', guesses: 1 },
-  medium: { state: 'found', guesses: 2 },
-  hard: { state: 'missed', guesses: 3 },
-}
-assert.equal(
-  shareText(shared),
-  "Queen's Daily #12 🔥 5\nEasy 🟩 Medium 🟨 Hard 🟥\nhttps://queens-simulator.vercel.app",
+assert.deepEqual(
+  [1, 2, 3].map((guesses) => square({ state: 'found', guesses })),
+  ['🟩', '🟨', '🟧'],
 )
-shared.levels = { easy: { state: 'found', guesses: 3 }, hard: { state: 'playing', guesses: 1 } }
-assert.match(shareText(shared), /Easy 🟧 Medium ⬜ Hard ⬜/)
+assert.deepEqual([square({ state: 'missed' }), square({ state: 'playing' }), square()], ['🟥', '⬜', '⬜'])
 
 const spot = { west: false, eye: [0, 2, 0], to: [0, 2, 100], near: 25 }
 assert.equal(judge(spot, 20, 0, false), null)
@@ -239,26 +231,6 @@ try {
   assert.equal(await page.locator('.daily h3').textContent(), place.name)
   const { daily } = await saved(page)
   assert.deepEqual([daily.lastDay, daily.streak, daily.finished], [day, 1, 1])
-  await page.evaluate(() => {
-    globalThis.copied = ''
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText: async (text) => (globalThis.copied = text) },
-    })
-  })
-  await page.getByText('Share result').click()
-  await page.getByText('Copied').waitFor()
-  assert.equal(
-    await page.evaluate(() => globalThis.copied),
-    `Queen's Daily #${day} 🔥 1\nEasy 🟨 Medium ⬜ Hard ⬜\nhttps://queens-simulator.vercel.app`,
-  )
-  // Without any clipboard the text stays on show.
-  await page.evaluate(() => {
-    navigator.clipboard.writeText = () => Promise.reject(new Error('no'))
-    document.execCommand = () => false
-  })
-  await page.getByText('Copied').click()
-  assert.match(await page.locator('#contents textarea').inputValue(), /Queen's Daily/)
   await page.click('#dismiss')
   assert.match(await page.locator('#daily').innerText(), /0 \/ 3/)
   // The next day, travel works again.
@@ -326,7 +298,7 @@ try {
   await shot(phone, 'phone-levels')
   assert.match(await phone.locator('.daily .done').innerText(), /Not found/)
   assert.deepEqual(errors, [])
-  console.log('Daily level, reload, blocked travel, midnight, sharing and phone layout passed.')
+  console.log('Daily level, reload, blocked travel, midnight and phone layout passed.')
 } finally {
   if (errors.length) console.log(errors)
   await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 3000))])

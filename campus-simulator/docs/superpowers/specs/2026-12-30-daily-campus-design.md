@@ -15,12 +15,8 @@ It suits current students, incoming students, alumni and visitors.
 - At the end: the place's name, a short fact, and the result.
 - An unfinished level survives a reload, including the guesses already used.
 
-## Result to share
-First guess green, second yellow, third orange, not found red, not played white. Copied as text or through the phone's share sheet:
-
-    Queen's Daily #12 🔥 5
-    Easy 🟩 Medium 🟨 Hard 🟥
-    https://queens-simulator.vercel.app
+## Result
+First guess green, second yellow, third orange, not found red, not played white. There is no sharing.
 
 ## Streak
 Finishing any one level counts for the day, found or not. One missed day in any seven is forgiven as a snow day.

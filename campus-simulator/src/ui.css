@@ -1257,16 +1257,6 @@ dialog.wide {
 .won .action {
   flex: none;
 }
-#contents textarea {
-  width: 100%;
-  border: 0;
-  border-radius: 11px;
-  padding: 10px;
-  font: inherit;
-  color: #122640;
-  background: #fffaf2;
-  user-select: text;
-}
 @media (max-width: 1110px) {
   #hud {
     --mini: 131px;

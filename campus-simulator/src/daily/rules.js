@@ -3,7 +3,6 @@ import { kingstonDate } from '../kingston.js'
 
 // The Kingston date of day 1.
 export const LAUNCH = [2026, 12, 30]
-export const LINK = 'https://queens-simulator.vercel.app'
 export const GUESSES = 3
 export const levels = { easy: 'Easy', medium: 'Medium', hard: 'Hard' }
 
@@ -107,14 +106,4 @@ export function finish(daily, key, found) {
 export function square(level) {
   if (level?.state === 'found') return ['🟩', '🟨', '🟧'][level.guesses - 1]
   return level?.state === 'missed' ? '🟥' : '⬜'
-}
-export function shareText(daily) {
-  const streak = streakNow(daily)
-  return [
-    `Queen's Daily #${daily.day}` + (streak ? ` 🔥 ${streak}` : ''),
-    Object.entries(levels)
-      .map(([key, name]) => name + ' ' + square(daily.levels[key]))
-      .join(' '),
-    LINK,
-  ].join('\n')
 }

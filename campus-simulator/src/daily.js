@@ -11,7 +11,6 @@ import {
   load,
   minutesLeft,
   placeOn,
-  shareText,
   square,
   streakNow,
 } from './daily/rules.js'
@@ -83,44 +82,6 @@ export function daily(cfg, game) {
     }
     const left = minutesLeft(Date.now())
     text(box, 'p', `New places in ${Math.floor(left / 60)} h ${left % 60} min, at midnight in Kingston.`)
-    if (Object.values(played).some((l) => l.state !== 'playing')) shareButton(game.section('options'))
-  }
-
-  function shareButton(parent) {
-    // The result as it stands now, even if the button is pressed after midnight.
-    const words = shareText(cfg.daily)
-    const share = game.button(
-      parent,
-      'Share result',
-      async () => {
-        if (navigator.share && matchMedia('(pointer: coarse)').matches)
-          try {
-            return await navigator.share({ text: words })
-          } catch (e) {
-            if (e.name === 'AbortError') return
-          }
-        const box = document.createElement('textarea')
-        box.readOnly = true
-        box.rows = 3
-        box.value = words
-        box.setAttribute('aria-label', 'Your result')
-        let copied = false
-        try {
-          await navigator.clipboard.writeText(words)
-          copied = true
-        } catch {
-          parent.append(box)
-          box.select()
-          copied = document.execCommand('copy')
-        }
-        // As a last resort leave the text on show, selected and ready to copy.
-        if (copied) box.remove()
-        share.textContent = copied ? 'Copied' : 'Copy the text'
-        share.focus()
-        if (!copied) box.select()
-      },
-      true,
-    )
   }
 
   // Only the words that change while playing.
@@ -206,9 +167,7 @@ export function daily(cfg, game) {
       text(won, 'b', news)
       game.button(won, 'Try it on', game.wardrobe, true)
     }
-    const row = game.section('options')
-    shareButton(row)
-    game.button(row, 'All levels', overview)
+    game.button(game.section('options'), 'All levels', overview, true)
     // Only now move on to a new day, if midnight passed during the level.
     refresh()
   }
