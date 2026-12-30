@@ -45,7 +45,7 @@ Everything lives in the existing `queensWalkV1` browser save. Clearing the brows
     { name, west: false, eye: [x, h, z], to: [x, h, z], fov: 50, near: 25, hint, fact }
 
 `eye` is the camera and `to` the point it looks at. Heights `h` are metres above the local ground. `hint` is for Easy only.
-The entry for a day is `list[(day - 1) % list.length]`.
+Each list plays in order. When it runs out, Medium and Hard start again from a shifted place, so days return in new combinations.
 
 **Save** (`cfg` in game.js):
 

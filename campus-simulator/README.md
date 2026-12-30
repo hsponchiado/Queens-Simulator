@@ -26,7 +26,7 @@ Touch devices have a joystick, drag to look, and a Run toggle. Tour progress and
 
 Press **Daily** for three pictures of campus, Easy, Medium and Hard, the same for everyone and new at midnight in Kingston. Walk or cycle to where each was taken and press **I’m here**. You have three guesses. Finishing any level keeps your streak, and one missed day in seven is forgiven. Streaks, Hard places and the campus tours earn clothes and a gold bike for the character. Everything is saved on the device only.
 
-The places are in `src/daily/` and repeat after 60 days. The launch date is `LAUNCH` in `src/daily/rules.js`. After changing places run `node tools/test-places.js`, and look at the new pictures.
+The places are in `src/daily/` and come back in new combinations after 60 days. The launch date is `LAUNCH` in `src/daily/rules.js`. After changing places run `node tools/test-places.js`, and look at the new pictures.
 
 ## West Campus
 

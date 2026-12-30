@@ -77,7 +77,7 @@ export function daily(cfg, game) {
       row.className = 'place' + (past ? ' done' : '')
       text(row, 'i', square(past)).setAttribute('aria-hidden', 'true')
       text(row, 'b', levels[k])
-      if (past) text(row, 'span', placeOn(day, lists[k]).name)
+      if (past) text(row, 'span', placeOn(day, k, lists[k]).name)
       text(row, 'small', past ? outcome(past) : 'Play')
     }
     const left = minutesLeft(Date.now())
@@ -111,7 +111,7 @@ export function daily(cfg, game) {
     // Show that line first: West Campus may have to be built.
     setTimeout(() => {
       key = k
-      place = placeOn(day, lists[k])
+      place = placeOn(day, k, lists[k])
       level = played[k] ??= { state: 'playing', guesses: 0, time: 0 }
       game.begin()
       const shot = game.photograph(place)

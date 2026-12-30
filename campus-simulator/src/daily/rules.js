@@ -21,9 +21,13 @@ export function minutesLeft(now) {
   return left + (off > 720 ? 1440 - off : -off)
 }
 
-export function placeOn(day, list) {
-  const n = list.length
-  return list[(((day - 1) % n) + n) % n]
+// Each time a list runs out, its level moves on by a step of its own, so the days come back mixed.
+// These steps rarely put neighbours on the same day, and give two years of different days.
+const steps = { easy: 0, medium: 5, hard: 20 }
+export function placeOn(day, key, list) {
+  const n = list.length,
+    i = day - 1 + Math.floor((day - 1) / n) * steps[key]
+  return list[((i % n) + n) % n]
 }
 
 // null when the guess is right. Otherwise how far off it is, or that the campus is wrong.

@@ -31,9 +31,18 @@ for (const [before, after] of [
   assert.equal(minutesLeft(at(after) - 6e4), 1)
 }
 assert.equal(minutesLeft(at('2027-07-01T18:30:00-04:00')), 330)
-assert.equal(placeOn(1, ['a', 'b', 'c']), 'a')
-assert.equal(placeOn(5, ['a', 'b', 'c']), 'b')
-assert.equal(placeOn(0, ['a', 'b', 'c']), 'c')
+assert.equal(placeOn(1, 'easy', ['a', 'b', 'c']), 'a')
+assert.equal(placeOn(5, 'easy', ['a', 'b', 'c']), 'b')
+assert.equal(placeOn(0, 'easy', ['a', 'b', 'c']), 'c')
+// Every place comes up once a round, and no day repeats for two years.
+const round = Array.from({ length: hard.length }, (_, i) => placeOn(hard.length + 1 + i, 'hard', hard))
+assert.equal(new Set(round).size, hard.length)
+const sets = Array.from({ length: 720 }, (_, i) =>
+  Object.entries({ easy, medium, hard })
+    .map(([key, list]) => list.indexOf(placeOn(i + 1, key, list)))
+    .join(),
+)
+assert.equal(new Set(sets).size, 720)
 
 // Finish one level on each of the given days. The save goes through JSON as it does in the browser.
 function play(days, daily) {
@@ -112,7 +121,7 @@ const { x, z, tx, tz } = stops[0],
   ahead = 20 / Math.hypot(tx - x, tz - z),
   goal = [x + (tx - x) * ahead, z + (tz - z) * ahead]
 const [day] = Array.from({ length: easy.length }, (_, i) => i + 1).filter((d) => {
-  const p = placeOn(d, easy)
+  const p = placeOn(d, 'easy', easy)
   return !p.west && judge(p, ...goal, false) === null
 })
 assert(day, 'No easy place near the start')
@@ -193,7 +202,7 @@ try {
   assert.equal(await page.locator('#spent').textContent(), paused)
   await page.click('#dismiss')
   // Ride off, guess wrong, and come back.
-  const place = placeOn(day, easy)
+  const place = placeOn(day, 'easy', easy)
   await page.click('#bike')
   await page.keyboard.down('s')
   await page.waitForTimeout(6000)
