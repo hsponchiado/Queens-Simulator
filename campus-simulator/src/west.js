@@ -354,7 +354,7 @@ export function buildWest(scene) {
       }),
       true,
     ).material,
-    bulbs = lights.mesh(scene).material
+    bulbs = lights.mesh(scene, null, { fog: false }).material
   const people = life(scene, westRoads, westFree),
     cars = traffic(scene, westRoads)
   return {
@@ -366,7 +366,8 @@ export function buildWest(scene) {
     },
     light(id) {
       windows.emissive.setHex([0x18232b, 0x0c141c, 0x10181e, 0x05080c][id])
-      bulbs.emissive.setHex(id > 1 ? 0xffefcf : 0x222222)
+      bulbs.emissive.setHex([0x222222, 0x222222, 0xb9ad96, 0xf4f6ff][id])
+      bulbs.emissiveIntensity = id === 3 ? 1.5 : 1
     },
   }
 }

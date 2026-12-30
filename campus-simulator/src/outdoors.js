@@ -352,7 +352,7 @@ export function landscape(scene) {
   waterplane.position.set(0, -16.39, 712)
   scene.add(waterplane)
   const furniture = batch()
-  posts(furniture)
+  posts(furniture, scene)
   nixonBleachers(scene)
   for (let [x, z] of [
     [-25, 5],

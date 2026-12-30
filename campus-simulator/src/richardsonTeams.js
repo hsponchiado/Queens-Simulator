@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { gaels } from './fields.js'
 import { paint } from './mesh.js'
+import { lit, screenGlow } from './night.js'
 import { bowl, westGround } from './westPlan.js'
 
 export function videoBoard(scene, x, y, z) {
@@ -8,7 +9,7 @@ export function videoBoard(scene, x, y, z) {
     const map = paint(1024, draw, h)
     const display = new T.Mesh(
       new T.PlaneGeometry(width, height),
-      new T.MeshBasicMaterial({ map, transparent: up > 0, side: T.DoubleSide }),
+      new T.MeshBasicMaterial({ map, transparent: up > 0, side: T.DoubleSide, onBeforeCompile: screenGlow }),
     )
     display.position.set(x, y + up, z)
     display.rotation.y = Math.PI
@@ -109,6 +110,7 @@ export function footballTeams(scene) {
       materials.set(
         color,
         new T.MeshStandardMaterial({
+          onBeforeCompile: lit,
           color,
           metalness: color === 0xe8ae30 ? 0.56 : 0.04,
           roughness: color === 0xe8ae30 ? 0.29 : 0.58,

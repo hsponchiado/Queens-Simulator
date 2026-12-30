@@ -1,5 +1,5 @@
-// After dark: street lamps and their pools of light, rooms behind the windows, and
-// headlights. Light is baked into a small map of each campus.
+// After dark: street lamps and their pools of light, rooms behind the windows, headlights and
+// the floodlights of the stadium. Light is baked into a small map of each campus.
 import * as T from 'three'
 import { batch, paint } from './mesh.js'
 import { frost } from './winter.js'
@@ -66,7 +66,19 @@ export function lampAt(west, x, y, z, high = 4.2) {
     near[o + 3] = 1
   })
 }
-
+// Even white light over a turned rectangle, fading out beyond its edges.
+export function floodAt(west, x, z, u, v, { angle = 0, edge = 14, light = 1 } = {}) {
+  const { size, n, pool } = campuses[Number(west)],
+    c = Math.cos(angle),
+    s = Math.sin(angle),
+    r = angle ? Math.hypot(u, v) : 0
+  visit(size, n, x, z, Math.max(r, u) + edge, Math.max(r, v) + edge, (o, a, b) => {
+    const p = Math.abs((a - x) * c + (b - z) * s) - u,
+      q = Math.abs((b - z) * c - (a - x) * s) - v,
+      d = Math.hypot(Math.max(0, p), Math.max(0, q)) / edge
+    if (d < 1) shine(pool, 2 * o + 1, (1 - d * d * (3 - 2 * d)) * light)
+  })
+}
 // Distance to the nearest lantern, or Infinity when none is close.
 function toLamp(west, x, z) {
   const { size, m, near } = campuses[Number(west)],
@@ -231,7 +243,16 @@ vec3 lampOn(vec3 at,vec3 up){
 #endif
 `
 export const lampUniforms = (shader) => Object.assign(shader.uniforms, shared)
-
+// A screen that brightens after dark, so that it reads from the far end of the field.
+export function screenGlow(shader) {
+  lampUniforms(shader)
+  shader.fragmentShader =
+    'uniform float lampGlow;\n' +
+    shader.fragmentShader.replace(
+      '#include <map_fragment>',
+      '#include <map_fragment>\ndiffuseColor.rgb*=1.+.7*lampGlow;',
+    )
+}
 // Lets a lit material catch the lamps around it.
 export function lit(shader) {
   lampUniforms(shader)
@@ -240,7 +261,7 @@ export function lit(shader) {
     shader.fragmentShader.replace(
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
-if(lampGlow>0.) totalEmissiveRadiance+=diffuseColor.rgb*lampOn(cameraPosition-vViewPosition*mat3(viewMatrix),normalize(normal*mat3(viewMatrix)));`,
+if(lampGlow>0.&&vViewPosition.z<160.) totalEmissiveRadiance+=diffuseColor.rgb*lampOn(cameraPosition-vViewPosition*mat3(viewMatrix),normalize(normal*mat3(viewMatrix)));`,
     )
 }
 
@@ -344,7 +365,7 @@ vec3 roomAt(vec3 look,float far){
     float door=smoothstep(.5,.0,abs(p.x-side*.3))*step(.9,r.y);
     return tone*(.035+.2*door);
   }
-  float detail=fine*smoothstep(95.,45.,far);
+  float detail=fine*smoothstep(70.,35.,far);
   vec3 plain=tone*.62;
   // A blind drawn part of the way down.
   float drop=r.z<.38?tall*(.25+r.w*.6):0.;
