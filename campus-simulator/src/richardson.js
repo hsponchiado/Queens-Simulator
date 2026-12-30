@@ -396,16 +396,16 @@ function eastBuilding(solid, glass, sign) {
   // The donor wall: pale stone set with small tiles in the three colours.
   cube(outer + 0.05, 1.6, cz - 17, 0.14, 3.1, 26, 0xe4dccb)
   const rnd = randGen(77)
-  for (let i = 0; i < 90; i++)
-    cube(
-      outer + 0.14,
-      0.9 + Math.floor(rnd() * 8) * 0.24,
-      cz - 17 + (rnd() + rnd() - 1) * 11,
-      0.05,
-      0.16,
-      0.8,
-      [navy, red, gold, 0x8d99a1][Math.floor(rnd() * 4)],
-    )
+  const laid = new Set()
+  for (let i = 0; i < 90; i++) {
+    const row = Math.floor(rnd() * 8),
+      column = Math.round((rnd() + rnd() - 1) * 12),
+      colour = [navy, red, gold, 0x8d99a1][Math.floor(rnd() * 4)]
+    // Two tiles in one spot would flicker.
+    if (laid.has(row + ',' + column)) continue
+    laid.add(row + ',' + column)
+    cube(outer + 0.14, 0.9 + row * 0.24, cz - 17 + (column + (row % 2) / 2) * 0.9, 0.05, 0.16, 0.8, colour)
+  }
   for (let v = -28; v <= 28; v += 8) {
     cube(-outer - 0.05, 1.55, cz + v, 0.12, 2.3, 5.4, 0xcfd3d2)
     glass.cube(-outer - 0.13, 1.8, cz + v, 0.08, 1.2, 4.6, 0x6f93a4)
