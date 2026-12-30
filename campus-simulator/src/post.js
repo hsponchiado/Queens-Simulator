@@ -74,7 +74,7 @@ export function post(renderer, scene, camera) {
         // Anything much further than the radius is a separate object in front and casts nothing here.
         dark+=max(dot(v,n)-.05-.001*p.z,0.)/(far2+.03)*max(1.-far2/(radius*radius),0.);
       }
-      gl_FragColor=vec4(max(1.-dark*radius*.64,.3),p.z,0.,1.);
+      gl_FragColor=vec4(max(1.-dark*radius*.52,.3),p.z,0.,1.);
     }`,
     { depths: null, pixel, lens: new T.Vector2(), near: camera.near, far: camera.far },
   )
@@ -123,14 +123,14 @@ export function post(renderer, scene, camera) {
       vec2 near=vec2(0.); vec2 taps[4]; taps[0]=o.xy; taps[1]=o.zy; taps[2]=o.xw; taps[3]=o.zw;
       for(int i=0;i<4;i++){
         vec2 t=texture2D(contact,corner+taps[i]).rg;
-        near+=vec2(t.x,1.)*max(1.-abs(t.y-mid.y)*2.5/(1.+mid.y*.08),.001);
+        near+=vec2(t.x,1.)*clamp(2.-abs(t.y-mid.y)*2.5/(1.+mid.y*.08),.001,1.);
       }
       float shade=near.x/near.y;
       // Lamps and lit windows keep their light, and distance fades the effect.
       shade=mix(shade,1.,max(smoothstep(threshold,threshold*1.5,max(c.r,c.g)),smoothstep(30.,70.,mid.y)));
       // Blades of grass and leaves would turn it into blotches.
       shade=mix(shade,1.,.85*smoothstep(.35,.7,(c.g-c.b)/max(dot(c,vec3(.33)),.001)));
-      c*=mix(vec3(shade),vec3(1.),(1.-shade)*vec3(.0,.08,.22));
+      c*=mix(vec3(shade),vec3(1.),(1.-shade)*vec3(0.,.04,.12));
       c+=texture2D(glow,at).rgb*strength*(1.-min(c,.9));
       #endif
       float level=dot(c,vec3(.2126,.7152,.0722));
