@@ -168,7 +168,20 @@ export function inside(x, z, p) {
   }
   return hit
 }
+// The box around each outline, kept because most spots lie well outside it.
+const boxes = new WeakMap()
+function boxOf(p) {
+  let b = boxes.get(p)
+  if (!b) {
+    b = [Infinity, Infinity, -Infinity, -Infinity]
+    for (const [x, z] of p) b = [Math.min(b[0], x), Math.min(b[1], z), Math.max(b[2], x), Math.max(b[3], z)]
+    boxes.set(p, b)
+  }
+  return b
+}
 export function near(x, z, p, r) {
+  const b = boxOf(p)
+  if (x < b[0] - r || z < b[1] - r || x > b[2] + r || z > b[3] + r) return false
   if (inside(x, z, p)) return true
   for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
     const [a, b] = p[i],
