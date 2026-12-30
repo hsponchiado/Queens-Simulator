@@ -3,6 +3,7 @@ import { Vector3, Vector4 } from 'three'
 import { batch, paint } from './mesh.js'
 import { GRADE, lamplight, night } from './foliage.js'
 import { snow, snowNoise, snowGround, lawnAt } from './winter.js'
+import { wetGround } from './shine.js'
 import { addBlock, ground } from './map.js'
 
 // Outlined varsity Q, in the same local coordinates for the turf and the ARC fascia.
@@ -198,6 +199,7 @@ if(snow>0.) diffuseColor.rgb=snowGround(diffuseColor.rgb,turfed*.96,grassAt(text
 totalEmissiveRadiance+=diffuseColor.rgb*lamplight(groundXZ);
 `,
       )
+    wetGround(shader, true)
   }
 }
 export function posts(furniture) {

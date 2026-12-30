@@ -77,6 +77,26 @@ const pane = `
   mirror+=.13*glint*(1.-lit);
   vec3 seen=mirrorSky(reflect(-eye,n),1.)*vec3(.84,.92,.98);
 `
+// Crystals wink as the eye moves, and fade out before they shrink to a pixel. The snow uniform is
+// the one that winter.js and fields.js declare.
+const sparkle = `
+  if(snow>0.&&fine>0.){
+    vec2 q=at.xz*6.;
+    mat2 grid=mat2(dFdx(q),dFdy(q));
+    float white=smoothstep(.5,.66,min(diffuseColor.r,diffuseColor.b))*smoothstep(.5,.8,up.y);
+    float near=white*(1.-smoothstep(9.,20.,length(vViewPosition)))*(1.-smoothstep(.2,.45,max(length(grid[0]),length(grid[1]))));
+    if(near>0.){
+      vec2 cell=floor(q);
+      float r=speck(cell);
+      vec2 crystal=.5+.3*vec2(sin(r*90.),cos(r*70.));
+      // Measured in pixels, so a crystal is always a small round point.
+      float point=smoothstep(1.7,.3,length(inverse(grid)*(fract(q)-crystal)));
+      float wink=smoothstep(.75,1.,sin(r*400.+dot(eye,vec3(31.,17.,23.))*1.5));
+      vec3 light=reflectedLight.directDiffuse+totalEmissiveRadiance*.8;
+      outgoingLight+=min(light*1.2,vec3(.7))*wink*point*near*snow;
+    }
+  }
+`
 // Skips the work wherever the condition says that nothing shines.
 // Lake Ontario: open sky on slow waves, which flatten out in the distance.
 const waves = `
@@ -133,14 +153,79 @@ ${glossOf}
     )
   add(
     shader,
-    'vGloss>0.||wet>0.',
+    'vGloss>0.||wet>0.||snow>0.',
     `
   float wetTop=wet*smoothstep(.4,.9,up.y);
   outgoingLight*=1.-.3*wetTop;
   float gloss=max(vGloss,wetTop*.3);
   if(gloss>.01){${pane}
     outgoingLight=mix(outgoingLight,seen,mirror*gloss);
-  }`,
+  }${sparkle}`,
   )
   shader.fragmentShader = 'varying float vGloss;\n' + shader.fragmentShader
+}
+
+// Ground painted with a map: roads and paths get wet, lawns and pitches do not. avenue adds the
+// lamps of University Avenue, spaced as in lamplight().
+export function wetGround(shader, avenue) {
+  add(
+    shader,
+    avenue ? 'wet>0.||snow>0.||vMapUv.y<.27' : 'wet>0.||snow>0.',
+    `
+  vec3 k=diffuse;
+  #ifdef USE_MAP
+  k=textureLod(map,vMapUv,1.5).rgb;
+  #endif
+  float lake=smoothstep(.2,.35,k.b-k.r);
+  if(lake>0.){${waves}}
+  if(wet>0.){
+    // Grass is green or yellowed; ploughed drifts are white.
+    float paved=1.-smoothstep(-.09,-.02,k.g-k.r)*smoothstep(.03,.1,k.g-k.b);
+    paved*=1.-lake;
+    paved*=1.-snow*smoothstep(.5,.66,min(diffuseColor.r,diffuseColor.b));
+    if(paved>0.){
+      float far=length(vViewPosition),puddle=0.,rings=0.;
+      vec3 n=up;
+      if(fine>0.&&far<90.){
+        float bowl=blotch(at.xz*.45)*.68+blotch(at.xz*1.1+7.)*.32;
+        float level=mix(.95,.62,smoothstep(.3,1.,wet));
+        puddle=smoothstep(level,level+.05,bowl)*smoothstep(.985,.997,up.y)*smoothstep(.4,.9,paved);
+        // Rings spread from drops that land on a jittered grid.
+        if(puddle*drops>0.&&far<22.)
+          for(float i=0.;i<2.;i++){
+            vec2 q=at.xz*2.1+i*.5,c=floor(q);
+            float r=speck(c+i*19.),t=fract(skyTime*(.8+.5*r)+r*9.);
+            vec2 p=fract(q)-.5-.22*vec2(sin(r*70.),cos(r*50.));
+            float l=length(p),ring=smoothstep(.07,0.,abs(l-t*.34))*(1.-t);
+            ring*=drops*(1.-smoothstep(9.,22.,far));
+            n.xz+=p/(l+.01)*ring*.1;
+            rings+=ring;
+          }
+        n.xz+=.006*sin(at.zx*3.1+skyTime*1.3);
+        n=normalize(n);
+      }
+      float bend=1.-max(dot(n,eye),0.);
+      vec3 d=reflect(-eye,n);
+      d.y=abs(d.y);
+      outgoingLight*=1.-paved*mix(.44*wet,.7,puddle);
+      float mirror=paved*mix(wet*(.03+.4*pow(bend,5.)),.26+.6*bend*bend,puddle);
+      vec3 seen=mirrorSky(d,puddle*.7)*(1.+.45*rings);${
+        avenue
+          ? `
+      // Follow the reflected ray up to the height of the lanterns and measure how near it passes.
+      if(skyNight>0.&&abs(at.z)<210.){
+        vec2 hit=at.xz+d.xz*6.4/max(d.y,.05);
+        float z=mod(hit.y+202.,24.)-12.;
+        // Wet ground stretches each light towards the viewer.
+        vec2 to=normalize(eye.xz+1e-5);
+        mat2 pull=mat2(to.x*.35,-to.y,to.y*.35,to.x);
+        float miss=min(length(pull*vec2(hit.x+31.99,z)),length(pull*vec2(hit.x+41.9,z)));
+        seen+=vec3(1.,.62,.25)*skyNight*step(abs(hit.y+10.),192.)*mix(.5*exp(-miss*.32),1.2*exp(-miss*miss*1.6)+.25*exp(-miss*.5),puddle);
+      }`
+          : ''
+      }
+      outgoingLight=mix(outgoingLight,seen,mirror);
+    }
+  }${sparkle}`,
+  )
 }

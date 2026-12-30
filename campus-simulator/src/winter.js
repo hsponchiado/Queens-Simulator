@@ -1,4 +1,4 @@
-import { polished } from './shine.js'
+import { polished, wetGround } from './shine.js'
 // How much snow lies on the campus, and 1 while the trees are bare.
 export const snow = { value: 0 }
 export const bare = { value: 0 }
@@ -59,4 +59,5 @@ if(snow>0.){
   diffuseColor.rgb=snowGround(diffuseColor.rgb,grassAt(diffuseColor.rgb),edge,at.xz);
 }`,
     )
+  wetGround(shader)
 }
