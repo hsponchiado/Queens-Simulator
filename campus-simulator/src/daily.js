@@ -179,10 +179,9 @@ export function daily(cfg, game) {
     game.save()
     update()
     const left = GUESSES - level.guesses
-    game.toast(
-      (far ? `Not here. It is about ${miss.metres} m to the ${miss.way}. ` : `Not here. ${level.clue}. `) +
-        (left === 1 ? 'One guess left.' : `${left} guesses left.`),
-    )
+    // The clue is on the card. Make it small, so the way there is in view.
+    enlarge(false)
+    game.toast('Not here. ' + (left === 1 ? 'One guess left.' : `${left} guesses left.`))
   }
 
   function end(found) {

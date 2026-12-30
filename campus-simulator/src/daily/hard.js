@@ -66,7 +66,7 @@ export default [
   {
     name: 'The clock on Grant Hall',
     west: false,
-    eye: [-29.4, 2.4, -33.5],
+    eye: [-47, 2.2, 66],
     to: [-10.2, 26.5, 23.6],
     fov: 12,
     near: 28,
@@ -366,7 +366,7 @@ export default [
     eye: [-41, 2.4, -60],
     to: [-12, 17.8, -71.3],
     fov: 17,
-    near: 30,
+    near: 22,
     fact: 'In the 1950s and 1960s a particle accelerator ran in the basement, behind thick concrete shielding. The building is now home to art students.',
   },
   {

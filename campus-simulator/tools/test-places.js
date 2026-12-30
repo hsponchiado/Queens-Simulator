@@ -3,7 +3,9 @@
 // only exist once the scene is built. Look at the pictures too after adding or moving a place.
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { free, setWest } from '../src/map.js'
+import { judge } from '../src/daily/rules.js'
+import { free, setWest, stops } from '../src/map.js'
+import { westStops } from '../src/westPlan.js'
 
 // Words that say what kind of place it is, not which one.
 const plain = /^(hall|house|building|centre|library|field|stadium|tower|avenue|street|university|queen’s)$/
@@ -30,6 +32,8 @@ for (const level of ['easy', 'medium', 'hard']) {
     check(p.near >= 10 && p.near <= 60, `near ${p.near}`)
     setWest(p.west)
     check(free(p.eye[0], p.eye[2]), 'nobody can stand at eye')
+    const start = (p.west ? westStops : stops)[0]
+    check(judge(p, start.x, start.z, p.west), 'found without moving from the start')
     const view = [p.west, ...p.eye.map(Math.round), ...p.to.map(Math.round)].join()
     check(!views.has(view), 'same view twice')
     views.add(view)

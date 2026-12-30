@@ -22,6 +22,12 @@ The walk starts on University Avenue in Kingston, Ontario. Head toward the clock
 
 Touch devices have a joystick, drag to look, and a Run toggle. Tour progress and preferences are stored in browser local storage where available.
 
+## Queen’s Daily
+
+Press **Daily** for three pictures of campus, Easy, Medium and Hard, the same for everyone and new at midnight in Kingston. Walk or cycle to where each was taken and press **I’m here**. You have three guesses. Finishing any level keeps your streak, and one missed day in seven is forgiven. Streaks, Hard places and the campus tours earn clothes and a gold bike for the character. Everything is saved on the device only.
+
+The places are in `src/daily/` and repeat after 60 days. The launch date is `LAUNCH` in `src/daily/rules.js`. After changing places run `node tools/test-places.js`, and look at the new pictures.
+
 ## West Campus
 
 Open the map with **M** or tap the minimap. Select **West Campus** to browse ten destinations, then choose a pin, a search result or open ground to travel. Use **Main Campus** to return to the original 86 destinations. The two tours save progress separately.

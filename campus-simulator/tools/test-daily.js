@@ -115,11 +115,13 @@ assert.deepEqual(judge(spot, 71, 171, false), { metres: 100, way: 'north-west' }
 assert.deepEqual(judge(spot, 0, 0, true), { west: false })
 console.log('Rules passed.')
 
-// Browser. Look for a day whose easy place is a short ride from the start, so the test can reach it.
-const start = [stops[0].x, stops[0].z]
+// Browser. Look for a day whose easy place is a short walk ahead of the start, so the test can reach it.
+const { x, z, tx, tz } = stops[0],
+  ahead = 20 / Math.hypot(tx - x, tz - z),
+  goal = [x + (tx - x) * ahead, z + (tz - z) * ahead]
 const [day] = Array.from({ length: easy.length }, (_, i) => i + 1).filter((d) => {
   const p = placeOn(d, easy)
-  return !p.west && Math.hypot(p.eye[0] - start[0], p.eye[2] - start[1]) < p.near - 5
+  return !p.west && judge(p, ...goal, false) === null
 })
 assert(day, 'No easy place near the start')
 const noon = at('2026-12-30T17:00:00Z') + (day - 1) * 864e5
@@ -225,6 +227,9 @@ try {
   await page.waitForFunction(() => document.querySelector('.where').textContent !== 'West Campus')
   // Midnight passes before the last guess. The level still counts for its own day.
   await page.evaluate(() => (globalThis.later = 864e5))
+  await page.keyboard.down('w')
+  await page.waitForTimeout(5600)
+  await page.keyboard.up('w')
   await page.click('#here')
   await page.waitForSelector('#panel[open]')
   await page.waitForTimeout(300)
