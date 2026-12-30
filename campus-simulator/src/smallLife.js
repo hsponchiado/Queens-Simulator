@@ -1,12 +1,10 @@
 // The small things that make the campus feel lived in, brought together for the game.
 import { onWest, extra, setWest, stops } from './map.js'
+import { festive, isFestive, spruces } from './festive.js'
+import { kingstonDate } from './kingston.js'
 import { critters, settle, steam } from './critters.js'
 import { furnish, refill } from './props.js'
 import { westExtra, westStops } from './westPlan.js'
-const spruces = [
-  [-19.5, -13],
-  [92, 231],
-]
 
 // Call once per campus after its trees stand and before its crowd looks for a way through.
 export function dress(scene, west, trees) {
@@ -16,6 +14,7 @@ export function dress(scene, west, trees) {
   setWest(west)
   const props = furnish(scene, west, places, spruces[Number(west)])
   settle(west, places, trees, props.taken)
+  if (isFestive(kingstonDate(Date.now()))) festive(scene, west, trees, places)
   setWest(here)
   return props
 }
