@@ -7,7 +7,7 @@ const looks = [
   { dark: [0.95, 0.99, 1.08], bright: [1.03, 1, 0.95], saturation: 1.1, threshold: 1.2, glow: 0.3 },
   { dark: [0.95, 1, 1.07], bright: [1.02, 1.005, 0.97], saturation: 1.07, threshold: 1.25, glow: 0.25 },
   { dark: [0.95, 0.97, 1.09], bright: [1.04, 1, 0.94], saturation: 1.08, threshold: 1.25, glow: 0.6 },
-  { dark: [0.94, 0.99, 1.08], bright: [1.04, 1, 0.94], saturation: 1.08, threshold: 0.5, glow: 0.24 },
+  { dark: [0.94, 0.99, 1.08], bright: [1.04, 1, 0.94], saturation: 1.08, threshold: 0.5, glow: 0.28 },
 ]
 const LEVELS = 5
 // The scene is drawn in linear light, where pale fog would swallow dark buildings. Mix it by eye instead.
