@@ -1,5 +1,6 @@
 // The small things that make the campus feel lived in, brought together for the game.
 import { onWest, extra, setWest, stops } from './map.js'
+import { critters, settle, steam } from './critters.js'
 import { furnish, refill } from './props.js'
 import { westExtra, westStops } from './westPlan.js'
 const spruces = [
@@ -14,11 +15,14 @@ export function dress(scene, west, trees) {
   const here = onWest
   setWest(west)
   const props = furnish(scene, west, places, spruces[Number(west)])
+  settle(west, places, trees, props.taken)
   setWest(here)
   return props
 }
 // scene holds what moves on both campuses.
 export function smallLife(scene) {
+  const animals = critters(scene),
+    vapour = steam(scene, scene.fog.color)
   let lastX = Infinity,
     lastZ = Infinity,
     shown
@@ -38,5 +42,7 @@ export function smallLife(scene) {
     if (step < 80) speed += (step - speed) * Math.min(1, dt * 5)
     px = x
     pz = z
+    animals(dt, time, x, z, rain, speed)
+    vapour(time, x, z, quality >= 1)
   }
 }
