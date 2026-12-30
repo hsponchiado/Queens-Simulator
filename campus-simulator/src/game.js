@@ -116,9 +116,9 @@ function init(crest) {
     }
   // Label, clock, zenith, horizon, sun, strength, sky light, strength, bounced light, lit cloud, cloud shade.
   const times = [
-    ['Morning', '8:00 AM', 0x4f9fe6, 0xffe2b8, 0xffdcab, 2.6, 0xe6ecff, 1.6, 0xd9c9b6, 0xfff6e6, 0xb7bcd8],
-    ['Afternoon', '2:30 PM', 0x2478d6, 0xdcebf2, 0xfff3e0, 2.75, 0xe8eeff, 1.6, 0xd6d1c6, 0xffffff, 0x9db4d6],
-    ['Sunset', '6:15 PM', 0x5a55b8, 0xffa566, 0xff9350, 3.1, 0xd0b4ea, 1.3, 0xc9938a, 0xffd2a8, 0x9a6ba6],
+    ['Morning', '8:00 AM', 0x4f9fe6, 0xffe2b8, 0xffd9a3, 2.8, 0xdce6ff, 1.55, 0xd9c9b6, 0xfff6e6, 0xb7bcd8],
+    ['Afternoon', '2:30 PM', 0x2478d6, 0xdcebf2, 0xffefd2, 2.9, 0xdbe6ff, 1.55, 0xd8cfbf, 0xffffff, 0x9db4d6],
+    ['Sunset', '6:15 PM', 0x4c5fb8, 0xffb070, 0xffa057, 3.7, 0xbcb8ee, 1.35, 0xd6a088, 0xffd8b0, 0x9478b4],
     ['Night', '9:00 PM', 0x060f30, 0x2c3e6b, 0xa9c0ff, 0.85, 0x7f96e0, 0.95, 0x5c5c96, 0x5a6b9c, 0x1f2b52],
   ]
   const sunHeight = () => [44, 77, 26, 78][period]
