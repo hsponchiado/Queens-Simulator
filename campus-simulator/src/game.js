@@ -15,6 +15,7 @@ import { closet } from './closet.js'
 import { kingstonTime, labelMinutes, campusBusy, isWinter } from './kingston.js'
 import { weather, autoWeather, conditions } from './weather.js'
 import { sound, paved } from './sound.js'
+import { post } from './post.js'
 import { buildWest, westMap } from './west.js'
 import { westStops, westExtra, westEnd, westFree } from './westPlan.js'
 import { mainFree, onWest, setWest } from './map.js'
@@ -62,7 +63,8 @@ function save() {
 function init(crest) {
   const renderer = new T.WebGLRenderer({
     canvas: view,
-    antialias: true,
+    depth: false,
+    antialias: false, // post.js draws the scene to its own antialiased buffer.
     powerPreference: 'high-performance',
   })
   renderer.shadowMap.enabled = cfg.shadows
@@ -86,9 +88,11 @@ function init(crest) {
   sun.shadow.bias = -0.00018
   sun.shadow.normalBias = 0.045
   scene.fog = new T.FogExp2(0xffefd3, 0.0059)
+  const picture = post(renderer, scene, camera)
   function resize() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, cfg.quality, 2100 / innerWidth))
     renderer.setSize(innerWidth, innerHeight, false)
+    picture.resize(cfg.quality)
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
   }
@@ -115,9 +119,9 @@ function init(crest) {
     }
   // Label, clock, zenith, horizon, sun, strength, sky light, strength, bounced light, lit cloud, cloud shade.
   const times = [
-    ['Morning', '8:00 AM', 0x4f9fe6, 0xffe2b8, 0xffdcab, 2.6, 0xe6ecff, 1.6, 0xd9c9b6, 0xfff6e6, 0xb7bcd8],
-    ['Afternoon', '2:30 PM', 0x2478d6, 0xdcebf2, 0xfff3e0, 2.75, 0xe8eeff, 1.6, 0xd6d1c6, 0xffffff, 0x9db4d6],
-    ['Sunset', '6:15 PM', 0x5a55b8, 0xffa566, 0xff9350, 3.1, 0xd0b4ea, 1.3, 0xc9938a, 0xffd2a8, 0x9a6ba6],
+    ['Morning', '8:00 AM', 0x4f9fe6, 0xffe2b8, 0xffd9a3, 2.8, 0xdce6ff, 1.55, 0xd9c9b6, 0xfff6e6, 0xb7bcd8],
+    ['Afternoon', '2:30 PM', 0x2478d6, 0xdcebf2, 0xffefd2, 2.9, 0xdbe6ff, 1.55, 0xd8cfbf, 0xffffff, 0x9db4d6],
+    ['Sunset', '6:15 PM', 0x4c5fb8, 0xffb070, 0xffa057, 3.7, 0xbcb8ee, 1.35, 0xd6a088, 0xffd8b0, 0x9478b4],
     ['Night', '9:00 PM', 0x060f30, 0x2c3e6b, 0xa9c0ff, 0.85, 0x7f96e0, 0.95, 0x5c5c96, 0x5a6b9c, 0x1f2b52],
   ]
   const sunHeight = () => [44, 77, 26, 78][period]
@@ -168,6 +172,7 @@ function init(crest) {
     period = id
     changeLights(id)
     campus?.light(id)
+    picture.look(id)
     const [, label, top, fog, k, p, h, l, bounce, cloud, shade] = times[id]
     $('#time span').textContent = label
     use('#time', id === 3 ? 'moon' : 'sun')
@@ -1125,12 +1130,12 @@ function init(crest) {
     if (!panel.open) {
       elapsed += dt
       step(dt)
-      renderer.render(scene, camera)
+      picture.render()
     } else ambientSound.still()
     requestAnimationFrame(frame)
   }
   step(0)
-  renderer.render(scene, camera)
+  picture.render()
   loading.hidden = true
   function start() {
     if (LOCAL_ROOM) {

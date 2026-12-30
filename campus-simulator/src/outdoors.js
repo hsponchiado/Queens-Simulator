@@ -637,7 +637,7 @@ export function sky(scene) {
       // A crisp disc: the sun by day, a softly mottled moon at night.
       float disc=smoothstep(mix(.99925,.9994,night),mix(.9995,.99955,night),dot(d,sunDir));
       float craters=.86+.14*sin(d.x*190.+sin(d.y*230.))*sin(d.z*210.);
-      k=mix(k,mix(sunColor*1.15+.12,vec3(.95,.96,1.)*craters,night),disc*(1.-w*.6)*(1.-cover));
+      k=mix(k,mix(sunColor*2.6+.12,vec3(.95,.96,1.)*craters,night),disc*(1.-w*.6)*(1.-cover));
       gl_FragColor=vec4(k,1.);
       #include <colorspace_fragment>
     }`,
