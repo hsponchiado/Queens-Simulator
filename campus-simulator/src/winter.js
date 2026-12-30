@@ -1,3 +1,4 @@
+import { polished, wetGround } from './shine.js'
 // How much snow lies on the campus, and 1 while the trees are bare.
 export const snow = { value: 0 }
 export const bare = { value: 0 }
@@ -22,6 +23,7 @@ if(snow>0.){
   diffuseColor.rgb=mix(diffuseColor.rgb,${SNOW},snow*smoothstep(.3,.6,up+.12*drifts(at.xz*2.))*.94);
 }`,
     )
+  polished(shader)
 }
 // Lawns lie under snow. Paving is ploughed, with drifts left along the edges. c is the painted
 // colour, lawn is 1 on grass and edge is the share of grass nearby.
@@ -59,4 +61,5 @@ if(snow>0.){
   diffuseColor.rgb=snowGround(diffuseColor.rgb,grassAt(diffuseColor.rgb),edge,at.xz);
 }`,
     )
+  wetGround(shader)
 }

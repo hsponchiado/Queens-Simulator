@@ -2,6 +2,7 @@
 import { RepeatWrapping } from 'three'
 import { batch, paint, white } from './mesh.js'
 import { randGen } from './map.js'
+import { atlasGlass, glassy } from './shine.js'
 export const cream = 0xeee5d3,
   grey = 0xd6d3cd,
   trim = 0xece3d1,
@@ -387,7 +388,10 @@ export function facades(scene, solid, wall, warm) {
     const m = windows.mesh(scene, map, { alphaTest: 0.46 })
     if (m) {
       m.castShadow = false
-      m.material.onBeforeCompile = warm
+      m.material.onBeforeCompile = (shader) => {
+        warm(shader)
+        glassy(shader, atlasGlass)
+      }
     }
   }
   // u runs to the right as seen from the street. Positive depth projects outwards.

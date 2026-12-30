@@ -72,3 +72,19 @@ assert.deepEqual(run('Rain', false), wet)
 const back = run('Clear', false)
 assert(Math.abs(back[0] - 2) < 1e-6 && Math.abs(back[1] - 0.006) < 1e-6 && back[2] === 0xfff2d2)
 console.log('Weather layer never compounds.')
+
+// Paving starts as wet as the weather, soaks up in rain and dries more slowly.
+const { soak, wetness } = await import('../src/shine.js')
+const dry = { rain: 0, cover: 0 },
+  rainy = { rain: 1, cover: 1 }
+function until(level, sky) {
+  let seconds = 0
+  for (; Math.abs(wetness.value - level) > 0.001 && seconds < 200; seconds += 0.05) soak(0.05, sky, 1.25)
+  return seconds
+}
+soak(0, rainy, 1.25)
+assert.equal(wetness.value, 1)
+const drying = until(0, dry),
+  soaking = until(1, rainy)
+assert(soaking > 8 && soaking < 25 && drying > 2 * soaking && drying < 80)
+console.log('Paving soaks and dries.')
