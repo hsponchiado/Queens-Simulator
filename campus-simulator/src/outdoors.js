@@ -1,5 +1,6 @@
 import { divisionPaving, divisionPlaza, divisionLane, divisionStripes } from './divisionLot.js'
 import { streetworks, WALK, YARD } from './paving.js'
+import { litter } from './underfoot.js'
 import { applyTurf, posts, nixonBleachers, onTrack, trackRing } from './fields.js'
 import * as T from 'three'
 import { batch, tex, paint } from './mesh.js'
@@ -495,6 +496,7 @@ export function landscape(scene) {
     trunks.mesh(scene)
     leafy(scene, foliage)
   }
+  litter(scene, planted, areas, terrain, true)
 }
 // Four towering clouds modelled as heaps of lit spheres with a noisy outline.
 // Red carries the light and green the coverage, so the sky can recolour lit and shaded sides.

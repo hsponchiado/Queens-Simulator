@@ -9,6 +9,7 @@ import { life } from './life.js'
 import { lawn, lawnMask, leafy } from './foliage.js'
 import { snowyMap } from './winter.js'
 import { traffic, frame } from './traffic.js'
+import { litter } from './underfoot.js'
 import { streetworks, pavedMap, WALK, YARD } from './paving.js'
 import { parkedCar } from './divisionLot.js'
 import {
@@ -331,6 +332,7 @@ export function buildWest(scene) {
     })
   })
   leafy(scene, foliage)
+  litter(scene, crowns, areas, () => 0)
   leafy(scene, shrubs, true)
   for (const [width, line] of westRoads)
     if (width === 4)

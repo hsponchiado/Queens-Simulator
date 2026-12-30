@@ -29,6 +29,7 @@ import { landscape, sky } from './outdoors.js'
 import { foliage, followSun } from './foliage.js'
 import { bare, snow as snowCover } from './winter.js'
 import { pavingDetail } from './paving.js'
+import { footprints, rustle } from './underfoot.js'
 import { stops as mainStops, extra, ground, blocked, free, clamp, canvas, drawMap, mapPin } from './map.js'
 import { walker } from './walker.js'
 const $ = (s) => document.querySelector(s)
@@ -101,6 +102,7 @@ function init(crest) {
   const atmosphere = weather(scene, { ambient, sun, skyMat })
   parking(main)
   landscape(main)
+  const tread = footprints(scene)
   const player = walker(scene, cfg.appearance),
     customize = closet(cfg, player, save),
     animatePeople = life(main),
@@ -625,6 +627,7 @@ function init(crest) {
       face += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 13)
       checkTour()
     }
+    tread(elapsed, x, z, face, flight.active || airTime ? 0 : dist, riding, 0.34 + pace * 0.06)
     let lift = 0
     if (airTime > 0) {
       const duration = riding ? 0.49 : 0.72
@@ -705,6 +708,7 @@ function init(crest) {
     clouds.rotation.y = elapsed * 0.002
     foliage(elapsed, x, z, cfg.quality)
     pavingDetail(x, z, cfg.quality)
+    rustle(x, z, cfg.quality)
     followSun(sun, skyMat.uniforms.sunDir.value, x + ux * 22, y, z + uz * 22)
     if (!onWest && Math.abs(x - lastX) + Math.abs(z - lastZ) > 6) {
       lastX = x
