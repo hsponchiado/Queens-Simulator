@@ -29,6 +29,7 @@ import { landscape, sky } from './outdoors.js'
 import { foliage, followSun } from './foliage.js'
 import { bare, snow as snowCover } from './winter.js'
 import { stops as mainStops, extra, ground, blocked, free, clamp, canvas, drawMap, mapPin } from './map.js'
+import { reflectSky, soak } from './shine.js'
 import { walker } from './walker.js'
 const $ = (s) => document.querySelector(s)
 const use = (s, id) => $(s + ' use').setAttribute('href', '#' + id)
@@ -98,6 +99,7 @@ function init(crest) {
   let campus
   const { light: changeLights, setClock } = architecture(main, crest)
   const atmosphere = weather(scene, { ambient, sun, skyMat })
+  reflectSky(skyMat.uniforms)
   parking(main)
   landscape(main)
   const player = walker(scene, cfg.appearance),
@@ -694,6 +696,7 @@ function init(crest) {
     scene.fog.density = flight.active ? 0.0039 : 0.0059
     const arena = LOCAL_ROOM && !onWest && insideArena(x, z)
     atmosphere.update(dt, arena)
+    soak(dt, atmosphere.now, cfg.quality)
     camera.rotation.order = 'YXZ'
     camera.rotation.set(viewPitch, Math.PI + yaw, 0)
     camera.fov = (innerHeight > innerWidth ? 74 : 58) + clamp((pace - 3.55) * 0.86, 0, 7)

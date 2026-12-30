@@ -7,6 +7,7 @@ import { batch, paint, white } from './mesh.js'
 import { path, box, randGen, segmentDistance, inside, near } from './map.js'
 import { life } from './life.js'
 import { lawn, lawnMask, leafy } from './foliage.js'
+import { glassy } from './shine.js'
 import { snowyMap } from './winter.js'
 import { traffic, frame } from './traffic.js'
 import { parkedCar } from './divisionLot.js'
@@ -338,7 +339,7 @@ export function buildWest(scene) {
         }
       }
   solid.mesh(scene)
-  const windows = glass.mesh(scene).material,
+  const windows = glass.mesh(scene, null, { onBeforeCompile: (shader) => glassy(shader) }).material,
     bulbs = lights.mesh(scene).material
   const people = life(scene, westRoads, westFree),
     cars = traffic(scene, westRoads)

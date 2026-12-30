@@ -1,6 +1,7 @@
 import { ground, randGen } from './map.js'
 import { paint, batch } from './mesh.js'
 import { trim, bronze, dark } from './facade.js'
+import { glassy } from './shine.js'
 
 // A full-height running-bond masonry panel. The gradient picks out the
 // recessed edge even from the shady side of the street.
@@ -222,7 +223,7 @@ export function westWing(scene, kit, { doorway, footprint }) {
     q(seam, top, 0.015),
     0xffffff,
   )
-  const reflection = glass.mesh(scene, glazing)
+  const reflection = glass.mesh(scene, glazing, { onBeforeCompile: (shader) => glassy(shader) })
   reflection.material.emissiveMap = glazing
   reflection.material.emissive.setHex(0x676767)
   for (let i = 0; i <= 7; i++)
