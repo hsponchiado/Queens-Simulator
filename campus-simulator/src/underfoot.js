@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { onTrack } from './fields.js'
-import { lamplight, night } from './foliage.js'
+import { lampUniforms, lamplight } from './night.js'
 import { ground, onWest, randGen } from './map.js'
 import { paint } from './mesh.js'
 import { surveys, STREET, WALK, YARD } from './paving.js'
@@ -59,9 +59,8 @@ export function litter(scene, trees, field, height, main) {
     }
   }
   const material = new T.MeshLambertMaterial({ side: T.DoubleSide })
-  material.customProgramCacheKey = () => 'litter' + !!main
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { snow, night })
+    lampUniforms(shader).snow = snow
     shader.vertexShader =
       'attribute vec4 leaf,tint; varying vec3 vLeaf; varying vec2 vSpot; uniform float snow;\n' +
       shader.vertexShader
@@ -73,12 +72,12 @@ vec3 transformed=leaf.xyz+size*vec3(cos(leaf.w)*position.x-sin(leaf.w)*position.
 vLeaf=tint.rgb*(1.+position.y*.6); vSpot=leaf.xz;`,
         )
     shader.fragmentShader =
-      'varying vec3 vLeaf; varying vec2 vSpot; uniform float night;\n' +
+      'varying vec3 vLeaf; varying vec2 vSpot;\n' +
       lamplight +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',
-          'diffuseColor.rgb=vLeaf;' + (main ? 'totalEmissiveRadiance+=vLeaf*lamplight(vSpot);' : ''),
+          'diffuseColor.rgb=vLeaf; totalEmissiveRadiance+=vLeaf*lamplight(vSpot);',
         )
         .replace(
           '#include <normal_fragment_begin>',

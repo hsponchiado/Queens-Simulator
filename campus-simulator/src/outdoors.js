@@ -4,6 +4,8 @@ import { litter } from './underfoot.js'
 import { applyTurf, posts, nixonBleachers, onTrack, trackRing } from './fields.js'
 import * as T from 'three'
 import { batch, tex, paint } from './mesh.js'
+import { insideArena } from './snowRules.js'
+import { rim, streetLamps } from './night.js'
 import { lawn, lawnMask, leafy, night, wind } from './foliage.js'
 import {
   ground,
@@ -24,6 +26,8 @@ import {
   stops,
   extra,
   blocked,
+  free,
+  segmentDistance,
   addBlock,
   box,
   clamp,
@@ -152,6 +156,12 @@ const plazas = [
   [turnedBox(staufferFront.x, staufferFront.z, -0.25, -29, -5, 57, 10.2), -0.25],
   [divisionPlaza, 0.063],
 ]
+// The middle of an outline and how far it reaches.
+function spread(p) {
+  const [xs, zs] = [0, 1].map((i) => p.map((q) => q[i])),
+    [a, b, c, d] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]
+  return [(a + b) / 2, (c + d) / 2, Math.max(b - a, d - c) / 2]
+}
 export function landscape(scene) {
   const size = 4096,
     res = size / 1200
@@ -345,7 +355,7 @@ export function landscape(scene) {
   waterplane.position.set(0, -16.39, 712)
   scene.add(waterplane)
   const furniture = batch()
-  posts(furniture)
+  posts(furniture, scene)
   nixonBleachers(scene)
   for (let [x, z] of [
     [-25, 5],
@@ -500,6 +510,16 @@ export function landscape(scene) {
     leafy(scene, foliage)
   }
   litter(scene, planted, areas, terrain, true)
+  const views = [...stops, ...extra],
+    keep = land.filter(([k]) => k !== 'plaza').map(([, p]) => [p, ...spread(p)])
+  streetLamps(scene, false, [...roads, ...rim(land.filter(([k]) => k === 'lot').map(([, p]) => p))], {
+    height: ground,
+    clear: (x, z) =>
+      free(x, z) &&
+      !insideArena(x, z) &&
+      !views.some((p) => segmentDistance(x, z, [p.x, p.z], [p.tx, p.tz]) < 2.4) &&
+      !keep.some(([p, cx, cz, r]) => Math.abs(x - cx) < r && Math.abs(z - cz) < r && inside(x, z, p)),
+  })
   return planted
 }
 // Four towering clouds modelled as heaps of lit spheres with a noisy outline.

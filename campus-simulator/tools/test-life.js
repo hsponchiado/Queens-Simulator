@@ -9,7 +9,8 @@ import { architecture } from './src/architecture.js'
 import { landscape } from './src/outdoors.js'
 import { buildWest } from './src/west.js'
 import { dress, smallLife } from './src/smallLife.js'
-import { isFestive } from './src/festive.js'
+import { isFestive, spruces } from './src/festive.js'
+import { atPost } from './src/night.js'
 import { night } from './src/foliage.js'
 import { pavements } from './src/life.js'
 import { walkways } from './src/walkways.js'
@@ -30,6 +31,7 @@ for (const [k, list] of Object.entries(props)) if (k !== 'taken') {
   out.counts[k] = list.length
   if (k === 'mums') continue
   for (const { x, z } of list) {
+    if (atPost(false, x, z)) out.bad.push([k, x, z, 'on a lamp'])
     if (k !== 'bikes' && mainFree(x, z)) out.bad.push([k, x, z, 'no collision'])
     if (surveys[0].at(x, z, WALK) > 0 || surveys[0].at(x, z, STREET) > 0) out.bad.push([k, x, z, 'on paving'])
   }
@@ -39,6 +41,12 @@ buildWest(west)
 const crossed = graph(westRoads, [], westFree), low = lowObstacles.splice(0)
 out.westPaths = low.length > 10 && crossed === graph(westRoads, [], westFree)
 lowObstacles.push(...low)
+// No lamp may stand inside the decorated trees.
+spruces.forEach(([x, z], i) => {
+  for (let a = 0; a < 6.3; a += 0.4)
+    for (const r of [0, 0.6, 1.2, 1.8])
+      if (atPost(!!i, x + r * Math.cos(a), z + r * Math.sin(a))) return out.bad.push(['lamp in spruce', i])
+})
 for (const p of [...stops, ...extra]) if (!mainFree(p.x, p.z)) out.bad.push(p.name)
 for (const p of [...westStops, ...westExtra]) if (!westFree(p.x, p.z)) out.bad.push(p.name)
 out.dates = [[11, 30], [12, 1], [12, 31], [1, 6], [1, 7], [7, 1]].map(([month, day]) => isFestive({ month, day }))

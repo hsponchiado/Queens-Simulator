@@ -3,6 +3,7 @@ import { bicycle } from './bike.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { paint } from './mesh.js'
+import { lit } from './night.js'
 import { ground, onWest } from './map.js'
 const gold = 0xffb621,
   ivory = 0xfff1ce,
@@ -37,7 +38,7 @@ export function walker(scene, appearance) {
   const box = (p, x, y, z, w, h, d, k, r = 0.04, shade = 1) => {
     const m = new T.Mesh(
       new RoundedBoxGeometry(w, h, d, 1, r),
-      new T.MeshLambertMaterial({ color: typeof k === 'string' ? 0xffffff : k }),
+      new T.MeshLambertMaterial({ color: typeof k === 'string' ? 0xffffff : k, onBeforeCompile: lit }),
     )
     if (typeof k === 'string') dye.push({ material: m.material, key: k, shade })
     p.add(m)

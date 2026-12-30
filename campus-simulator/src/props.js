@@ -5,6 +5,7 @@ import { lawns } from './foliage.js'
 import { onTrack } from './fields.js'
 import { benches, pavements } from './life.js'
 import { addBlock, blocked, buildings, ground, inside, land, near, randGen, water } from './map.js'
+import { atPost } from './night.js'
 import { STREET, surveys, WALK, YARD } from './paving.js'
 import { insideArena } from './snowRules.js'
 import { halls, lowObstacles, obstacles, pitches, turned, westBenches } from './westPlan.js'
@@ -272,13 +273,13 @@ export function furnish(scene, west, places, keep) {
   let approaches, grounds, facades
   const around = ({ x, z }, list) =>
     list.filter((p) => p.some(([a, b]) => Math.abs(a - x) < 75 && Math.abs(b - z) < 75))
-  // Lamps stand just outside the walks, without collision of their own.
   const verge = west ? -0.95 : -0.5
   const open = (x, z) =>
     field.at(x, z, WALK) < verge &&
     field.at(x, z, STREET) < -1.2 &&
     field.at(x, z, YARD) < -0.6 &&
     !blocked(x, z, 0.45) &&
+    !atPost(west, x, z) &&
     !grounds.some((p) => near(x, z, p, 1)) &&
     !approaches.some(([a, b, dx, dz, l]) => {
       const t = (x - a) * dx + (z - b) * dz

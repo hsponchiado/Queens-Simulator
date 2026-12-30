@@ -1,4 +1,5 @@
 import { ground, addBlock, box } from './map.js'
+import { lampAt } from './night.js'
 import { bronze, cream, dark, sill } from './facade.js'
 
 const angle = 0.063
@@ -226,6 +227,7 @@ export function divisionLot({ solid }, { south, footprint }) {
     ]) {
       solid.rod(x, y + v, z, r, h, k, r2, 10)
     }
+    lampAt(false, x, y + 5.5, z, 5.5)
     addBlock(box(x, z, 0.33, 0.33))
   }
   for (let [x, z, ang, n] of [

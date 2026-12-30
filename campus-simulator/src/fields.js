@@ -1,7 +1,8 @@
 import { tindall } from './snowRules.js'
 import { Vector3, Vector4 } from 'three'
 import { batch, paint } from './mesh.js'
-import { GRADE, lamplight, night } from './foliage.js'
+import { GRADE } from './foliage.js'
+import { floodAt, lampUniforms, lamplight, lantern } from './night.js'
 import { snow, snowNoise, snowGround, lawnAt } from './winter.js'
 import { wetGround } from './shine.js'
 import { addBlock, ground } from './map.js'
@@ -149,15 +150,14 @@ function drawTurf(c, rugby) {
 export function applyTurf(mat, detail, areas, asphalt, grass) {
   const textures = sites.map((s) => paint(2048, (c) => drawTurf(c, s.rugby), 1280))
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, {
+    Object.assign(lampUniforms(shader), {
       detail: { value: detail },
       grade: { value: new Vector3(...GRADE) },
-      night,
       snow,
     })
     setPaving(shader, areas, asphalt, grass, [0.31, 0.5])
     let declarations =
-      'uniform sampler2D detail; uniform vec3 grade; uniform float night;\n' +
+      'uniform sampler2D detail; uniform vec3 grade;\n' +
       lamplight +
       paveUniforms +
       snowNoise +
@@ -201,8 +201,9 @@ totalEmissiveRadiance+=diffuseColor.rgb*lamplight(groundXZ);
     wetGround(shader, true)
   }
 }
-export function posts(furniture) {
-  const { rod, cube } = furniture
+export function posts(furniture, scene) {
+  const { rod, cube } = furniture,
+    lamps = batch()
   for (const s of sites)
     for (let side of [-1, 1]) {
       if (s.rugby || !LOCAL_ROOM) {
@@ -236,9 +237,12 @@ export function posts(furniture) {
           cube(a, h, b, 0.36, 1.04, 3.4, 0x4a5154)
           for (let j = -2; j <= 2; j++)
             for (let l of [-0.25, 0.25])
-              cube(a + Math.sign(v) * 0.22, h + l, b + j * 0.64, 0.18, 0.41, 0.53, 0xfff6cc)
+              lamps.cube(a + Math.sign(v) * 0.22, h + l, b + j * 0.64, 0.18, 0.41, 0.53, 0xfff6cc)
         }
     }
+  lamps.mesh(scene, null, { onBeforeCompile: lantern })
+  const { x, z, angle } = sites.find((s) => !s.rugby)
+  floodAt(false, x, z, 50, 32, { angle, edge: 18, light: 0.5 })
 }
 
 // Low aluminum stands on the Kingston Hall sideline, facing the rugby pitch.

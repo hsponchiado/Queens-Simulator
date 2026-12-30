@@ -15,6 +15,7 @@ import {
   pavilion,
 } from './westPlan.js'
 import { randGen } from './map.js'
+import { floodAt, lit } from './night.js'
 
 const navy = 0x17305c,
   gold = 0xffbc19,
@@ -139,7 +140,8 @@ export function stadium({ scene, solid, glass, sign, lights }) {
     white,
   )
   // The turf is cleared for the match.
-  field.mesh(scene, paint(1148, turf, 2212), { onBeforeCompile() {} }).castShadow = false
+  field.mesh(scene, paint(1148, turf, 2212), { onBeforeCompile: lit }).castShadow = false
+  floodAt(true, cx, cz, w + bank - 2, d + bank - 2)
 
   // Aisle steps on the three seated sides. The rows stand on top of them.
   const north = cz - d

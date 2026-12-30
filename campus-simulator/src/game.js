@@ -29,6 +29,7 @@ import { vicPit } from './vicPit.js'
 import { life } from './life.js'
 import * as T from 'three'
 import { architecture } from './architecture.js'
+import { lampPosts, nightfall } from './night.js'
 import { landscape, sky } from './outdoors.js'
 import { foliage, followSun } from './foliage.js'
 import { bare, snow as snowCover } from './winter.js'
@@ -180,6 +181,7 @@ function init(crest) {
   function light(id) {
     period = id
     changeLights(id)
+    nightfall(id)
     campus?.light(id)
     picture.look(id)
     const [, label, top, fog, k, p, h, l, bounce, cloud, shade] = times[id]
@@ -334,6 +336,7 @@ function init(crest) {
   function switchCampus(next) {
     if (next === onWest) return
     setWest(next)
+    nightfall(period)
 
     main.visible = !next
     west.visible = next
@@ -728,6 +731,7 @@ function init(crest) {
     foliage(elapsed, x, z, cfg.quality)
     pavingDetail(x, z, cfg.quality)
     rustle(x, z, cfg.quality)
+    lampPosts(x, z)
     animateSmallLife(dt, elapsed, x, z, cfg.quality, bare.value, atmosphere.now.rain)
     followSun(sun, skyMat.uniforms.sunDir.value, x + ahead, ground(x, z), z + aside)
     if (!onWest && Math.abs(x - lastX) + Math.abs(z - lastZ) > 6) {

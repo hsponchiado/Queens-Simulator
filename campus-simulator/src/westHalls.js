@@ -2,6 +2,7 @@ import * as T from 'three'
 import { batch, masonry, paint } from './mesh.js'
 import { inside, randGen } from './map.js'
 import { frame } from './traffic.js'
+import { lampAt } from './night.js'
 import { halls, obstacles } from './westPlan.js'
 
 const red = 0xb23330,
@@ -352,6 +353,9 @@ export function westHalls(scene, solid, glass, sign) {
       f.block(u + 0.4, 1, 0.06, 0.6, 0.36, 0.08, white)
     }
     f.block(0, 3.05, 5.6, 0.28, 2.4, 2.4, k)
+    // The doorway spills light over its steps.
+    const [u, , v] = f.pt(0, 0, 1.6)
+    lampAt(true, u, 2.9, v, 3)
     for (const u of [-2.5, 2.5]) f.block(u, 0, 0.16, 3.05, 2.2, 0.16, white)
     const [a, y, b] = f.pt(0, 3.75, 2.2)
     sign(name, a, y, b, 5.6, 0.7, -angle, '#102747', '#ffffff')

@@ -3,6 +3,7 @@ import { RepeatWrapping } from 'three'
 import { batch, paint, white } from './mesh.js'
 import { randGen } from './map.js'
 import { atlasGlass, glassy } from './shine.js'
+import { furnish, lit, rooms } from './night.js'
 export const cream = 0xeee5d3,
   grey = 0xd6d3cd,
   trim = 0xece3d1,
@@ -356,7 +357,7 @@ function atlas() {
   })
   return { map, uv }
 }
-export function facades(scene, solid, wall, warm) {
+export function facades(scene, solid, wall) {
   const { map, uv } = atlas(),
     windows = batch(),
     brick = batch(),
@@ -387,9 +388,10 @@ export function facades(scene, solid, wall, warm) {
     panels.mesh(scene, metal)
     const m = windows.mesh(scene, map, { alphaTest: 0.46 })
     if (m) {
-      m.castShadow = false
+      furnish(m, false).castShadow = false
       m.material.onBeforeCompile = (shader) => {
-        warm(shader)
+        lit(shader)
+        rooms(shader, atlasGlass + '*(.6+diffuseColor.g*1.6)')
         glassy(shader, atlasGlass)
       }
     }

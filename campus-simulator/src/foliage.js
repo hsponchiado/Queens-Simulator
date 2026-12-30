@@ -1,20 +1,13 @@
 import * as T from 'three'
 import { canvas, heights, onWest, randGen } from './map.js'
+import { lampUniforms, lamplight, litLeaves } from './night.js'
 import { bare, frost, snow, SNOW } from './winter.js'
 // Shared clock for everything that moves in the wind.
 export const wind = { value: 0 }
-// 1 at night, for the stars, the moon and the pools of lamplight.
+// 1 at night, for the stars and the moon.
 export const night = { value: 0 }
 // The painted lawns are pale, so the ground and its blades share this deeper tint.
 export const GRADE = [0.86, 0.95, 0.78]
-// Warm pools below the lamps that architecture.js spaces along University Avenue.
-export const lamplight = `
-vec3 lamplight(vec2 p){
-  float z=mod(p.y+202.,24.)-12.;
-  float d=min(length(vec2(p.x+31.99,z)),length(vec2(p.x+41.9,z)));
-  return vec3(1.,.6,.24)*night*(.95*exp(-d*d*.075)+.16*exp(-d*.2))*step(-202.,p.y)*step(p.y,182.);
-}
-`
 const rnd = randGen(4021)
 
 // Red holds the shade of each leaf and green its coverage, so mipmaps never bleed a dark fringe.
@@ -245,6 +238,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,${SNOW},snow*smoothstep(.1,.75,vTop+(leaf.
           '#include <normal_fragment_begin>',
           'vec3 normal=normalize(vNormal);\nvec3 nonPerturbedNormal=normal;',
         )
+      litLeaves(shader)
     }
     depth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking })
     depth.onBeforeCompile = (shader) => {
@@ -395,17 +389,16 @@ export function lawn(scene, map, size, mask, hilly) {
     reach: { value: REACH },
     walker: { value: new T.Vector2() },
     grade: { value: new T.Vector3(...(hilly ? GRADE : [1, 1, 1])) },
-    night: { value: 0 },
   }
-  if (hilly) uniforms.night = night
   const mat = new T.MeshLambertMaterial({ side: T.DoubleSide })
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms)
+    Object.assign(lampUniforms(shader), uniforms)
     shader.vertexShader =
+      lamplight +
       `attribute vec4 blade; attribute vec3 cell;
 uniform float wind,size,reach,snow; uniform vec2 walker; uniform vec3 grade;
 uniform sampler2D ground,lawnMask; uniform highp sampler2D relief;
-varying vec3 vBlade; varying vec2 vRoot;
+varying vec3 vBlade,vLamp;
 float land(vec2 p){
   int n=textureSize(relief,0).x-1;
   vec2 g=clamp((p/size+.5)*float(n),0.,float(n));
@@ -433,19 +426,15 @@ vec2 bend=(dir.yx*vec2(.4,-.4)+vec2(.2,.13)*bow)*tall*position.y;
 float wide=position.x*(.011+.009*blade.w)*(1.+away*.07)*step(.02,grow);
 vec3 transformed=vec3(root.x+dir.x*wide+bend.x,land(root)+tall*position.y-.01,root.y+dir.y*wide+bend.y);
 vec3 soil=textureLod(ground,vec2(root.x/size+.5,.5-root.y/size),0.).rgb;
-vRoot=root;
 vBlade=soil*grade*mix(mix(.6,.85,away/reach),mix(1.02+.3*blade.w,.92,away/reach),position.y);
 vBlade.r*=.92+.3*seed.y*blade.w;
-vBlade=mix(vBlade,mix(${SNOW},vec3(.5,.4,.22),position.y),snow);`,
+vBlade=mix(vBlade,mix(${SNOW},vec3(.5,.4,.22),position.y),snow);
+vLamp=lamplight(root);`,
         )
     shader.fragmentShader =
-      'varying vec3 vBlade; varying vec2 vRoot; uniform float night;\n' +
-      lamplight +
+      'varying vec3 vBlade,vLamp;\n' +
       shader.fragmentShader
-        .replace(
-          '#include <color_fragment>',
-          'diffuseColor.rgb=vBlade; totalEmissiveRadiance+=vBlade*lamplight(vRoot);',
-        )
+        .replace('#include <color_fragment>', 'diffuseColor.rgb=vBlade; totalEmissiveRadiance+=vBlade*vLamp;')
         .replace(
           '#include <normal_fragment_begin>',
           'vec3 normal=normalize(vNormal);\nvec3 nonPerturbedNormal=normal;',
