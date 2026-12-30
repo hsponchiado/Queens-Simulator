@@ -121,6 +121,7 @@ export const pavedMap = (field, tar, turf) => (shader) => {
   snowyMap(shader)
   setPaving(shader, field, tar, turf)
   shader.fragmentShader =
+    '#define PAVED\n' +
     paveUniforms +
     shader.fragmentShader.replace(
       '#include <map_fragment>',
