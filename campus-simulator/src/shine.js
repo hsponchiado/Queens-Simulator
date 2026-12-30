@@ -70,7 +70,7 @@ const setting = `
 const pane = `
   vec3 n=normalize(up+.022*sin(at.yzx*vec3(1.9,2.3,2.1)+at.zxy*1.3));
   float bend=1.-max(dot(n,eye),0.);
-  float lit=min(1.,3.*max(totalEmissiveRadiance.r-totalEmissiveRadiance.b,0.));
+  float lit=min(1.,1.5*max(totalEmissiveRadiance.r-totalEmissiveRadiance.b,0.));
   float mirror=(.13+.6*bend*bend*bend)*(1.-.85*lit);
   // A broad slanted glint slides over the pane as the eye moves.
   float glint=smoothstep(.55,.95,sin((at.y*.9+at.x+at.z)*.6+dot(eye.xz,vec2(5.,-4.))));
@@ -153,14 +153,14 @@ ${glossOf}
     )
   add(
     shader,
-    'vGloss>0.||wet>0.||snow>0.',
+    'vGloss>0.||wet>0.',
     `
   float wetTop=wet*smoothstep(.4,.9,up.y);
   outgoingLight*=1.-.3*wetTop;
   float gloss=max(vGloss,wetTop*.3);
   if(gloss>.01){${pane}
     outgoingLight=mix(outgoingLight,seen,mirror*gloss);
-  }${sparkle}`,
+  }`,
   )
   shader.fragmentShader = 'varying float vGloss;\n' + shader.fragmentShader
 }
@@ -170,7 +170,7 @@ ${glossOf}
 export function wetGround(shader, avenue) {
   add(
     shader,
-    avenue ? 'wet>0.||snow>0.||vMapUv.y<.27' : 'wet>0.||snow>0.',
+    'wet>0.||snow*fine>0.&&length(vViewPosition)<20.' + (avenue ? '||vMapUv.y<.27' : ''),
     `
   vec3 k=diffuse;
   #ifdef USE_MAP
