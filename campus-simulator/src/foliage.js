@@ -79,7 +79,7 @@ function twigs() {
 // One bare tree a metre tall. Every tree borrows it for the winter.
 let skeleton, bark
 const skeletons = []
-function branches() {
+export function branches() {
   const pos = [],
     r = randGen(57),
     up = new T.Vector3(0, 1, 0)

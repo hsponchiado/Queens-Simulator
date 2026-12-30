@@ -192,9 +192,12 @@ export const marketEntry = [
   [315.02, -402.51],
   [318.61, -406.04],
 ]
-const blocks = new Map()
+const solidBlocks = new Map()
+// Beds, bins and other knee-high props stop people but not the camera behind them.
+const lowBlocks = new Map()
 const key = (x, z) => x * 1000 + z
-export function addBlock(p) {
+export function addBlock(p, low = false) {
+  const blocks = low ? lowBlocks : solidBlocks
   const xs = p.map((a) => a[0]),
     zs = p.map((a) => a[1])
   for (let i = Math.floor((Math.min(...xs) - 3) / 25); i <= Math.floor((Math.max(...xs) + 3) / 25); i++)
@@ -254,11 +257,17 @@ for (const [name, , p] of buildings) {
 }
 addBlock(box(-12, 27, 3, 7))
 export const blocked = (x, z, r = 0.34) => (onWest ? westBlocked(x, z, r) : mainBlocked(x, z, r))
-const mainBlocked = (x, z, r = 0.34) =>
+const mainBlocked = (x, z, r = 0.34, blocks = solidBlocks) =>
   blocks.get(key(Math.floor(x / 25), Math.floor(z / 25)))?.some((p) => near(x, z, p, r)) || false
 export const free = (x, z) => (onWest ? westFree(x, z) : mainFree(x, z))
 export const mainFree = (x, z) =>
-  x > -510 && x < 421 && z > -454 && z < 500 && !mainBlocked(x, z) && !(z > 275 && inside(x, z, water))
+  x > -510 &&
+  x < 421 &&
+  z > -454 &&
+  z < 500 &&
+  !mainBlocked(x, z) &&
+  !mainBlocked(x, z, 0.34, lowBlocks) &&
+  !(z > 275 && inside(x, z, water))
 // each destination has an arrival point and a point of interest
 export const stops = [
   [

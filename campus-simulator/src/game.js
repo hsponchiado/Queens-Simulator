@@ -34,6 +34,7 @@ import { foliage, followSun } from './foliage.js'
 import { bare, snow as snowCover } from './winter.js'
 import { pavingDetail } from './paving.js'
 import { footprints, rustle } from './underfoot.js'
+import { dress, smallLife } from './smallLife.js'
 import { stops as mainStops, extra, ground, blocked, free, clamp, canvas, drawMap, mapPin } from './map.js'
 import { reflectSky, soak } from './shine.js'
 import { walker } from './walker.js'
@@ -112,8 +113,9 @@ function init(crest) {
   const atmosphere = weather(scene, { ambient, sun, skyMat })
   reflectSky(skyMat.uniforms)
   parking(main)
-  landscape(main)
-  const tread = footprints(scene)
+  dress(main, false, landscape(main))
+  const tread = footprints(scene),
+    animateSmallLife = smallLife(scene)
   const player = walker(scene, cfg.appearance),
     customize = closet(cfg, player, save),
     animatePeople = life(main),
@@ -726,6 +728,7 @@ function init(crest) {
     foliage(elapsed, x, z, cfg.quality)
     pavingDetail(x, z, cfg.quality)
     rustle(x, z, cfg.quality)
+    animateSmallLife(dt, elapsed, x, z, cfg.quality, bare.value, atmosphere.now.rain)
     followSun(sun, skyMat.uniforms.sunDir.value, x + ahead, ground(x, z), z + aside)
     if (!onWest && Math.abs(x - lastX) + Math.abs(z - lastZ) > 6) {
       lastX = x

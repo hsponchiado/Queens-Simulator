@@ -11,6 +11,7 @@ import { glassy } from './shine.js'
 import { snowyMap } from './winter.js'
 import { traffic, frame } from './traffic.js'
 import { litter } from './underfoot.js'
+import { dress } from './smallLife.js'
 import { streetworks, pavedMap, WALK, YARD } from './paving.js'
 import { parkedCar } from './divisionLot.js'
 import {
@@ -361,6 +362,7 @@ export function buildWest(scene) {
   solid.mesh(scene)
   const windows = glass.mesh(scene, null, { onBeforeCompile: (shader) => glassy(shader) }).material,
     bulbs = lights.mesh(scene).material
+  dress(scene, true, crowns)
   const people = life(scene, westRoads, westFree),
     cars = traffic(scene, westRoads)
   return {

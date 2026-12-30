@@ -500,6 +500,7 @@ export function landscape(scene) {
     leafy(scene, foliage)
   }
   litter(scene, planted, areas, terrain, true)
+  return planted
 }
 // Four towering clouds modelled as heaps of lit spheres with a noisy outline.
 // Red carries the light and green the coverage, so the sky can recolour lit and shaded sides.

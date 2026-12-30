@@ -574,6 +574,8 @@ export const obstacles = [
   [0, cz, 12, 65],
   [-142, cz, 15, 79],
 ]
+// Knee-high props, which stop people but not the camera behind them.
+export const lowObstacles = []
 export const rearRails = [
   [-south.width, -south.stairs - south.stairWidth / 2],
   [-south.stairs + south.stairWidth / 2, south.stairs - south.stairWidth / 2],
@@ -632,5 +634,6 @@ export const westFree = (x, z) =>
   z < westEnd &&
   !(z > south.back && z < south.foot && Math.abs(x - cx) < south.width && !onSouthStairs(x)) &&
   !westBlocked(x, z) &&
+  !overlaps(x, z, 0.34, lowObstacles) &&
   !overlaps(x, z, 0.27, seats) &&
   !near(x, z, wedge, 0.27)
