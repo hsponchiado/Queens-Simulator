@@ -15,6 +15,7 @@ import { closet } from './closet.js'
 import { kingstonTime, labelMinutes, campusBusy, isWinter } from './kingston.js'
 import { weather, autoWeather, conditions } from './weather.js'
 import { sound, paved } from './sound.js'
+import { post } from './post.js'
 import { buildWest, westMap } from './west.js'
 import { westStops, westExtra, westEnd, westFree } from './westPlan.js'
 import { mainFree, onWest, setWest } from './map.js'
@@ -60,7 +61,8 @@ function save() {
 function init(crest) {
   const renderer = new T.WebGLRenderer({
     canvas: view,
-    antialias: true,
+    depth: false,
+    antialias: false, // post.js draws the scene to its own antialiased buffer.
     powerPreference: 'high-performance',
   })
   renderer.shadowMap.enabled = cfg.shadows
@@ -84,9 +86,11 @@ function init(crest) {
   sun.shadow.bias = -0.00018
   sun.shadow.normalBias = 0.045
   scene.fog = new T.FogExp2(0xffefd3, 0.0059)
+  const picture = post(renderer, scene, camera)
   function resize() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, cfg.quality, 2100 / innerWidth))
     renderer.setSize(innerWidth, innerHeight, false)
+    picture.resize(cfg.quality)
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
   }
@@ -165,6 +169,7 @@ function init(crest) {
     period = id
     changeLights(id)
     campus?.light(id)
+    picture.look(id)
     const [, label, top, fog, k, p, h, l, bounce, cloud, shade] = times[id]
     $('#time span').textContent = label
     use('#time', id === 3 ? 'moon' : 'sun')
@@ -1119,12 +1124,12 @@ function init(crest) {
     if (!panel.open) {
       elapsed += dt
       step(dt)
-      renderer.render(scene, camera)
+      picture.render()
     } else ambientSound.still()
     requestAnimationFrame(frame)
   }
   step(0)
-  renderer.render(scene, camera)
+  picture.render()
   loading.hidden = true
   function start() {
     if (LOCAL_ROOM) {

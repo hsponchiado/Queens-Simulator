@@ -292,6 +292,7 @@ export function architecture(scene, crest) {
     light(id) {
       lightMarket(id)
       lights.material.emissive.set([0x161008, 0x171209, 0xffbc59, 0xffd582][id])
+      lights.material.emissiveIntensity = [1, 1, 1.5, 1.3][id]
       glow.value = [0, 0, 0.46, 1.4][id]
     },
     setClock(minutes) {
