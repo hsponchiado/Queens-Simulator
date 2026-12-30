@@ -1,7 +1,7 @@
-// After dark: street lamps and their pools of light, and rooms behind the windows.
-// Light is baked into a small map of each campus.
+// After dark: street lamps and their pools of light, rooms behind the windows, and
+// headlights. Light is baked into a small map of each campus.
 import * as T from 'three'
-import { batch } from './mesh.js'
+import { batch, paint } from './mesh.js'
 import { frost } from './winter.js'
 import { ground, onWest, segmentDistance } from './map.js'
 
@@ -418,4 +418,105 @@ if(roomGlow.r>0.){
   }
 }`,
     )
+}
+
+// Lights for moving cars, drawn as one glowing layer over them and over the road ahead.
+export function carLights(scene, count) {
+  const b = batch(),
+    // The left half of the texture is plain white and the right half is the beam.
+    dot = [0.1, 0.5]
+  const patch = (pts, k, uv = pts.map(() => dot)) => b.face(pts, k, uv)
+  for (const s of [-0.62, 0.62]) {
+    patch(
+      [
+        [2.215, 0.58, s - 0.19],
+        [2.215, 0.58, s + 0.19],
+        [2.215, 0.79, s + 0.19],
+        [2.215, 0.79, s - 0.19],
+      ],
+      0xffe6b4,
+    )
+    patch(
+      [
+        [-2.29, 0.62, s - 0.2],
+        [-2.29, 0.62, s + 0.2],
+        [-2.29, 0.82, s + 0.2],
+        [-2.29, 0.82, s - 0.2],
+      ],
+      0xff2a14,
+    )
+  }
+  const beam = (from, to, w, k) =>
+    patch(
+      [
+        [from, 0.07, -w],
+        [to, 0.07, -w],
+        [to, 0.07, w],
+        [from, 0.07, w],
+      ],
+      k,
+      [
+        [0.53, 0],
+        [1, 0],
+        [1, 1],
+        [0.53, 1],
+      ],
+    )
+  beam(2, 17, 3.8, 0xffe2b4)
+  beam(-2, -5.5, 1.6, 0x8a1208)
+  const map = paint(
+    128,
+    (c) => {
+      const p = c.createImageData(128, 64)
+      for (let j = 0; j < 64; j++)
+        for (let i = 0; i < 128; i++) {
+          // Two overlapping cones that widen and fade with distance.
+          const t = Math.max(0, (i - 68) / 59),
+            v = (j - 31.5) / 32,
+            wide = 0.13 + 0.42 * t,
+            cone = (s) => Math.exp(-(((v - s * (0.2 + 0.08 * t)) / wide) ** 2) * 2),
+            edge = Math.max(0, 1 - v * v) * Math.min(1, t * 9) * (1 - t) ** 1.4,
+            k = i < 64 ? 255 : 205 * Math.min(1, cone(-1) + cone(1)) * edge
+          p.data.set([k, k, k, 255], 4 * (j * 128 + i))
+        }
+      c.putImageData(p, 0, 0)
+    },
+    64,
+  )
+  map.generateMipmaps = false
+  map.minFilter = T.LinearFilter
+  const { geometry } = b.mesh(new T.Group())
+  const material = new T.MeshBasicMaterial({
+    map,
+    vertexColors: true,
+    side: T.DoubleSide,
+    blending: T.AdditiveBlending,
+    transparent: true,
+    depthWrite: false,
+    // Added light must fade out in the fog instead of adding its colour.
+    onBeforeCompile(shader) {
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\nmvPosition.xyz*=.992; gl_Position=projectionMatrix*mvPosition;',
+      )
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <fog_fragment>',
+        'gl_FragColor.rgb*=exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);',
+      )
+    },
+  })
+  const m = new T.InstancedMesh(geometry, material, count)
+  m.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  m.frustumCulled = false
+  m.count = 0
+  scene.add(m)
+  return {
+    set: (i, matrix) => m.setMatrixAt(i, matrix),
+    show(n) {
+      m.visible = shared.lampGlow.value > 0 && n > 0
+      m.count = n
+      m.instanceMatrix.needsUpdate = m.visible
+      material.color.setScalar(Math.sqrt(shared.lampGlow.value))
+    },
+  }
 }

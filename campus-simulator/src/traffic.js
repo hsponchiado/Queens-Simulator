@@ -4,6 +4,7 @@ import * as T from 'three'
 import { streetLife } from './people.js'
 import { parkedCar } from './divisionLot.js'
 import { batch } from './mesh.js'
+import { carLights } from './night.js'
 import {
   roads,
   segmentDistance,
@@ -225,6 +226,7 @@ export function traffic(scene, streets = roads) {
     scene.add(m)
     return m
   })
+  const lights = carLights(scene, cars.length)
   const dummy = new T.Object3D()
   function sample(path, d, dir) {
     let i = 1
@@ -247,6 +249,7 @@ export function traffic(scene, streets = roads) {
     last = time
     const counts = meshes.map(() => 0),
       occupied = []
+    let driving = 0
     for (let car of cars) {
       const { path, direction } = car,
         p = sample(path, car.distance, direction)
@@ -286,7 +289,9 @@ export function traffic(scene, streets = roads) {
       dummy.scale.setScalar(scale)
       dummy.updateMatrix()
       meshes[car.variant].setMatrixAt(counts[car.variant]++, dummy.matrix)
+      lights.set(driving++, dummy.matrix)
     }
+    lights.show(driving)
     meshes.forEach((m, i) => {
       m.count = counts[i]
       m.instanceMatrix.needsUpdate = true
