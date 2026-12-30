@@ -10,11 +10,6 @@ const looks = [
   { dark: [0.94, 0.99, 1.08], bright: [1.04, 1, 0.94], saturation: 1.08, threshold: 0.5, glow: 0.28 },
 ]
 const LEVELS = 5
-// The scene is drawn in linear light, where pale fog would swallow dark buildings. Mix it by eye instead.
-T.ShaderChunk.fog_fragment = T.ShaderChunk.fog_fragment.replace(
-  'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',
-  'gl_FragColor.rgb = mix( sqrt( max( gl_FragColor.rgb, 0. ) ), sqrt( fogColor ), fogFactor ); gl_FragColor.rgb *= gl_FragColor.rgb;',
-)
 const vertexShader = 'varying vec2 at; void main(){ at=uv; gl_Position=vec4(position.xy,1.,1.); }'
 
 function pass(fragmentShader, uniforms, options = {}) {

@@ -16,6 +16,8 @@ import { kingstonTime, labelMinutes, campusBusy, isWinter } from './kingston.js'
 import { weather, autoWeather, conditions } from './weather.js'
 import { sound, paved } from './sound.js'
 import { post } from './post.js'
+import { haze } from './haze.js'
+import { follower } from './camera.js'
 import { buildWest, westMap } from './west.js'
 import { westStops, westExtra, westEnd, westFree } from './westPlan.js'
 import { mainFree, onWest, setWest } from './map.js'
@@ -55,6 +57,8 @@ try {
 } catch {}
 // Discard the saved fixed preset from older builds.
 delete cfg.time
+const HAZE = 0.0042
+const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const visited = () => (onWest ? cfg.westVisited : cfg.visited)
 function save() {
   try {
@@ -88,7 +92,7 @@ function init(crest) {
   })
   sun.shadow.bias = -0.00018
   sun.shadow.normalBias = 0.045
-  scene.fog = new T.FogExp2(0xffefd3, 0.0059)
+  scene.fog = new T.FogExp2(0xffefd3, HAZE)
   const picture = post(renderer, scene, camera)
   function resize() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, cfg.quality, 2100 / innerWidth))
@@ -230,7 +234,10 @@ function init(crest) {
     pace = 3.55,
     momentum = 0,
     landingWindow = 0,
-    jumpBuffer = 0
+    jumpBuffer = 0,
+    turning = 0
+  // Walls, trees and the snow forts stop the camera.
+  const chase = follower((u, v, r) => blocked(u, v, r) || (fight && !onWest && coverAt(u, v, 0.15) > 1.4))
   const jumpButton = $('#jump')
   function takeOff() {
     if (airTime && airTime < 0.13 && fight?.active) jumpBuffer = 0.13
@@ -572,7 +579,8 @@ function init(crest) {
     const down = (k) => Number(keys.has(k))
     let f = down('KeyW') + down('ArrowUp') - down('KeyS') - down('ArrowDown') + touchY
     let r = down('KeyD') - down('KeyA') + touchX
-    yaw += (down('ArrowLeft') - down('ArrowRight')) * dt * 2
+    turning = T.MathUtils.damp(turning, down('ArrowLeft') - down('ArrowRight'), 14, dt)
+    yaw += turning * dt * 2
     const run = running || keys.has('ShiftLeft') || keys.has('ShiftRight')
     if (jumpBuffer > 0 && !airTime) {
       jumpBuffer = 0
@@ -675,49 +683,49 @@ function init(crest) {
       y = ground(x, z)
     // Frame the turf on arrival. Ease back to the player's camera on the first input.
     if (dist || lift || drag !== null || down('ArrowLeft') || down('ArrowRight')) descending = true
-    if (descending) overlook = Math.max(0, overlook - dt * 0.84)
+    if (descending) overlook = calm.matches ? 0 : Math.max(0, overlook - dt * 0.84)
     const blend = overlook * overlook * (3 - 2 * overlook)
-    const viewPitch = pitch - 0.78 * blend
-    let radius = flight.active || fight?.active ? 0 : zoom + 12 * blend
-    for (let i = 0.2; i < radius; i += 0.18)
-      if (
-        blocked(x - ux * i, z - uz * i, 0.22) ||
-        (fight && !onWest && coverAt(x - ux * i, z - uz * i, 0.15) > 1.4)
-      ) {
-        radius = Math.max(0.2, i - 0.25)
-        break
-      }
-    player.root.visible = radius > 1.25
-    let offset = radius * Math.cos(viewPitch)
-    const cy = Math.max(
-      ground(x - ux * offset, z - uz * offset) + 0.47,
-      y + lift * 0.24 + 1.37 - crouch * 0.28 + radius * 0.15 - radius * Math.sin(viewPitch) + 9 * blend,
+    const first = flight.active || fight?.active
+    const pose = chase(
+      dt,
+      {
+        x,
+        z,
+        y: flight.active
+          ? flight.update(x, z, dt, down)
+          : fight?.active
+            ? y + lift + EYE - CROUCH_DROP * crouch
+            : y + (calm.matches ? 0 : lift * 0.24) + 1.37 - crouch * 0.28 + 9 * blend,
+        yaw,
+        pitch: pitch - 0.78 * blend,
+        zoom,
+        extra: 12 * blend,
+      },
+      { first, calm: calm.matches },
     )
-    camera.position.set(
-      x - ux * offset,
-      flight.active
-        ? flight.update(x, z, dt, down)
-        : fight?.active
-          ? y + lift + EYE - CROUCH_DROP * crouch
-          : cy,
-      z - uz * offset,
-    )
-    scene.fog.density = flight.active ? 0.0039 : 0.0059
-    const arena = LOCAL_ROOM && !onWest && insideArena(x, z)
-    atmosphere.update(dt, arena)
-    soak(dt, atmosphere.now, cfg.quality)
-    camera.rotation.order = 'YXZ'
-    camera.rotation.set(viewPitch, Math.PI + yaw, 0)
-    camera.fov = (innerHeight > innerWidth ? 74 : 58) + clamp((pace - 3.55) * 0.86, 0, 7)
+    player.root.visible = pose.out > 1.2
+    camera.position.set(pose.x, first ? pose.y : Math.max(ground(pose.x, pose.z) + 0.47, pose.y), pose.z)
+    camera.rotation.set(pose.pitch, Math.PI + pose.yaw, 0, 'YXZ')
+    camera.fov = (innerHeight > innerWidth ? 74 : 58) + (calm.matches ? 0 : clamp((pace - 3.55) * 0.86, 0, 7))
+    fight?.update(dt, elapsed, x, z, crouch)
+    around(dt, x, z, ux * 22, uz * 22)
+    mini()
+    marker()
+  }
+  // Bring the world to life around a point. The shadows centre a little ahead of it.
+  function around(dt, x, z, ahead, aside) {
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
-    fight?.update(dt, elapsed, x, z, crouch)
+    scene.fog.density = flight.active ? 0.0034 : HAZE
+    atmosphere.update(dt, LOCAL_ROOM && !onWest && insideArena(x, z))
+    haze(skyMat.uniforms)
+    soak(dt, atmosphere.now, cfg.quality)
     dome.position.copy(camera.position)
     clouds.rotation.y = elapsed * 0.002
     foliage(elapsed, x, z, cfg.quality)
     pavingDetail(x, z, cfg.quality)
     rustle(x, z, cfg.quality)
-    followSun(sun, skyMat.uniforms.sunDir.value, x + ux * 22, y, z + uz * 22)
+    followSun(sun, skyMat.uniforms.sunDir.value, x + ahead, ground(x, z), z + aside)
     if (!onWest && Math.abs(x - lastX) + Math.abs(z - lastZ) > 6) {
       lastX = x
       lastZ = z
@@ -726,8 +734,6 @@ function init(crest) {
     }
     if (onWest) campus.animate(elapsed, x, z, busy)
     else animate(elapsed, x, z)
-    mini()
-    marker()
   }
   function open(title, wide = false) {
     fight?.leave()
@@ -1126,7 +1132,7 @@ function init(crest) {
   }
   let last = performance.now()
   function frame(now) {
-    let dt = Math.min(0.07, (now - last) / 1000)
+    let dt = clamp((now - last) / 1000, 0, 0.07)
     last = now
     if (automatic) syncClock()
     syncAir()

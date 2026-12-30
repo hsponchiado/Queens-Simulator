@@ -592,6 +592,23 @@ for (const side of [-1, 1]) {
 }
 const overlaps = (x, z, r, items) =>
   items.some(([a, b, w, d]) => Math.abs(x - a) < w / 2 + r && Math.abs(z - b) < d / 2 + r)
+// Obstacles by 8 m square, for the many tests the camera makes. Late arrivals are filed as they come.
+const squares = new Map(),
+  REACH = 1
+let filed = 0
+function around(x, z, r) {
+  if (r > REACH) return obstacles
+  for (; filed < obstacles.length; filed++) {
+    const [a, b, w, d] = obstacles[filed]
+    for (let i = Math.floor((a - w / 2 - REACH) / 8); i <= (a + w / 2 + REACH) / 8; i++)
+      for (let j = Math.floor((b - d / 2 - REACH) / 8); j <= (b + d / 2 + REACH) / 8; j++) {
+        const id = i * 1000 + j
+        if (!squares.has(id)) squares.set(id, [])
+        squares.get(id).push(obstacles[filed])
+      }
+  }
+  return squares.get(Math.floor(x / 8) * 1000 + Math.floor(z / 8)) ?? []
+}
 export const westBlocked = (x, z, r = 0.34) => {
   const u = Math.abs(x - cx)
   const v = z - cz
@@ -603,7 +620,7 @@ export const westBlocked = (x, z, r = 0.34) => {
     Math.abs(u + v - (w + d + 2 * bank - bevel)) < (r + 0.06) * Math.SQRT2
   return (
     onCornerRail ||
-    overlaps(x, z, r, obstacles) ||
+    overlaps(x, z, r, around(x, z, r)) ||
     halls.some((b) => x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r && near(x, z, b.p, r))
   )
 }

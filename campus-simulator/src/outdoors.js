@@ -337,7 +337,10 @@ export function landscape(scene) {
   scene.add(field)
   const solids = [...buildings.map(([, , p]) => p), ...land.map(([, p]) => p), trackRing]
   lawn(scene, surface, 1200, lawnMask(pixels, 1200, blades, solids, areas), true)
-  const waterplane = new T.Mesh(new T.PlaneGeometry(2400, 1200), new T.MeshBasicMaterial({ color: 0x74bfd0 }))
+  const waterplane = new T.Mesh(
+    new T.PlaneGeometry(2400, 1200),
+    new T.MeshLambertMaterial({ color: 0x74bfd0 }),
+  )
   waterplane.rotation.x = -Math.PI / 2
   waterplane.position.set(0, -16.39, 712)
   scene.add(waterplane)
