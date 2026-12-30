@@ -1,8 +1,9 @@
-// After dark: street lamps and their pools of light, baked into a small map of each campus.
+// After dark: street lamps and their pools of light, and rooms behind the windows.
+// Light is baked into a small map of each campus.
 import * as T from 'three'
 import { batch } from './mesh.js'
 import { frost } from './winter.js'
-import { onWest, segmentDistance } from './map.js'
+import { ground, onWest, segmentDistance } from './map.js'
 
 const REACH = 20,
   FAR = 30
@@ -14,6 +15,7 @@ const shared = {
   lampSize: { value: 1 },
   lampGlow: { value: 0 },
 }
+const roomGlow = { value: new T.Color(0) }
 function field(size, n = 1024, m = 512) {
   const texture = (data, n, format, type, filter) => {
     const t = new T.DataTexture(data, n, n, format, type)
@@ -188,6 +190,15 @@ export function nightfall(period) {
   shared.lampNear.value = here.nearMap
   shared.lampSize.value = here.size
   shared.lampGlow.value = [0, 0, 0.4, 1][period]
+  // Against a low sun only a deeper colour still reads as lamplight.
+  roomGlow.value.setRGB(
+    ...[
+      [0, 0, 0],
+      [0, 0, 0],
+      [0.95, 0.62, 0.32],
+      [1, 1, 1],
+    ][period],
+  )
 }
 
 // lamplight(): light on the ground. lampOn(): light on anything else, from the side of the nearest lamp.
@@ -249,5 +260,162 @@ vLamp=lampGlow>0.?lampOn((modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz,n
     shader.fragmentShader.replace(
       '#include <emissivemap_fragment>',
       'totalEmissiveRadiance+=diffuseColor.rgb*vLamp;',
+    )
+}
+
+// Measure every pane of a batch of quads. Panes side by side look into the same room.
+export function furnish(mesh, west) {
+  const { position } = mesh.geometry.attributes,
+    count = position.count,
+    pane = new Float32Array(count * 4),
+    seed = new Float32Array(count)
+  const recent = [],
+    quads = [],
+    all = new Set()
+  for (let i = 0; i < count; i += 4) {
+    const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)],
+      dx = position.getX(i + 1) - x,
+      dz = position.getZ(i + 1) - z,
+      w = Math.hypot(dx, dz) || 1,
+      h = position.getY(i + 2) - y,
+      c = dx / w,
+      s = dz / w,
+      from = x * c + z * s,
+      off = z * c - x * s
+    let room = recent.find(
+      (r) =>
+        Math.abs(r.y - y) + Math.abs(r.h - h) + Math.abs(r.off - off) < 0.1 &&
+        Math.abs(r.c - c) + Math.abs(r.s - s) < 0.01 &&
+        from - r.to < 0.6 &&
+        r.from - from - w < 0.6 &&
+        Math.max(r.to, from + w) - Math.min(r.from, from) < 5,
+    )
+    if (!room) {
+      const noise = Math.sin(x * 12.99 + y * 37.7 + z * 78.23) * 43758.55
+      room = { y, h, off, c, s, from, to: from + w, seed: noise - Math.floor(noise) }
+      recent.unshift(room)
+      recent.length = Math.min(recent.length, 4)
+      all.add(room)
+    }
+    room.from = Math.min(room.from, from)
+    room.to = Math.max(room.to, from + w)
+    quads.push([room, from, w, h])
+  }
+  quads.forEach(([room, from, w, h], q) => {
+    for (let k = 0; k < 4; k++) {
+      const u = from + (k === 1 || k === 2 ? w : 0) - (room.from + room.to) / 2
+      pane.set([u, k > 1 ? h : 0, room.to - room.from, h], (4 * q + k) * 4)
+      // Skylights and window sills have no height and only glow.
+      seed[4 * q + k] = h > 0.3 ? room.seed : -1
+    }
+  })
+  // Lit rooms on the ground floor spill some light outside. The test is the one in roomAt().
+  const { size, n, pool } = campuses[Number(west)]
+  for (const { y, h, off, c, s, from, to, seed } of all) {
+    if (h < 1 || (17.77 * seed + 0.17) % 1 > 0.7) continue
+    const mid = (from + to) / 2,
+      x = mid * c - (off + 1.3) * s,
+      z = mid * s + (off + 1.3) * c,
+      sill = y - (west ? 0 : ground(x, z))
+    if (sill < -0.6 || sill > 2) continue
+    visit(size, n, x, z, 6, 6, (o, a, b) => {
+      const light = 0.2 * Math.exp(-((a - x) ** 2 + (b - z) ** 2) * 0.13)
+      if (light > 0.003) shine(pool, 2 * o, light)
+    })
+  }
+  mesh.geometry.setAttribute('pane', new T.BufferAttribute(pane, 4))
+  mesh.geometry.setAttribute('seed', new T.BufferAttribute(seed, 1))
+  return mesh
+}
+// A simple painted room behind each pane: walls in perspective, shelves or a picture at the back,
+// a desk or a person near the window, and curtains or a blind.
+const room = `
+varying vec4 vPane; varying float vSeed; uniform vec3 roomGlow;
+vec3 roomAt(vec3 look,float far){
+  if(vSeed<0.) return vec3(.42,.27,.13);
+  float floors=max(1.,floor(vPane.w/3.4+.5)),tall=vPane.w/floors,level=min(floor(vPane.y/tall),floors-1.);
+  vec4 r=fract(vec4(7.13,17.77,41.31,93.7)*fract(vSeed+level*.371)+.17);
+  vec3 tone=mix(vec3(1.,.42,.1),vec3(1.,.55,.21),r.x);
+  if(r.x>.9) tone=vec3(.92,.72,.44);
+  vec2 p=vec2(vPane.x,vPane.y-level*tall);
+  float side=vPane.z*.5,soft=.004+far*.0016;
+  if(r.y>.7){
+    // Nobody home, or only a lamp left on in the corridor.
+    float door=smoothstep(.5,.0,abs(p.x-side*.3))*step(.9,r.y);
+    return tone*(.035+.2*door);
+  }
+  float detail=fine*smoothstep(95.,45.,far);
+  vec3 plain=tone*.62;
+  // A blind drawn part of the way down.
+  float drop=r.z<.38?tall*(.25+r.w*.6):0.;
+  float blind=smoothstep(-soft,soft,p.y-tall+drop)*step(.01,drop);
+  vec3 shade=tone*(.5+.16*detail*step(.5,fract(p.y*5.)));
+  if(detail<=0.) return mix(plain,shade,blind);
+  float base=tall>2.4?0.:-.85,top=max(tall+.2,base+2.6),wide=side+.35+r.w*.8,deep=3.;
+  float t=min(deep,min(((look.x>0.?wide:-wide)-p.x)/(abs(look.x)<.001?.001:look.x),((look.y>0.?top:base)-p.y)/(abs(look.y)<.001?.001:look.y)));
+  vec2 q=p+look.xy*t;
+  float high=q.y-base;
+  vec3 c=tone*(.95-.05*dot(q-vec2(0.,top),q-vec2(0.,top))*.5);
+  if(t<deep) c*=q.y>top-.02?.92:q.y<base+.02?.45:.72;
+  else if(r.w<.45){
+    // Shelves with books in the three colours.
+    float n=floor(q.x*7.),book=fract(sin(n*12.9+floor(high/.42)*78.2+vSeed*40.)*4375.8);
+    float shelf=smoothstep(.06,.02,fract(high/.42));
+    vec3 cover=book<.3?vec3(.42,.08,.05):book<.55?vec3(.05,.09,.2):book<.8?vec3(.5,.29,.06):vec3(.38,.3,.2);
+    float on=step(fract(high/.42),.55+.4*book)*step(high,2.1)*step(.2,high);
+    c=mix(c,tone*mix(cover*1.5,vec3(.25),shelf),max(on,shelf*step(high,2.2))*.85);
+  }else if(r.w<.75){
+    vec2 f=abs(vec2(q.x-side*.2,high-1.6))-vec2(.55,.36);
+    float edge=max(f.x,f.y);
+    c=mix(c,edge>-.07?tone*.2:mix(vec3(.2,.3,.36),vec3(.7,.5,.2),r.z)*.8,smoothstep(soft,-soft,edge));
+  }
+  // Silhouettes a step behind the glass.
+  vec2 s=p+look.xy*.9;
+  float up=s.y-base,x=s.x-side*(r.x-.5)*.8,shape=9.;
+  if(r.z>.5){
+    // A desk with a screen, and a plant beside it.
+    shape=max(abs(x)-.75,abs(up-.72)-.04);
+    shape=min(shape,max(abs(abs(x)-.68)-.04,up-.7));
+    shape=min(shape,max(abs(x+.2)-.27,abs(up-1.06)-.18));
+    shape=min(shape,length(vec2(x-.55,up-1.))-.17);
+  }
+  if(r.w>.62){
+    // Someone at the desk or on their feet.
+    float at=x-.42+.1*r.z,size=r.z>.5?1.22:1.55;
+    shape=min(shape,length(vec2(at,up-size))-.15);
+    shape=min(shape,max(length(vec2(at,(up-size+.62)*.62))-.27,up-size+.15));
+    if(r.z<=.5) shape=min(shape,max(abs(abs(at)-.1)-.08,up-.8));
+  }
+  c=mix(c,tone*vec3(.12,.13,.17),smoothstep(soft,-soft,shape));
+  // Curtains on some of the windows.
+  if(r.z>.72&&side>.5){
+    float hang=side*.74-.07*sin(p.y*1.3),in1=smoothstep(-soft,soft,abs(p.x)-hang);
+    vec3 cloth=r.y<.25?vec3(.5,.1,.07):r.y<.5?vec3(.55,.36,.14):vec3(.16,.2,.32);
+    c=mix(c,cloth*(.62+.2*sin(p.x*42.)),in1);
+  }
+  return mix(plain,mix(c,shade,blind),detail);
+}
+`
+// amount is a GLSL expression, 1 on the panes. Runs before glassy(), which declares fine.
+export function rooms(shader, amount = '1.') {
+  shader.uniforms.roomGlow = roomGlow
+  shader.vertexShader =
+    'attribute vec4 pane; attribute float seed; varying vec4 vPane; varying float vSeed;\n' +
+    shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPane=pane; vSeed=seed;')
+  shader.fragmentShader =
+    room +
+    shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+if(roomGlow.r>0.){
+  float glass=${amount};
+  if(glass>0.){
+    vec3 out3=normalize(normal*mat3(viewMatrix)),ray=-vViewPosition*mat3(viewMatrix);
+    float far=length(ray);
+    ray/=far;
+    vec3 look=vec3(dot(ray,normalize(vec3(out3.z,0.,-out3.x)+1e-5)),ray.y,max(-dot(ray,out3),.22));
+    totalEmissiveRadiance+=roomAt(look/look.z,far)*glass*roomGlow;
+  }
+}`,
     )
 }

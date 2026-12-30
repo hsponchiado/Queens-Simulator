@@ -96,7 +96,7 @@ export function architecture(scene, crest) {
       scene.add(mesh)
     }
   }
-  const detail = facades(scene, solid, wall, warmWindows)
+  const detail = facades(scene, solid, wall)
   function grant() {
     // Long hall and octagonal end bays
     wall.cube(0.78, 5.15, 7.7, 24.8, 15.3, 26.2, limestone)
@@ -246,20 +246,6 @@ export function architecture(scene, crest) {
     if (!chunks.has(k)) chunks.set(k, [])
     chunks.get(k).push([name, height, p, x, z])
   }
-  const glow = { value: 0 }
-  function warmWindows(shader) {
-    shader.uniforms.warmth = glow
-    shader.fragmentShader =
-      'uniform float warmth;\n' +
-      shader.fragmentShader.replace(
-        '#include <emissivemap_fragment>',
-        `
-    #include <emissivemap_fragment>
-    float glass=smoothstep(.005,.036,diffuseColor.b-diffuseColor.r);
-    totalEmissiveRadiance+=vec3(1.,.52,.139)*glass*warmth*(.34+diffuseColor.g*2.4);
-    `,
-      )
-  }
   function flush() {
     detail.flush()
     wall.mesh(scene, stone)
@@ -295,7 +281,6 @@ export function architecture(scene, crest) {
       lightMarket(id)
       lights.material.emissive.set([0x161008, 0x171209, 0xffbc59, 0xffd582][id])
       lights.material.emissiveIntensity = [1, 1, 1.3, 1][id]
-      glow.value = [0, 0, 0.46, 1.4][id]
     },
     setClock(minutes) {
       drawClock(dial.image.getContext('2d'), minutes)

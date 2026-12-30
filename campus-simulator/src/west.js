@@ -8,7 +8,7 @@ import { path, box, randGen, segmentDistance, inside, near } from './map.js'
 import { life } from './life.js'
 import { lawn, lawnMask, leafy } from './foliage.js'
 import { glassy } from './shine.js'
-import { rim, streetLamps } from './night.js'
+import { furnish, rim, rooms, streetLamps } from './night.js'
 import { snowyMap } from './winter.js'
 import { traffic, frame } from './traffic.js'
 import { litter } from './underfoot.js'
@@ -345,7 +345,15 @@ export function buildWest(scene) {
       !firm.some((p) => inside(x, z, p)),
   })
   solid.mesh(scene)
-  const windows = glass.mesh(scene, null, { onBeforeCompile: (shader) => glassy(shader) }).material,
+  const windows = furnish(
+      glass.mesh(scene, null, {
+        onBeforeCompile(shader) {
+          rooms(shader)
+          glassy(shader)
+        },
+      }),
+      true,
+    ).material,
     bulbs = lights.mesh(scene).material
   const people = life(scene, westRoads, westFree),
     cars = traffic(scene, westRoads)
@@ -357,7 +365,7 @@ export function buildWest(scene) {
       animateCrowd(t)
     },
     light(id) {
-      windows.emissive.setHex([0x18232b, 0x0c141c, 0x7e4920, 0xdf9740][id])
+      windows.emissive.setHex([0x18232b, 0x0c141c, 0x10181e, 0x05080c][id])
       bulbs.emissive.setHex(id > 1 ? 0xffefcf : 0x222222)
     },
   }
