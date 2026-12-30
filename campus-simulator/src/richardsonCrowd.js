@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { randGen } from './map.js'
+import { lit } from './night.js'
 import { pavilion, seatRows } from './westPlan.js'
 
 const shirts = [0xa92840, 0xc03048, 0x17366a, 0x244e8e, 0xdba321, 0xf0c142]
@@ -105,9 +106,10 @@ export function richardsonCrowd(scene) {
   }
 
   for (const [pose, crowd] of Object.entries(poses)) {
-    const material = new T.MeshLambertMaterial({ color: 0xffffff })
+    const material = new T.MeshLambertMaterial({ color: 0xffffff, onBeforeCompile: lit })
     if (pose === 'cheering') {
       material.onBeforeCompile = (shader) => {
+        lit(shader)
         shader.uniforms.crowdTime = clock
         shader.vertexShader =
           'uniform float crowdTime;\n' +

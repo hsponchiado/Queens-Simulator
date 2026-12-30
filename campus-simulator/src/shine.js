@@ -1,6 +1,7 @@
 // Everything that catches the light: glass, metal, wet paving, puddles and snow crystals.
 // Each reflects a small painted version of the sky rather than the real scene.
 import { Color, MathUtils, Vector3 } from 'three'
+import { lampUniforms, lamplight } from './night.js'
 
 const shared = {
   skyTop: { value: new Color() },
@@ -165,12 +166,13 @@ ${glossOf}
   shader.fragmentShader = 'varying float vGloss;\n' + shader.fragmentShader
 }
 
-// Ground painted with a map: roads and paths get wet, lawns and pitches do not. avenue adds the
-// lamps of University Avenue, spaced as in lamplight().
-export function wetGround(shader, avenue) {
+// Ground painted with a map: roads and paths get wet, lawns and pitches do not. Set shore
+// where the map holds the lake.
+export function wetGround(shader, shore) {
+  lampUniforms(shader)
   add(
     shader,
-    'wet>0.||snow*fine>0.&&length(vViewPosition)<20.' + (avenue ? '||vMapUv.y<.27' : ''),
+    'wet>0.||snow*fine>0.&&length(vViewPosition)<20.' + (shore ? '||vMapUv.y<.27' : ''),
     `
   vec3 k=diffuse;
   #ifdef USE_MAP
@@ -209,23 +211,22 @@ export function wetGround(shader, avenue) {
       d.y=abs(d.y);
       outgoingLight*=1.-paved*mix(.44*wet,.7,puddle);
       float mirror=paved*mix(wet*(.03+.4*pow(bend,5.)),.26+.6*bend*bend,puddle);
-      vec3 seen=mirrorSky(d,puddle*.7)*(1.+.45*rings);${
-        avenue
-          ? `
-      // Follow the reflected ray up to the height of the lanterns and measure how near it passes.
-      if(skyNight>0.&&abs(at.z)<210.){
-        vec2 hit=at.xz+d.xz*6.4/max(d.y,.05);
-        float z=mod(hit.y+202.,24.)-12.;
-        // Wet ground stretches each light towards the viewer.
-        vec2 to=normalize(eye.xz+1e-5);
-        mat2 pull=mat2(to.x*.35,-to.y,to.y*.35,to.x);
-        float miss=min(length(pull*vec2(hit.x+31.99,z)),length(pull*vec2(hit.x+41.9,z)));
-        seen+=vec3(1.,.62,.25)*skyNight*step(abs(hit.y+10.),192.)*mix(.5*exp(-miss*.32),1.2*exp(-miss*miss*1.6)+.25*exp(-miss*.5),puddle);
-      }`
-          : ''
+      vec3 seen=mirrorSky(d,puddle*.7)*(1.+.45*rings);
+      // Follow the reflected ray up to the height of the lantern there and measure how near it passes.
+      if(lampGlow>0.){
+        float steep=max(d.y,.05);
+        vec4 lamp=nearestLamp(at.xz+d.xz*5./steep);
+        if(lamp.w>0.){
+          vec2 off=at.xz+d.xz*max(lamp.y-at.y,0.)/steep-lamp.xz;
+          // Wet ground stretches each light towards the viewer.
+          vec2 to=normalize(eye.xz+1e-5);
+          float miss=length(vec2(dot(off,to)*.35,to.x*off.y-to.y*off.x));
+          seen+=vec3(1.,.62,.25)*lampGlow*smoothstep(28.,16.,length(off))*mix(.5*exp(-miss*.32),1.2*exp(-miss*miss*1.6)+.25*exp(-miss*.5),puddle);
+        }
       }
       outgoingLight=mix(outgoingLight,seen,mirror);
     }
   }${sparkle}`,
   )
+  shader.fragmentShader = lamplight + shader.fragmentShader
 }

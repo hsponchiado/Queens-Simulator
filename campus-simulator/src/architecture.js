@@ -1,3 +1,4 @@
+import { lampAt } from './night.js'
 import { market } from './market.js'
 import { marketLot } from './map.js'
 import { planting } from './planting.js'
@@ -281,6 +282,7 @@ export function architecture(scene, crest) {
       lamps.rod(x, 6.12 + y, z, 0.34, 0.69, 0xffe7ad, 0.46, 6)
       rod(x, 6.81 + y, z, 0.57, 0.42, iron, 0.05)
       rod(x, 6 + y, z, 0.21, 0.19, iron, 0.38)
+      lampAt(false, x, y + 6.4, z, 6.4)
       if (x > -40) {
         cube(x + 0.72, y + 5.9, z, 1.53, 0.085, 0.09, iron)
         front(flags, x + 0.77, y + 2.77, z, 1.21, 3.08, -Math.PI / 2)

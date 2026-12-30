@@ -8,6 +8,7 @@ import { path, box, randGen, segmentDistance, inside, near } from './map.js'
 import { life } from './life.js'
 import { lawn, lawnMask, leafy } from './foliage.js'
 import { glassy } from './shine.js'
+import { rim, streetLamps } from './night.js'
 import { snowyMap } from './winter.js'
 import { traffic, frame } from './traffic.js'
 import { litter } from './underfoot.js'
@@ -335,29 +336,14 @@ export function buildWest(scene) {
   leafy(scene, foliage)
   litter(scene, crowns, areas, () => 0)
   leafy(scene, shrubs, true)
-  for (const [width, line] of westRoads)
-    if (width === 4)
-      for (let i = 1; i < line.length; i++) {
-        const [x, z] = line[i - 1],
-          [a, b] = line[i],
-          len = Math.hypot(a - x, b - z)
-        for (let j = 12; j < len - 5; j += 26) {
-          const u = x + ((a - x) * j + (b - z) * 2.4) / len,
-            v = z + ((b - z) * j - (a - x) * 2.4) / len
-          if (
-            !westFree(u, v) ||
-            (v < -100 && u < 0) ||
-            westRoads.some(
-              ([width, line]) =>
-                width >= 6 && line.slice(1).some((p, i) => segmentDistance(u, v, line[i], p) < width / 2 + 1),
-            )
-          )
-            continue
-          rod(u, 0, v, 0.09, 4, navy)
-          rod(u, 4, v, 0.21, 0.48, cream, 0.29)
-          rod(u, 4.48, v, 0.36, 0.31, navy, 0.02)
-        }
-      }
+  streetLamps(scene, true, [...westRoads, ...rim(yards)], {
+    height: () => 0,
+    clear: (x, z) =>
+      westFree(x, z) &&
+      !(z > south.start && z < south.apronEnd && Math.abs(x - bowl.x) < south.width + 3) &&
+      ![...westStops, ...westExtra].some((p) => segmentDistance(x, z, [p.x, p.z], [p.tx, p.tz]) < 2.4) &&
+      !firm.some((p) => inside(x, z, p)),
+  })
   solid.mesh(scene)
   const windows = glass.mesh(scene, null, { onBeforeCompile: (shader) => glassy(shader) }).material,
     bulbs = lights.mesh(scene).material

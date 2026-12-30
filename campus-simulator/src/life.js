@@ -1,5 +1,6 @@
 import { insideArena } from './snowRules.js'
 import { bare } from './winter.js'
+import { atPost, lit } from './night.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { randGen, ground, roads, free, stops, extra, overlapsStreet } from './map.js'
@@ -21,12 +22,6 @@ const pavements = [
 ]
 // The striped crossings painted over University Avenue in landscape(), kept a pace clear of the lamps.
 const zebras = [-20.9, 27.6, -62, -185, -230].map((z) => [-44.6, z, -28.6, z])
-// Lamp posts along University Avenue, spaced as in architecture(). They have no collision of their own.
-const lamp = (x, z) =>
-  (Math.abs(x + 31.99) < 0.5 || Math.abs(x + 41.9) < 0.5) &&
-  z > -191 &&
-  z < 175 &&
-  Math.abs(((z + 202) % 24) - 12) < 0.5
 // Positions match the wooden benches in landscape(). Their backs face east.
 const benches = [
   [-25, 5],
@@ -72,7 +67,8 @@ export function life(scene, paths = roads, canWalk = free) {
         places: [...westStops, ...westExtra],
         spots: 24,
       }
-  const open = main ? (x, z) => canWalk(x, z) && !lamp(x, z) && !(LOCAL_ROOM && insideArena(x, z)) : canWalk
+  // Lamp posts have no collision of their own.
+  const open = (x, z) => canWalk(x, z) && !atPost(!main, x, z) && !(LOCAL_ROOM && main && insideArena(x, z))
   const { people, groups, update } = crowd(paths, open, rnd, plan)
   const pick = (list) => list[Math.floor(rnd() * list.length)]
   for (const p of people) {
@@ -103,7 +99,7 @@ export function life(scene, paths = roads, canWalk = free) {
   }
   // Nearby people have rounded blocks. In the distance plain boxes are enough.
   const pool = (geometry, size, shadows) => {
-    const m = new T.InstancedMesh(geometry, new T.MeshLambertMaterial(), size)
+    const m = new T.InstancedMesh(geometry, new T.MeshLambertMaterial({ onBeforeCompile: lit }), size)
     m.instanceMatrix.setUsage(T.DynamicDrawUsage)
     m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(size * 3), 3).setUsage(
       T.DynamicDrawUsage,

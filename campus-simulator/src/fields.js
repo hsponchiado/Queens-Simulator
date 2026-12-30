@@ -1,7 +1,8 @@
 import { tindall } from './snowRules.js'
 import { Vector3, Vector4 } from 'three'
 import { batch, paint } from './mesh.js'
-import { GRADE, lamplight, night } from './foliage.js'
+import { GRADE } from './foliage.js'
+import { lampUniforms, lamplight } from './night.js'
 import { snow, snowNoise, snowGround, lawnAt } from './winter.js'
 import { wetGround } from './shine.js'
 import { addBlock, ground } from './map.js'
@@ -149,15 +150,14 @@ function drawTurf(c, rugby) {
 export function applyTurf(mat, detail, areas, asphalt, grass) {
   const textures = sites.map((s) => paint(2048, (c) => drawTurf(c, s.rugby), 1280))
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, {
+    Object.assign(lampUniforms(shader), {
       detail: { value: detail },
       grade: { value: new Vector3(...GRADE) },
-      night,
       snow,
     })
     setPaving(shader, areas, asphalt, grass, [0.31, 0.5])
     let declarations =
-      'uniform sampler2D detail; uniform vec3 grade; uniform float night;\n' +
+      'uniform sampler2D detail; uniform vec3 grade;\n' +
       lamplight +
       paveUniforms +
       snowNoise +

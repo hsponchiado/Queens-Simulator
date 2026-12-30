@@ -1,5 +1,6 @@
 import { cream, dark, bronze, trim, sill } from './facade.js'
 import { ground } from './map.js'
+import { lampAt } from './night.js'
 const east = -Math.PI / 2,
   west = Math.PI / 2,
   north = Math.PI
@@ -14,6 +15,7 @@ export function lamp(solid, f, u, d) {
   solid.rod(x, y + 0.75, z, 0.085, 3.15, dark, 0.056)
   solid.rod(x, y + 3.88, z, 0.12, 0.43, 0xffefc3, 0.25)
   solid.rod(x, y + 4.31, z, 0.26, 0.23, dark, 0.04)
+  lampAt(false, x, y + 4.1, z)
 }
 
 export function arcCourt({ solid, panels, wall, flush }, { south, sign, doorway, railings, footprint }) {

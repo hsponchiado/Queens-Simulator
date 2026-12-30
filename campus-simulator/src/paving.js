@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { survey, surveyGlsl, STREET, WALK, YARD } from './survey.js'
 import { onWest, randGen, segmentDistance } from './map.js'
-import { lamplight, night } from './foliage.js'
+import { lampUniforms, lamplight } from './night.js'
 import { paint } from './mesh.js'
 import { frost, snow, snowyMap } from './winter.js'
 
@@ -120,29 +120,32 @@ export function setPaving(shader, field, tar, turf, rims = [0, 0]) {
 export const pavedMap = (field, tar, turf) => (shader) => {
   snowyMap(shader)
   setPaving(shader, field, tar, turf)
+  lampUniforms(shader)
   shader.fragmentShader =
     '#define PAVED\n' +
     paveUniforms +
-    shader.fragmentShader.replace(
-      '#include <map_fragment>',
-      'vec2 groundXZ=(vMapUv-.5)*vec2(1.,-1.)*surveySize.x;' + pave,
-    )
+    lamplight +
+    shader.fragmentShader
+      .replace('#include <map_fragment>', 'vec2 groundXZ=(vMapUv-.5)*vec2(1.,-1.)*surveySize.x;' + pave)
+      .replace(
+        '#include <emissivemap_fragment>',
+        'totalEmissiveRadiance+=diffuseColor.rgb*lamplight(groundXZ);',
+      )
 }
 
 // Streets, walks and yards together, then the kerbs and the paint that belong to them.
 const patches = []
 // The surveys of the main and the west campus.
 export const surveys = []
-// Runs a material's lights and lamplight, and lets thin things on the ground win the depth test:
+// Runs a material's lights and lets thin things on the ground win the depth test:
 // each point slides a little toward the eye along its own line of sight, so it never moves on screen.
-function groundMaterial(options, main, extra) {
+function groundMaterial(options, extra) {
   return new T.MeshLambertMaterial({
     vertexColors: true,
     ...options,
-    // Both campuses run through the same callback, but only the main one has lamplight.
-    customProgramCacheKey: () => 'ground' + !!main + !!extra,
+    customProgramCacheKey: () => 'ground' + !!extra,
     onBeforeCompile(shader) {
-      Object.assign(shader.uniforms, { night, snow })
+      lampUniforms(shader).snow = snow
       extra?.(shader)
       shader.vertexShader =
         'varying vec2 vSpot;\n' +
@@ -153,14 +156,13 @@ function groundMaterial(options, main, extra) {
         )
       shader.fragmentShader =
         'varying vec2 vSpot;' +
-        (main ? 'uniform float night;' + lamplight : '') +
-        (options.transparent ? 'uniform float snow;\n' : '\n') +
+        (options.transparent ? 'uniform float snow;\n' + lamplight : '\n') +
         shader.fragmentShader.replace(
           '#include <emissivemap_fragment>',
-          (options.transparent
-            ? `diffuseColor.a*=(1.-.5*snow)*(1.-smoothstep(${NEAR}.,${FAR}.,length(vViewPosition)));\n`
-            : 'diffuseColor.rgb*=1.-.3*(1.-smoothstep(.015,.03+fwidth(vUv0),.5*1.5-abs(fract(vUv0/1.5)-.5)*1.5))*.05/(.05+fwidth(vUv0));\n') +
-            (main ? 'totalEmissiveRadiance+=diffuseColor.rgb*lamplight(vSpot);' : ''),
+          options.transparent
+            ? `diffuseColor.a*=(1.-.5*snow)*(1.-smoothstep(${NEAR}.,${FAR}.,length(vViewPosition)));
+totalEmissiveRadiance+=diffuseColor.rgb*lamplight(vSpot);\n`
+            : 'diffuseColor.rgb*=1.-.3*(1.-smoothstep(.015,.03+fwidth(vUv0),.5*1.5-abs(fract(vUv0/1.5)-.5)*1.5))*.05/(.05+fwidth(vUv0));\n',
         )
     },
   })
@@ -537,7 +539,7 @@ export function streetworks(roads, { size, main, height, clear, zebras = [], cro
       surveys[main ? 0 : 1] = field
       kerbs().mesh(
         scene,
-        groundMaterial({}, main, (shader) => {
+        groundMaterial({}, (shader) => {
           shader.vertexShader =
             'varying float vUv0;\n' +
             shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvUv0=uv.x;')
@@ -580,7 +582,7 @@ export function streetworks(roads, { size, main, height, clear, zebras = [], cro
         }
         idx.push(o, o + 1, o + 2, o, o + 2, o + 3)
       }
-      works.mesh(scene, groundMaterial({ map: roadwork(), transparent: true, depthWrite: false }, main), main)
+      works.mesh(scene, groundMaterial({ map: roadwork(), transparent: true, depthWrite: false }), main)
     },
   }
 }
