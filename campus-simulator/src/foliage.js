@@ -303,7 +303,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,${SNOW},snow*smoothstep(.1,.75,vTop+(leaf.
 }
 
 // 255 where blades may grow: painted as grass, and clear of every solid outline.
-export function lawnMask(pixels, size, allowed, solids) {
+export function lawnMask(pixels, size, allowed, solids, areas) {
   const n = 2048,
     wide = Math.sqrt(pixels.length / 4),
     k = wide / n
@@ -333,6 +333,17 @@ export function lawnMask(pixels, size, allowed, solids) {
         }
       if (ok) mask[j * n + i] = 255
     }
+  // The painted edges are blurred, so let the blades grow on up to the surveyed ones.
+  for (let pass = 0; pass < 2; pass++) {
+    const grown = mask.slice()
+    for (let j = 1; j < n - 1; j++)
+      for (let i = 1; i < n - 1; i++) {
+        const o = j * n + i
+        if (grown[o] || !(grown[o - 1] || grown[o + 1] || grown[o - n] || grown[o + n])) continue
+        if (covered[4 * o + 3]) continue
+        if (areas.verge(((i + 0.5) / n - 0.5) * size, ((j + 0.5) / n - 0.5) * size)) mask[o] = 255
+      }
+  }
   return mask
 }
 

@@ -9,6 +9,7 @@ import { life } from './life.js'
 import { lawn, lawnMask, leafy } from './foliage.js'
 import { snowyMap } from './winter.js'
 import { traffic, frame } from './traffic.js'
+import { streetworks, pavedMap, WALK, YARD } from './paving.js'
 import { parkedCar } from './divisionLot.js'
 import {
   westRoads,
@@ -21,15 +22,27 @@ import {
   westBenches,
   pitches,
   westFree,
+  westBlocked,
   obstacles,
   westStops,
   westExtra,
 } from './westPlan.js'
 import { stadium } from './richardson.js'
 import { westHalls } from './westHalls.js'
-function surface(c, map) {
+const asphalt = '#787980',
+  grass = '#9db95e'
+// The concrete around the stadium and the lane behind its west stand.
+const concrete = [
+  box(bowl.x, bowl.z, 2 * (bowl.halfWidth + bank) + 14, 2 * (bowl.halfLength + bank) + 8),
+  box(2, bowl.z, 28, 150),
+  box(bowl.x, south.back + 5, 2 * south.width, 13),
+  box(pavilion.x, pavilion.back - 1, pavilion.width + 4, 18),
+]
+const lane = box(-138, bowl.z, 33, 205)
+const court = box(78.9, 221.5, 12, 32)
+function surface(c, map, works) {
   const rnd = randGen(723)
-  c.fillStyle = map ? '#a9c995' : '#9db95e'
+  c.fillStyle = map ? '#a9c995' : grass
   c.fillRect(-600, -600, 1200, 1200)
   if (!map) {
     for (let i = 0; i < 24000; i++) {
@@ -43,16 +56,7 @@ function surface(c, map) {
       c.fillRect(rnd() * 500 - 250, rnd() * 660 - 330, 0.16, 0.31)
     }
   }
-  for (const [i, [x, z, w, d, turn = 0]] of lots.entries()) {
-    path(c, yards[i], map ? '#dedacc' : '#888786')
-    c.save()
-    c.translate(x, z)
-    c.rotate(turn)
-    c.fillStyle = '#e5d59f'
-    for (let a = 2 - w / 2; a < w / 2 - 2; a += 3)
-      for (let b = 2 - d / 2; b < d / 2 - 5; b += 13) c.fillRect(a, b, 0.12, 5)
-    c.restore()
-  }
+  for (const p of yards) path(c, p, map ? '#dedacc' : '#888786')
   if (map) path(c, wood, '#8db07c')
   for (const [x, z, w, d] of pitches) {
     path(c, box(x, z, w, d), map ? '#548d65' : '#79a248')
@@ -67,27 +71,19 @@ function surface(c, map) {
     for (const s of [-1, 1]) c.strokeRect(x - 20, z + s * (d / 2 - 2), 40, -s * 16)
   }
   if (!map) {
-    path(
-      c,
-      box(bowl.x, bowl.z, 2 * (bowl.halfWidth + bank) + 14, 2 * (bowl.halfLength + bank) + 8),
-      '#c9c3b4',
-    )
-    path(c, box(2, bowl.z, 28, 150), '#d3cdbf')
-    path(c, box(-138, bowl.z, 33, 205), '#8f8e8c')
-    path(c, box(bowl.x, south.back + 5, 2 * south.width, 13), '#b2ad9b')
-    path(c, box(pavilion.x, pavilion.back - 1, pavilion.width + 4, 18), '#d3cdbf')
+    path(c, concrete[0], '#c9c3b4')
+    path(c, concrete[1], '#d3cdbf')
+    path(c, lane, '#8f8e8c')
+    path(c, concrete[2], '#b2ad9b')
+    path(c, concrete[3], '#d3cdbf')
   }
   c.lineCap = c.lineJoin = 'round'
   // The entrance court of Duncan McArthur Hall is one slab of concrete.
-  path(c, box(78.9, 221.5, 12, 32), map ? '#fffdf2' : '#cfc9bb')
-  for (let [w, p] of westRoads.slice().reverse()) {
-    path(c, p, null, map ? '#fffdf2' : '#e2d2b6', w + (w >= 6 ? 3 : 0))
-    if (w >= 6 && !map) {
-      path(c, p, null, '#787980', w)
-      c.setLineDash([3, 4])
-      path(c, p, null, '#eed591', 0.19)
-      c.setLineDash([])
-    }
+  path(c, court, map ? '#fffdf2' : '#cfc9bb')
+  for (let [w, p] of westRoads) path(c, p, null, map ? '#fffdf2' : '#e2d2b6', w + (w >= 6 ? 3 : 0))
+  if (!map) {
+    for (let [w, p] of westRoads) if (w >= 6) path(c, p, null, asphalt, w)
+    works.paint(c)
   }
   if (map)
     for (const [p, , kind] of footprints)
@@ -129,10 +125,30 @@ export function buildWest(scene) {
   const { cube, rod } = solid,
     navy = 0x162c4b,
     cream = 0xf1e6d2
+  const works = streetworks(westRoads, {
+    size: 704,
+    height: () => 0,
+    clear: (x, z) => !westBlocked(x, z, 0.1),
+    crossing: 5,
+    // Bay lines in the car parks.
+    stripes: lots.flatMap(([x, z, w, d, turn = 0]) => {
+      const c = Math.cos(turn),
+        s = Math.sin(turn),
+        lines = []
+      for (let a = 2 - w / 2; a < w / 2 - 2; a += 3)
+        for (let b = 4.5 - d / 2; b < d / 2 - 2.5; b += 13)
+          lines.push([x + a * c - b * s, z + a * s + b * c, -s, c, 5, 0.13])
+      return lines
+    }),
+  })
+  const { field: areas } = works
+  for (const p of [...concrete, court]) areas.ring(WALK, p)
+  for (const [w, p] of westRoads) if (w >= 6) areas.line(WALK, w + 3, p)
+  for (const p of [...yards, lane]) areas.ring(YARD, p)
   const texture = paint(4096, (c) => {
     c.scale(4096 / 704, 4096 / 704)
     c.translate(352, 352)
-    surface(c, false)
+    surface(c, false, works)
   })
 
   // Mown practice turf, lots, buildings and the whole stadium stay clear of long grass.
@@ -143,9 +159,11 @@ export function buildWest(scene) {
     scene,
     texture,
     704,
-    lawnMask(pixels, 704, (r, g, b) => g > r + 6 && g > b + 30, solids),
+    lawnMask(pixels, 704, (r, g, b) => g > r + 6 && g > b + 30, solids, areas),
   )
 
+  works.build(scene)
+  const ground = pavedMap(areas, asphalt, grass)
   // Cut through both the textured ground and the distant grass fallback.
   const { x, z, halfWidth: w, halfLength: d } = bowl
   const apron = batch()
@@ -173,7 +191,7 @@ export function buildWest(scene) {
       )
     }
   }
-  apron.mesh(scene, texture, { onBeforeCompile: snowyMap })
+  apron.mesh(scene, texture, { onBeforeCompile: ground })
   const north = z - d - bank
   for (const size of [704, 1800]) {
     const shape = new T.Shape(box(0, 0, size, size).map(([u, v]) => new T.Vector2(u, v)))
@@ -186,7 +204,7 @@ export function buildWest(scene) {
       geo,
       new T.MeshLambertMaterial({
         ...(size === 704 ? { map: texture } : { color: 0x9db95e }),
-        onBeforeCompile: snowyMap,
+        onBeforeCompile: size === 704 ? ground : snowyMap,
       }),
     )
     plane.rotation.x = -Math.PI / 2

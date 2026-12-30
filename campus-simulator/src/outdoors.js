@@ -1,4 +1,5 @@
-import { divisionPaving } from './divisionLot.js'
+import { divisionPaving, divisionPlaza, divisionLane, divisionStripes } from './divisionLot.js'
+import { streetworks, WALK, YARD } from './paving.js'
 import { applyTurf, posts, nixonBleachers, onTrack, trackRing } from './fields.js'
 import * as T from 'three'
 import { batch, tex, paint } from './mesh.js'
@@ -27,12 +28,154 @@ import {
   clamp,
 } from './map.js'
 const rnd = randGen(235)
+// Paved strips to the doors that the mapped paths leave out: both ends and a width.
+const courts = [
+  [-29, 27, -11, 27, 9.8],
+  [-30, -61, -12, -61, 8],
+  [0.77, -6, 0.77, -22, 4.71],
+  [-9, -148, -29, -148, 6.9],
+  [-57, -240, -46, -222, 15],
+  [-52, -244, -62, -226, 11],
+  [-192, -205, -192, -199, 5],
+  [-211, -221, -203, -201, 3.5],
+  [-176.15, -234, -174.5, -200, 5.6],
+  [-151, -189, -111, -188, 8],
+  [-142, -188, -142, -195, 14],
+  [129, 52, 129, 66, 4.76],
+  [214, 20, 213, 42, 3.61],
+  [25, 52, 25, 65, 5.5],
+  [74, -222, 74, -205, 6],
+  [23, -326, 24, -318, 11],
+  [100, -225, 100, -205, 5],
+  [338, -8, 349, -9, 14],
+  [284, -8, 272, -7, 8],
+  [-277, 78, -273, 98, 7],
+  [241, -199, 240, -190, 10],
+  [47, -339, 44, -318, 12],
+  [48, -220, 103, -216, 11],
+  [-59, -164, -43, -164, 6],
+  [-59, -91, -44, -91, 6],
+  [-63, -34, -47, -34, 9],
+  [-67, 2, -46, 2, 8],
+  [-67, 24, -46, 24, 8],
+  [-103, 131, -103, 116, 6],
+  [-184, 139, -177, 125, 7],
+  [-235, 139, -239, 129, 6],
+  [-304, 153, -306, 140, 8],
+  [-150, 14, -150, 30, 12],
+  [-3, -231, -3, -218, 11],
+  [265, -201, 264, -192, 9],
+  [183, -228, 168, -229, 9],
+  [191, -159, 192, -173, 7],
+  [53, -173, 53, -182, 8],
+  [-24, -313, -24, -271, 13],
+  [-23, -278, -8, -278, 6],
+  [-58, 192, -42, 203, 5],
+  [-152, 216, -151, 228, 6],
+  [-366, 281, -356, 282, 6],
+  [-307, 266, -309, 255, 5],
+  [-394, -30, -379, -32, 6],
+  [-460, 299, -473, 300, 7],
+  [-203, -437, -203, -424, 6],
+  [-210, 253, -212, 240, 6],
+  [-423, 165, -424, 155, 6],
+  [-387, 228, -376, 228, 6],
+  [-372, 330, -358, 329, 6],
+  [312, 338, 325, 353, 7],
+  [-344, 200, -358, 202, 6],
+  // Connect each academic entrance to the existing paths and plazas.
+  [284, 49, 270, 49, 5],
+  [-70, 70, -52, 71, 8],
+  [-71, 89, -56, 93, 5],
+  [276, 154, 276, 141, 8],
+  [323, 248, 326, 261, 6],
+  [114, -24, 114, -12, 5],
+  [344, 51, 357, 50, 6],
+  [110, -67, 110, -56, 5],
+  [254, -42, 267, -43, 5],
+  [178, -281, 164, -282, 6],
+  [92, 183, 89, 169, 5],
+  [64, -39, 64, -30, 6],
+  [-145, 94, -150, 105, 9],
+  [250, -122, 263, -122, 5],
+  [151, -62, 138, -62, 7],
+  [215, -55, 215, -40, 5],
+  [155, -306, 168, -305, 7],
+  [-72, 239, -73, 224, 5],
+  [281, 244, 265, 248, 6],
+  [322, -358, 334, -358, 5],
+  [-28, 224, -28, 207, 6],
+  [107, -124, 107, -112, 6],
+  [158, -31, 142, -31, 5],
+  [288, 116, 274, 117, 7],
+  [123, 181, 121, 168, 5],
+  [-181, -171, -184, -188, 7],
+  [-143, -186, -143, -201, 8],
+  [-188, 56, -184, 72, 7],
+  [-24, -367, -35, -367, 3.4],
+  [348, 102, 360, 101, 4.6],
+  [-139, 136, -139, 118, 3.3],
+  [116, -104, 130, -105, 4.9],
+  [78, 356, 77, 339, 7],
+  [-375, 107, -387, 109, 4.7],
+  [331, -113, 347, -114, 4.7],
+  [-265, -189, -256, -190, 3.5],
+  [-202, 95, -201, 108, 3],
+  [369, 330, 384, 330, 5],
+  [-188, 209, -186, 226, 9],
+  [-23, -341, -35, -341, 3.6],
+  [-244, 232, -242, 244, 6],
+  [328, -196, 341, -195, 5],
+  [-121, 268, -127, 237, 5],
+  [-52, 231, -53, 217, 3.6],
+  [-243, -350, -262, -349, 7],
+]
+const turnedBox = (x, z, angle, u, v, w, d) =>
+  box(u + w / 2, v + d / 2, w, d).map(([a, b]) => [
+    x + a * Math.cos(angle) - b * Math.sin(angle),
+    z + a * Math.sin(angle) + b * Math.cos(angle),
+  ])
+// Plazas painted as plain shapes, with the direction of their paving.
+const plazas = [
+  [box(51, -388.5, 22, 51)],
+  [box(31, -321.5, 48, 13)],
+  [box(46, -332.5, 12, 15)],
+  [box(-12, -318, 40, 14)],
+  [box(-25, -297, 12, 28)],
+  [box(-50.5, -281, 21, 66)],
+  [box(-45.5, -323, 11, 20)],
+  [box(132, -371, 8, 54)],
+  [box(146, -371, 24, 4)],
+  [turnedBox(-14.68, -231.02, 0.079, -18, -1, 78, 25), 0.079],
+  [turnedBox(-14.68, -231.02, 0.079, -19, -49, 20, 50), 0.079],
+  [turnedBox(staufferFront.x, staufferFront.z, -0.25, -29, -5, 57, 10.2), -0.25],
+  [divisionPlaza, 0.063],
+]
 export function landscape(scene) {
   const size = 4096,
     res = size / 1200
   const grass = '#a5bf60',
     walk = '#e7d5bb',
     asphalt = '#949092'
+  const works = streetworks(roads, {
+    size: 1200,
+    main: true,
+    height: terrain,
+    clear: (x, z) => !blocked(x, z, 0.1) && !(z > 260 && inside(x, z, water)) && !onTrack(x, z, 1),
+    zebras: [-21.9, 27, -62, -185, -230].map((z) => [-37, z, 9, 3.9, Math.PI / 2]),
+    crossing: 2.2,
+    stripes: divisionStripes,
+  })
+  const { field: areas } = works
+  for (const [x, z, X, Z, w] of courts)
+    areas.line(WALK, w, [
+      [x, z],
+      [X, Z],
+    ])
+  for (const [p, angle] of plazas) areas.ring(WALK, p, angle)
+  areas.ring(WALK, divisionLane, 0, true)
+  areas.ring(YARD, divisionLane)
+  for (const [k, p] of land) if (k !== 'pitch') areas.ring(k === 'lot' ? YARD : WALK, p)
   const map = canvas(size, (c) => {
     c.scale(res, res)
     c.translate(600, 600)
@@ -92,134 +235,7 @@ export function landscape(scene) {
       '#c8bfb1',
     )
     for (let [w, p] of roads) if (w < 6) path(c, p, null, walk, w)
-    path(
-      c,
-      [
-        [-29, 27],
-        [-11, 27],
-      ],
-      null,
-      walk,
-      9.8,
-    )
-    path(
-      c,
-      [
-        [-30, -61],
-        [-12, -61],
-      ],
-      null,
-      walk,
-      8,
-    )
-    path(
-      c,
-      [
-        [0.77, -6],
-        [0.77, -22],
-      ],
-      null,
-      walk,
-      4.71,
-    )
-    for (const [x, z, X, Z, w] of [
-      [-9, -148, -29, -148, 6.9],
-      [-57, -240, -46, -222, 15],
-      [-52, -244, -62, -226, 11],
-      [-192, -205, -192, -199, 5],
-      [-211, -221, -203, -201, 3.5],
-      [-176.15, -234, -174.5, -200, 5.6],
-      [-151, -189, -111, -188, 8],
-      [-142, -188, -142, -195, 14],
-      [129, 52, 129, 66, 4.76],
-      [214, 20, 213, 42, 3.61],
-      [25, 52, 25, 65, 5.5],
-      [74, -222, 74, -205, 6],
-      [23, -326, 24, -318, 11],
-      [100, -225, 100, -205, 5],
-      [338, -8, 349, -9, 14],
-      [284, -8, 272, -7, 8],
-      [-277, 78, -273, 98, 7],
-      [241, -199, 240, -190, 10],
-      [47, -339, 44, -318, 12],
-      [48, -220, 103, -216, 11],
-      [-59, -164, -43, -164, 6],
-      [-59, -91, -44, -91, 6],
-      [-63, -34, -47, -34, 9],
-      [-67, 2, -46, 2, 8],
-      [-67, 24, -46, 24, 8],
-      [-103, 131, -103, 116, 6],
-      [-184, 139, -177, 125, 7],
-      [-235, 139, -239, 129, 6],
-      [-304, 153, -306, 140, 8],
-      [-150, 14, -150, 30, 12],
-      [-3, -231, -3, -218, 11],
-      [265, -201, 264, -192, 9],
-      [183, -228, 168, -229, 9],
-      [191, -159, 192, -173, 7],
-      [53, -173, 53, -182, 8],
-      [-24, -313, -24, -271, 13],
-      [-23, -278, -8, -278, 6],
-      [-58, 192, -42, 203, 5],
-      [-152, 216, -151, 228, 6],
-      [-366, 281, -356, 282, 6],
-      [-307, 266, -309, 255, 5],
-      [-394, -30, -379, -32, 6],
-      [-460, 299, -473, 300, 7],
-      [-203, -437, -203, -424, 6],
-      [-210, 253, -212, 240, 6],
-      [-423, 165, -424, 155, 6],
-      [-387, 228, -376, 228, 6],
-      [-372, 330, -358, 329, 6],
-      [312, 338, 325, 353, 7],
-      [-344, 200, -358, 202, 6],
-      // Connect each academic entrance to the existing paths and plazas.
-      [284, 49, 270, 49, 5],
-      [-70, 70, -52, 71, 8],
-      [-71, 89, -56, 93, 5],
-      [276, 154, 276, 141, 8],
-      [323, 248, 326, 261, 6],
-      [114, -24, 114, -12, 5],
-      [344, 51, 357, 50, 6],
-      [110, -67, 110, -56, 5],
-      [254, -42, 267, -43, 5],
-      [178, -281, 164, -282, 6],
-      [92, 183, 89, 169, 5],
-      [64, -39, 64, -30, 6],
-      [-145, 94, -150, 105, 9],
-      [250, -122, 263, -122, 5],
-      [151, -62, 138, -62, 7],
-      [215, -55, 215, -40, 5],
-      [155, -306, 168, -305, 7],
-      [-72, 239, -73, 224, 5],
-      [281, 244, 265, 248, 6],
-      [322, -358, 334, -358, 5],
-      [-28, 224, -28, 207, 6],
-      [107, -124, 107, -112, 6],
-      [158, -31, 142, -31, 5],
-      [288, 116, 274, 117, 7],
-      [123, 181, 121, 168, 5],
-      [-181, -171, -184, -188, 7],
-      [-143, -186, -143, -201, 8],
-      [-188, 56, -184, 72, 7],
-      [-24, -367, -35, -367, 3.4],
-      [348, 102, 360, 101, 4.6],
-      [-139, 136, -139, 118, 3.3],
-      [116, -104, 130, -105, 4.9],
-      [78, 356, 77, 339, 7],
-      [-375, 107, -387, 109, 4.7],
-      [331, -113, 347, -114, 4.7],
-      [-265, -189, -256, -190, 3.5],
-      [-202, 95, -201, 108, 3],
-      [369, 330, 384, 330, 5],
-      [-188, 209, -186, 226, 9],
-      [-23, -341, -35, -341, 3.6],
-      [-244, 232, -242, 244, 6],
-      [328, -196, 341, -195, 5],
-      [-121, 268, -127, 237, 5],
-      [-52, 231, -53, 217, 3.6],
-      [-243, -350, -262, -349, 7],
-    ])
+    for (const [x, z, X, Z, w] of courts)
       path(
         c,
         [
@@ -235,16 +251,10 @@ export function landscape(scene) {
     c.fillRect(40, -414, 22, 51)
     c.fillRect(7, -328, 48, 13)
     c.fillRect(40, -340, 12, 15)
-    c.fillStyle = '#b6ada4'
-    for (let z = -413; z < -363; z += 3) c.fillRect(40, z, 22, 0.09)
-    for (let x of [45, 46, 56, 57]) c.fillRect(x, -414, 0.16, 51)
     // Athlete’s Walk and the paved apron below the JDUC overhang.
     c.fillStyle = '#d3ccc2'
     c.fillRect(-32, -325, 40, 14)
     c.fillRect(-31, -311, 12, 28)
-    c.fillStyle = '#bbb6b1'
-    for (let x = -30; x < 9; x += 5) c.fillRect(x, -325, 0.63, 14)
-    for (let z of [-322, -316]) c.fillRect(-32, z, 40, 0.65)
     c.fillStyle = walk
     // JDUC plaza wraps the Union and University corner.
     c.save()
@@ -253,9 +263,6 @@ export function landscape(scene) {
     c.fillStyle = '#d6cfc2'
     c.fillRect(-18, -1, 78, 25)
     c.fillRect(-19, -49, 20, 50)
-    c.fillStyle = '#bdb7ae'
-    for (let u = -16; u < 60; u += 4) c.fillRect(u, u < 0 ? -49 : 0, 0.24, u < 0 ? 73 : 24)
-    for (let d = -48; d < 24; d += 4) c.fillRect(-18, d, d < 0 ? 18 : 78, 0.24)
     c.restore()
     // Union Street's stone forecourt and the Division Street service walk.
     c.save()
@@ -263,9 +270,6 @@ export function landscape(scene) {
     c.rotate(-0.25)
     c.fillStyle = '#d5cbb5'
     c.fillRect(-29, -5, 57, 10.2)
-    c.fillStyle = '#bcb39f'
-    for (let u = -28; u < 28; u += 3.5) c.fillRect(u, -5, 0.09, 10.2)
-    for (let d = -4; d < 5; d += 1.65) c.fillRect(-29, d, 57, 0.07)
     c.restore()
     c.fillRect(-61, -314, 21, 66)
     c.fillRect(-51, -333, 11, 20)
@@ -274,14 +278,7 @@ export function landscape(scene) {
     divisionPaving(c)
     for (let [w, p] of roads) if (w >= 6) path(c, p, null, '#ede2ca', w + 1)
     for (let [w, p] of roads) if (w >= 6) path(c, p, null, asphalt, w)
-    c.setLineDash([3.7, 5])
-    for (let [w, p] of roads) if (w >= 7) path(c, p, null, '#ffdc84', 0.29)
-    c.setLineDash([])
-    for (let z of [-21.9, 27, -62, -185, -230])
-      for (let j = 0; j < 8; j++) {
-        c.fillStyle = '#fcf2da'
-        c.fillRect(-40.9 + j * 1.1, z - 1.95, 0.6, 3.9)
-      }
+    works.paint(c)
     for (let [, , p] of buildings) for (let w of [5, 2.5, 1]) path(c, p, null, '#44362524', w)
     path(c, water, '#62b7c9', '#ebd38b', 3)
     // Let the recessed Beamish landing and stairs show through the sidewalk.
@@ -332,12 +329,13 @@ export function landscape(scene) {
   floor.computeVertexNormals()
   const surface = tex(map)
   const mat = new T.MeshLambertMaterial({ map: surface, alphaTest: 0.5 })
-  applyTurf(mat, detail)
+  works.build(scene)
+  applyTurf(mat, detail, areas, asphalt, grass)
   const field = new T.Mesh(floor, mat)
   field.receiveShadow = true
   scene.add(field)
   const solids = [...buildings.map(([, , p]) => p), ...land.map(([, p]) => p), trackRing]
-  lawn(scene, surface, 1200, lawnMask(pixels, 1200, blades, solids), true)
+  lawn(scene, surface, 1200, lawnMask(pixels, 1200, blades, solids, areas), true)
   const waterplane = new T.Mesh(new T.PlaneGeometry(2400, 1200), new T.MeshBasicMaterial({ color: 0x74bfd0 }))
   waterplane.rotation.x = -Math.PI / 2
   waterplane.position.set(0, -16.39, 712)
@@ -427,7 +425,7 @@ export function landscape(scene) {
     if (!forced && x > -122 && x < -48 && z > -242 && z < -220) return
     let { foliage, trunks } = cluster(x, z),
       y = ground(x, z)
-    planted.push([x, z])
+    planted.push([x, z, h, color])
     addBlock(box(x, z, h * 0.046, h * 0.046))
     shadow(x, z, h * 0.42)
     trunks.rod(x, y - 0.2, z, h * 0.036, h * 0.74, 0x65402c, h * 0.009, 7)
@@ -497,27 +495,6 @@ export function landscape(scene) {
     trunks.mesh(scene)
     leafy(scene, foliage)
   }
-  // Little copper and yellow leaves on the paths
-  const b = batch()
-  for (let [x, z] of planted)
-    if (Math.abs(x) < 333 && Math.abs(z) < 390) {
-      for (let j = 0; j < 26; j++) {
-        const a = rnd() * 6.28,
-          d = rnd() * 6,
-          u = x + Math.cos(a) * d,
-          v = z + Math.sin(a) * d,
-          y = ground(u, v) + 0.026,
-          r = 0.04 + rnd() * 0.09
-        b.quad(
-          [u - r, y, v],
-          [u, y + 0.03, v - r * 0.45],
-          [u + r * 0.65, y, v + 0.01],
-          [u + r * 0.2, y, v + r * 0.7],
-          palette[(rnd() * 6) | 0],
-        )
-      }
-    }
-  b.mesh(scene).castShadow = false
 }
 // Four towering clouds modelled as heaps of lit spheres with a noisy outline.
 // Red carries the light and green the coverage, so the sky can recolour lit and shaded sides.

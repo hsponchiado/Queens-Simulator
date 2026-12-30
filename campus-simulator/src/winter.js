@@ -30,7 +30,7 @@ vec3 snowGround(vec3 c,float lawn,float edge,vec2 p){
   float d=drifts(p*.55)*.6+drifts(p.yx*1.9)*.4;
   float kept=smoothstep(.35,.9,edge*1.25+d*.6);
   vec3 cleared=c*mix(1.,.86,snow);
-  return mix(cleared,${SNOW}*(.95+.07*d),snow*max(lawn,kept*.9));
+  return mix(cleared,${SNOW}*(.95+.07*d),snow*max(lawn,kept*.96));
 }
 `
 export const lawnAt = `
@@ -50,7 +50,9 @@ export function snowyMap(shader) {
       `#include <color_fragment>
 if(snow>0.){
   float edge=grassAt(diffuse);
-  #ifdef USE_MAP
+  #if defined(PAVED)
+  edge=snowEdge;
+  #elif defined(USE_MAP)
   edge=grassAt(textureLod(map,vMapUv,4.).rgb);
   #endif
   vec3 at=cameraPosition-vViewPosition*mat3(viewMatrix);

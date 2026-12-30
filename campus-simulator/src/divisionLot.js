@@ -8,74 +8,62 @@ const lot = (x, z) => [
 ]
 const rows = [-15.5, -5.1, 0.45, 13.25]
 const pitch = 2.87
+export const divisionPlaza = [
+  [108, -227],
+  [114, -306],
+  [127, -305],
+  [125, -269],
+  [154, -267],
+  [158, -311],
+  [161, -311],
+  [165, -254],
+  [164, -208],
+  [119, -210],
+  [119, -224],
+]
+export const divisionLane = [
+  [119, -218],
+  [122, -254],
+  [128, -253.5],
+  [129, -260],
+  [168, -257],
+  [168, -251],
+  [159, -251.7],
+  [157, -214],
+]
+// Bay lines: middle, direction, length and width.
+export const divisionStripes = rows.flatMap((x) =>
+  Array.from({ length: 13 }, (_, j) => [
+    ...lot(x, pitch * (j - 6)),
+    Math.cos(angle),
+    Math.sin(angle),
+    5.32,
+    0.13,
+  ]),
+)
+for (let j = 0; j < 10; j++)
+  divisionStripes.push([
+    ...lot(13.25, -15.42 + j * 0.65),
+    Math.cos(angle - 0.51),
+    Math.sin(angle - 0.51),
+    6.1,
+    0.13,
+  ])
 export function divisionPaving(c) {
   c.save()
   c.fillStyle = '#e0d4c2'
   c.beginPath()
-  for (let [x, z] of [
-    [108, -227],
-    [114, -306],
-    [127, -305],
-    [125, -269],
-    [154, -267],
-    [158, -311],
-    [161, -311],
-    [165, -254],
-    [164, -208],
-    [119, -210],
-    [119, -224],
-  ])
-    c.lineTo(x, z)
+  for (let [x, z] of divisionPlaza) c.lineTo(x, z)
   c.fill()
-  c.save()
-  c.clip()
-  c.strokeStyle = '#8478664a'
-  c.lineWidth = 0.08
-  for (let i = 0; i < 34; i++) {
-    c.beginPath()
-    c.moveTo(100, -212 - i * 3)
-    c.lineTo(166, -206.5 - i * 3)
-    c.stroke()
-  }
-  for (let i = 0; i < 19; i++) {
-    c.beginPath()
-    c.moveTo(105 + i * 3, -208)
-    c.lineTo(114 + i * 3, -312)
-    c.stroke()
-  }
-  c.restore()
   c.fillStyle = '#918e8b'
   c.beginPath()
-  for (let [x, z] of [
-    [119, -218],
-    [122, -254],
-    [128, -253.5],
-    [129, -260],
-    [168, -257],
-    [168, -251],
-    [159, -251.7],
-    [157, -214],
-  ])
-    c.lineTo(x, z)
+  for (let [x, z] of divisionLane) c.lineTo(x, z)
   c.fill()
   c.translate(140, -234)
   c.rotate(angle)
   for (let x of rows) {
     c.fillStyle = '#817e7d'
     c.fillRect(x - 2.68, -17.26, 5.36, 34.5)
-    for (let j = 0; j <= 12; j++) {
-      c.fillStyle = '#efcb6e'
-      c.fillRect(x - 2.66, pitch * (j - 6) - 0.09, 5.32, 0.18)
-    }
-  }
-  c.fillStyle = '#e0bb5c'
-  for (let j = 0; j < 10; j++) {
-    c.beginPath()
-    c.moveTo(10.56, -14 + j * 0.65)
-    c.lineTo(15.93, -17 + j * 0.65)
-    c.lineTo(15.93, -16.84 + j * 0.65)
-    c.lineTo(10.56, -13.84 + j * 0.65)
-    c.fill()
   }
   for (let [row, bay] of cars) {
     const x = rows[row],

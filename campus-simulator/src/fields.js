@@ -4,6 +4,7 @@ import { batch, paint } from './mesh.js'
 import { GRADE, lamplight, night } from './foliage.js'
 import { snow, snowNoise, snowGround, lawnAt } from './winter.js'
 import { addBlock, ground } from './map.js'
+import { pave, paveUniforms, setPaving } from './paving.js'
 
 // Outlined varsity Q, in the same local coordinates for the turf and the ARC fascia.
 export function gaels(c, x, y, w) {
@@ -144,7 +145,7 @@ function drawTurf(c, rugby) {
   }
 }
 // Project the two high-resolution decals onto the terrain itself so lines stay flush on slopes.
-export function applyTurf(mat, detail) {
+export function applyTurf(mat, detail, areas, asphalt, grass) {
   const textures = sites.map((s) => paint(2048, (c) => drawTurf(c, s.rugby), 1280))
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
@@ -153,20 +154,17 @@ export function applyTurf(mat, detail) {
       night,
       snow,
     })
+    setPaving(shader, areas, asphalt, grass, [0.31, 0.5])
     let declarations =
       'uniform sampler2D detail; uniform vec3 grade; uniform float night;\n' +
       lamplight +
+      paveUniforms +
       snowNoise +
       snowGround +
       lawnAt
-    let surface = `vec2 groundXZ=(vMapUv-.5)*vec2(1200.,-1200.);
-// Underfoot the painted map is coarse: fray the edges of the lawns and crisp up the kerbs.
-vec3 plain=texture2D(map,vMapUv).rgb,wide=texture2D(map,vMapUv,3.).rgb;
-float verge=smoothstep(.05,.16,plain.g-plain.b)*smoothstep(-.07,.0,plain.g-plain.r);
-vec2 fray=(texture2D(detail,groundXZ*.31).rg-vec2(.51,.57))*vec2(.0011,-.0011)*verge;
-diffuseColor*=texture2D(map,vMapUv+fray);
-diffuseColor.rgb=clamp(diffuseColor.rgb+(plain-wide)*.8*(1.-verge),0.,.9);
-`
+    let surface =
+      `vec2 groundXZ=(vMapUv-.5)*vec2(1200.,-1200.);
+` + pave
     sites.forEach(({ x, z, angle }, i) => {
       const key = 'turf' + i
       shader.uniforms[key] = { value: textures[i] }
@@ -192,9 +190,10 @@ float patches=sin(groundXZ.x*.14+sin(groundXZ.y*.21))*sin(groundXZ.y*.12+cos(gro
 float mowing=sin((groundXZ.x+groundXZ.y*.32)*.46);
 // Paving gets a fine aggregate and broad weathering in place of the blades.
 float grit=texture2D(detail,groundXZ*.83).g+texture2D(detail,groundXZ.yx*.09).g;
+// street, walkway and yard from pave() stay in scope here for wet or polished paving.
 diffuseColor.rgb*=mix(vec3(.74+grit*.36+patches*.03),grain*1.27*grade,lawn);
 diffuseColor.rgb*=1.+lawn*(patches*.12+mowing*.045);
-if(snow>0.) diffuseColor.rgb=snowGround(diffuseColor.rgb,turfed*.96,grassAt(textureLod(map,vMapUv,4.).rgb),groundXZ);
+if(snow>0.) diffuseColor.rgb=snowGround(diffuseColor.rgb,turfed*.96,snowEdge,groundXZ);
 totalEmissiveRadiance+=diffuseColor.rgb*lamplight(groundXZ);
 `,
       )
