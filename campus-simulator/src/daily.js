@@ -227,6 +227,7 @@ export function daily(cfg, game) {
     setTimeout(() => {
       if (!level) return
       game.arrive(!onWest)
+      enlarge(false)
       update()
     }, 60)
   })

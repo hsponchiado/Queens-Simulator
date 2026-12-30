@@ -169,7 +169,7 @@ const shot = (page, name) => page.screenshot({ path: '.cache/daily-' + name + '.
 const canvasOf = (page) => page.evaluate(() => document.querySelector('#photo canvas').toDataURL())
 try {
   const page = await visit({ viewport: { width: 1160, height: 730 } }, { visited: [3], daily: 'broken' })
-  const look = () => page.locator('#time').innerText()
+  const look = async () => (await page.locator('#time').innerText()).replace(/:\d+/, '')
   const sky = await look()
   await page.waitForSelector('#marker:not([hidden])', { state: 'attached' })
   await shot(page, 'hud')
@@ -223,6 +223,7 @@ try {
   await page.waitForFunction(() => document.querySelector('.where').textContent === 'West Campus')
   await page.waitForTimeout(300)
   await shot(page, 'west')
+  await page.click('#photo')
   await page.click('#swap')
   await page.waitForFunction(() => document.querySelector('.where').textContent !== 'West Campus')
   // Midnight passes before the last guess. The level still counts for its own day.
