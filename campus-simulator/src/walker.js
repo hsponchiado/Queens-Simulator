@@ -1,4 +1,4 @@
-import { options, outfit } from './outfits.js'
+import { options, outfit, fixedCoat } from './outfits.js'
 import { bicycle } from './bike.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -7,7 +7,29 @@ import { lit } from './night.js'
 import { ground, onWest } from './map.js'
 const gold = 0xffb621,
   ivory = 0xfff1ce,
-  red = 0xc82939
+  red = 0xc82939,
+  navy = 0x152b50,
+  plum = 0x34175c
+// Every walker shares these shapes and prints, which are slow to make.
+const shapes = new Map(),
+  prints = new Map()
+function shared(cache, key, make) {
+  if (!cache.has(key)) cache.set(key, make())
+  return cache.get(key)
+}
+function print(text, font, y, fill, edge, width = 9) {
+  return shared(prints, text, () =>
+    paint(256, (c) => {
+      c.textAlign = 'center'
+      c.fillStyle = fill
+      c.font = font
+      c.fillText(text, 128, y, 244)
+      c.strokeStyle = edge
+      c.lineWidth = width
+      c.strokeText(text, 128, y, 244)
+    }),
+  )
+}
 export function walker(scene, appearance) {
   const hat = red,
     coat = 'coat',
@@ -24,7 +46,12 @@ export function walker(scene, appearance) {
     const selected = outfit(value)
     for (const { group, key, name } of variants) group.visible = selected[key] === name
     for (const { material, key, shade } of dye)
-      material.color.setHex(options[key][selected[key]]).multiplyScalar(shade)
+      material.color
+        .setHex((key === 'coat' && fixedCoat[selected.jacket]) || options[key][selected[key]])
+        .multiplyScalar(shade)
+    paintBike(selected.bike === 'Gold')
+    // The scarf hangs over the thick front of the puffer.
+    tail.position.z = selected.jacket === 'Puffer' ? -0.045 : 0
   }
   const body = new T.Group(),
     root = new T.Group(),
@@ -35,10 +62,14 @@ export function walker(scene, appearance) {
   jumper.add(body)
   body.add(head)
   head.position.y = 1.37
-  const box = (p, x, y, z, w, h, d, k, r = 0.04, shade = 1) => {
+  const box = (p, x, y, z, w, h, d, k, r = 0.04, shade = 1, glossy = false) => {
     const m = new T.Mesh(
-      new RoundedBoxGeometry(w, h, d, 1, r),
-      new T.MeshLambertMaterial({ color: typeof k === 'string' ? 0xffffff : k, onBeforeCompile: lit }),
+      shared(shapes, [w, h, d, r].join(), () => new RoundedBoxGeometry(w, h, d, 1, r)),
+      new (glossy ? T.MeshPhongMaterial : T.MeshLambertMaterial)({
+        color: typeof k === 'string' ? 0xffffff : k,
+        onBeforeCompile: lit,
+        ...(glossy && { specular: 0x8a7a9c, shininess: 28 }),
+      }),
     )
     if (typeof k === 'string') dye.push({ material: m.material, key: k, shade })
     p.add(m)
@@ -83,30 +114,75 @@ export function walker(scene, appearance) {
       'hair',
       0.052,
     ).rotation.z = i * 0.14
-  box(head, 0, 0.32, 0.008, 0.486, 0.311, 0.456, hat, 0.138)
-  box(head, 0, 0.233, 0.004, 0.507, 0.113, 0.478, hat, 0.043)
-  for (let y of [0.22, 0.265]) box(head, 0, y, 0.004, 0.514, 0.019, 0.48, gold)
-  box(head, 0, 0.5, 0.014, 0.15, 0.136, 0.147, hat, 0.069)
-  const logo = paint(256, (c) => {
-    c.textAlign = 'center'
-    c.fillStyle = '#fff5db'
-    c.font = 'bold 216px Georgia'
-    c.fillText('Q', 128, 193)
-    c.strokeStyle = '#ffc338'
-    c.lineWidth = 9
-    c.strokeText('Q', 128, 193)
-  })
-  const badge = new T.Mesh(
-    new T.PlaneGeometry(0.322, 0.322),
-    new T.MeshLambertMaterial({ map: logo, transparent: true }),
-  )
-  badge.position.set(0, 1.058, 0.184)
-  varsity.add(badge)
-  const patch = badge.clone()
-  patch.scale.setScalar(0.32)
-  patch.rotation.y = Math.PI
-  patch.position.set(-0.122, 1.14, -0.185)
-  varsity.add(patch)
+  const toque = style(head, 'hat', 'Red toque'),
+    striped = style(head, 'hat', 'Queen’s toque')
+  box(toque, 0, 0.32, 0.008, 0.486, 0.311, 0.456, hat, 0.138)
+  box(toque, 0, 0.233, 0.004, 0.507, 0.113, 0.478, hat, 0.043)
+  for (let y of [0.22, 0.265]) box(toque, 0, y, 0.004, 0.514, 0.019, 0.48, gold)
+  box(toque, 0, 0.5, 0.014, 0.15, 0.136, 0.147, hat, 0.069)
+  box(striped, 0, 0.23, 0.004, 0.52, 0.13, 0.49, navy, 0.045)
+  box(striped, 0, 0.32, 0.008, 0.498, 0.1, 0.468, gold, 0.035)
+  box(striped, 0, 0.392, 0.008, 0.482, 0.1, 0.452, red, 0.045)
+  box(striped, 0, 0.446, 0.008, 0.43, 0.12, 0.4, navy, 0.058)
+  box(striped, 0, 0.585, 0.012, 0.25, 0.23, 0.25, ivory, 0.11)
+  // Lettering on the back, or on the front with a negative z.
+  function letters(parent, map, x, y, z, scale = 1) {
+    const badge = new T.Mesh(
+      shared(shapes, 'badge', () => new T.PlaneGeometry(0.322, 0.322)),
+      new T.MeshLambertMaterial({ map, transparent: true, ...(map !== logo && { onBeforeCompile: lit }) }),
+    )
+    badge.position.set(x, y, z)
+    badge.scale.setScalar(scale)
+    if (z < 0) badge.rotation.y = Math.PI
+    parent.add(badge)
+  }
+  const logo = print('Q', 'bold 216px Georgia', 193, '#fff5db', '#ffc338')
+  letters(varsity, logo, 0, 1.058, 0.184)
+  letters(varsity, logo, -0.122, 1.14, -0.185, 0.32)
+
+  // A loose football jersey: gold shoulders, striped hem and the year Queen's was founded.
+  const jersey = style(body, 'jacket', 'Gaels jersey')
+  box(jersey, 0, 0.99, 0, 0.54, 0.54, 0.39, coat, 0.08)
+  box(jersey, 0, 1.235, 0, 0.55, 0.15, 0.4, gold, 0.06)
+  box(jersey, 0, 1.303, 0, 0.36, 0.05, 0.36, ivory, 0.02)
+  for (const [y, k] of [
+    [0.84, gold],
+    [0.8, red],
+    [0.76, gold],
+  ])
+    box(jersey, 0, y, 0, 0.55, 0.042, 0.4, k, 0.015)
+  const number = print('41', '900 190px Arial', 196, '#fff5db', '#ffc338', 7)
+  letters(jersey, number, 0, 1.01, 0.2, 0.95)
+  letters(jersey, number, 0, 1.01, -0.2, 0.8)
+
+  // Dyed leather, after the jackets of Queen's engineers.
+  const purple = style(body, 'jacket', 'Purple')
+  box(purple, 0, 1.02, 0, 0.53, 0.54, 0.38, coat, 0.09, 1, true)
+  box(purple, 0, 0.765, 0, 0.5, 0.09, 0.36, plum, 0.035)
+  box(purple, 0, 1.005, -0.192, 0.02, 0.46, 0.012, gold, 0.005)
+  for (const side of [-1, 1]) {
+    box(purple, side * 0.1, 1.255, -0.18, 0.19, 0.09, 0.05, plum, 0.02).rotation.z = side * 0.45
+    box(purple, side * 0.15, 0.93, -0.19, 0.13, 0.024, 0.016, plum, 0.006).rotation.z = side * -0.5
+  }
+  box(purple, 0, 1.285, 0.04, 0.42, 0.11, 0.33, plum, 0.04)
+  letters(purple, print('QUEEN’S', '900 70px Arial', 152, '#ffc338', '#ffc338', 1), 0, 1.09, 0.1925, 1.25)
+  box(purple, 0, 0.985, 0.186, 0.3, 0.022, 0.014, gold, 0.005)
+
+  const bands = [navy, gold, red]
+  const flag = style(body, 'jacket', 'Tricolour')
+  for (const [i, k] of bands.entries()) box(flag, 0, 1.2 - i * 0.18, 0, 0.55, 0.19, 0.4, k, 0.05)
+  box(flag, 0, 1.29, 0.01, 0.43, 0.12, 0.38, ivory, 0.045)
+  box(flag, 0, 1.0, -0.2, 0.026, 0.52, 0.016, ivory, 0.006)
+
+  const scarf = style(body, 'scarf', 'Tricolour'),
+    tail = new T.Group()
+  scarf.add(tail)
+  for (const [i, k] of bands.entries()) {
+    box(scarf, 0, 1.345 - i * 0.05, 0, 0.5 + i * 0.02, 0.078, 0.462 + i * 0.02, k, 0.037)
+    box(tail, -0.12, 1.185 - i * 0.085, -0.237, 0.13, 0.09, 0.05, k, 0.018)
+  }
+  box(tail, -0.12, 0.957, -0.237, 0.12, 0.035, 0.04, ivory, 0.012)
+  box(tail, -0.12, 1.255, -0.245, 0.145, 0.09, 0.07, navy, 0.03)
   const sides = []
   // Parent the snowball to the throwing arm so it follows the hand in every pose.
   let heldBall,
@@ -140,6 +216,18 @@ export function walker(scene, appearance) {
     box(sport, 0, -0.16, 0, 0.165, 0.474, 0.222, coat, 0.066)
     for (const d of [-0.04, 0.04]) box(sport, sign * 0.081, -0.155, d, 0.014, 0.386, 0.026, ivory)
     box(sport, 0, -0.375, 0, 0.164, 0.063, 0.222, coat, 0.02, 0.6)
+    const loose = style(arm, 'jacket', 'Gaels jersey'),
+      leather = style(arm, 'jacket', 'Purple'),
+      banded = style(arm, 'jacket', 'Tricolour')
+    box(loose, 0, -0.16, 0, 0.19, 0.46, 0.25, coat, 0.075)
+    box(loose, 0, -0.03, 0, 0.2, 0.19, 0.26, gold, 0.07)
+    for (const [i, k] of [gold, red, gold].entries())
+      box(loose, 0, -0.21 - i * 0.045, 0, 0.2, 0.047, 0.26, k, 0.018)
+    box(leather, 0, -0.155, 0, 0.175, 0.47, 0.235, coat, 0.075, 1, true)
+    box(leather, 0, -0.372, 0, 0.165, 0.075, 0.222, plum, 0.025)
+    for (const i of [0, 1]) box(leather, 0, -0.17 - i * 0.055, 0, 0.183, 0.028, 0.243, gold, 0.012)
+    for (const [i, k] of bands.entries()) box(banded, 0, -0.03 - i * 0.135, 0, 0.19, 0.17, 0.25, k, 0.06)
+    box(banded, 0, -0.385, 0, 0.165, 0.055, 0.222, ivory, 0.02)
     box(arm, 0, -0.438, -0.012, 0.134, 0.143, 0.178, skin, 0.06)
     if (sign === 1) {
       heldBall = new T.Mesh(
@@ -189,7 +277,7 @@ export function walker(scene, appearance) {
   shadow.rotation.x = -Math.PI / 2
   shadow.position.y = 0.022
   root.add(shadow)
-  const ride = bicycle(jumper, box)
+  const { ride, paint: paintBike } = bicycle(jumper, box)
   let phase = 0,
     weight = 0,
     sprint = 0,

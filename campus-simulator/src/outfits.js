@@ -29,18 +29,26 @@ export const options = {
     Pink: 0xec8faf,
     Blue: 0x4369ba,
   },
-  jacket: ['Varsity', 'Puffer', 'Track'],
+  hat: ['Red toque', 'Queen’s toque'],
+  jacket: ['Varsity', 'Puffer', 'Track', 'Gaels jersey', 'Purple', 'Tricolour'],
   coat: clothes,
+  scarf: ['None', 'Tricolour'],
   pants: ['Jeans', 'Cargo', 'Joggers'],
   denim: clothes,
+  bike: ['Classic', 'Gold'],
 }
+// These jackets come in one colour, whatever jacket colour is chosen.
+export const fixedCoat = { 'Gaels jersey': 0x132b57, Purple: 0x57288f, Tricolour: 0x152b50 }
 export const original = {
   skin: 'Honey',
   hair: 'Brown',
+  hat: 'Red toque',
   jacket: 'Varsity',
   coat: 'Navy',
+  scarf: 'None',
   pants: 'Jeans',
   denim: 'Denim',
+  bike: 'Classic',
 }
 export function outfit(value) {
   const result = { ...original }

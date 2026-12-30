@@ -1,5 +1,15 @@
 import * as T from 'three'
+import { lit } from './night.js'
 
+// The earned bike: polished gold on cream tyres.
+const polish = new T.MeshPhongMaterial({
+    color: 0xffb014,
+    specular: 0xffe9a8,
+    shininess: 38,
+    emissive: 0x3d2200,
+    onBeforeCompile: lit,
+  }),
+  cream = new T.MeshLambertMaterial({ color: 0xfff1ce, onBeforeCompile: lit })
 // Rider faces local -Z. Wheels turn with distance and the pedals drive the knee pose.
 export function bicycle(root, box) {
   const bike = new T.Group()
@@ -9,6 +19,12 @@ export function bicycle(root, box) {
     gold = 0xffb922,
     silver = 0xc1cad1,
     red = 0xc12639
+  // Every part and its two finishes.
+  const parts = []
+  function part(mesh, finish = polish) {
+    parts.push([mesh, mesh.material, finish])
+    return mesh
+  }
   function tube(parent, a, b, r, k) {
     const start = new T.Vector3(...a),
       end = new T.Vector3(...b),
@@ -20,7 +36,7 @@ export function bicycle(root, box) {
     mesh.position.lerpVectors(start, end, 0.5)
     mesh.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), axis.normalize())
     mesh.castShadow = true
-    parent.add(mesh)
+    parent.add(part(mesh))
   }
   const wheels = [-0.57, 0.57].map((z) => {
     const wheel = new T.Group()
@@ -33,7 +49,7 @@ export function bicycle(root, box) {
       const rim = new T.Mesh(new T.TorusGeometry(radius, width, 8, 36), new T.MeshLambertMaterial({ color }))
       rim.rotation.y = Math.PI / 2
       rim.castShadow = true
-      wheel.add(rim)
+      wheel.add(part(rim, color === silver ? polish : cream))
     }
     for (let i = 0; i < 12; i++) {
       const a = (i * Math.PI) / 6
@@ -58,11 +74,14 @@ export function bicycle(root, box) {
     tube(bike, [side * 0.19, 1.05, -0.5], [side * 0.35, 1.05, -0.5], 0.033, navy)
   }
   tube(bike, [-0.32, 1.05, -0.5], [0.32, 1.05, -0.5], 0.02, silver)
-  box(bike, 0, 0.85, 0.15, 0.24, 0.07, 0.29, navy)
-  box(bike, 0, 0.73, 0.31, 0.12, 0.06, 0.05, red)
-  const pedals = [-1, 1].map(() => box(bike, 0, 0, 0, 0.19, 0.034, 0.14, navy))
+  part(box(bike, 0, 0.85, 0.15, 0.24, 0.07, 0.29, navy), cream)
+  part(box(bike, 0, 0.73, 0.31, 0.12, 0.06, 0.05, red))
+  const pedals = [-1, 1].map(() => part(box(bike, 0, 0, 0, 0.19, 0.034, 0.14, navy)))
   let spin = 0
-  return (body, head, sides, distance, riding) => {
+  function paint(gold) {
+    for (const [mesh, plain, finish] of parts) mesh.material = gold ? finish : plain
+  }
+  function ride(body, head, sides, distance, riding) {
     bike.visible = riding
     if (!riding) {
       body.position.z = 0
@@ -92,4 +111,5 @@ export function bicycle(root, box) {
       arm.scale.y = 1.29
     }
   }
+  return { ride, paint }
 }
