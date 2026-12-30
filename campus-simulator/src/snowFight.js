@@ -41,8 +41,8 @@ export function snowFight(main, scene, camera, prepare, restore) {
  #snowAmmo small{display:none}
  #snowAmmo{bottom:auto;top:65px;padding:6px 9px}
  #snowAmmo i{width:12px;height:12px;margin:0 2px}
- #snowJoin{bottom:23%}
- #snowClock{font-size:13px;top:14px;padding:8px}
+ #snowJoin{bottom:max(23%,185px)}
+ #snowClock{font-size:13px;top:14px;padding:10px;left:auto;right:var(--gap);transform:none}
  #snowGame aside{top:100px;padding:5px 9px;font-size:11px;min-width:0}
  #snowGame button{font-size:12px;padding:10px}
  #snowExit{top:14px}

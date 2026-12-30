@@ -9,6 +9,8 @@
   --rim: 1px solid #ffffff47;
   --shade: 0 4px 16px #0613282b;
   --gap: clamp(20px, 2.35vw, 44px);
+  --pad: 24px;
+  --soft: 0.18s ease-out;
   font:
     500 15px DM,
     Arial,
@@ -32,13 +34,24 @@ button {
   cursor: pointer;
   padding: 0;
   touch-action: manipulation;
+  transition:
+    background-color var(--soft),
+    color var(--soft),
+    border-color var(--soft),
+    filter var(--soft),
+    scale var(--soft);
 }
 button:hover {
   filter: brightness(1.17);
 }
-button:focus-visible {
+button:active {
+  scale: 0.97;
+}
+/* Gold on navy, so the ring shows on snow as well as on dark panels. */
+:is(button, a, input):focus-visible {
   outline: 3px solid var(--gold);
-  outline-offset: 3px;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px #0b1d33d9;
 }
 [hidden] {
   display: none !important;
@@ -261,7 +274,9 @@ kbd {
   left: var(--gap);
   bottom: 5px;
   font-size: 10px;
-  text-shadow: 0 1px 3px #111;
+  text-shadow:
+    0 0 2px #0a1c33,
+    0 0 5px #0a1c33;
   color: #fff;
   text-decoration: none;
 }
@@ -269,15 +284,18 @@ kbd {
   position: absolute;
   top: 16%;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, -8px);
   font-weight: 650;
   padding: 12px 21px;
   opacity: 0;
-  transition: opacity 0.2s;
+  transition:
+    opacity 0.25s,
+    transform 0.25s ease-out;
   text-align: center;
 }
 #toast.on {
   opacity: 1;
+  transform: translateX(-50%);
 }
 #joy,
 #jump,
@@ -299,26 +317,70 @@ dialog {
   border: var(--rim);
   border-radius: 24px;
   box-shadow: 0 20px 60px #06142755;
-  padding: 24px;
+  padding: var(--pad);
   color: #fff;
   width: min(450px, 94vw);
   max-height: 90dvh;
   overscroll-behavior: contain;
+  scroll-padding-top: 76px;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff4d transparent;
 }
 dialog::backdrop {
   background: #10213770;
   backdrop-filter: blur(5px);
 }
+/* Panels rise in and fade out. A panel on its way out no longer takes clicks. */
+dialog,
+dialog::backdrop {
+  opacity: 0;
+  transition:
+    opacity var(--soft),
+    transform var(--soft),
+    overlay var(--soft) allow-discrete,
+    display var(--soft) allow-discrete;
+}
+dialog {
+  transform: translateY(10px);
+}
+dialog[open],
+dialog[open]::backdrop {
+  opacity: 1;
+  transform: none;
+}
+dialog:not([open]),
+dialog:not([open])::backdrop {
+  pointer-events: none;
+}
+/* Blurring the moving campus is costly, so walk on without it. */
+dialog:not([open])::backdrop {
+  backdrop-filter: none;
+}
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+/* The title and the close button stay in reach while a long panel scrolls. */
 .top {
+  position: sticky;
+  top: calc(-1 * var(--pad));
+  z-index: 2;
   justify-content: space-between;
-  margin-bottom: 15px;
+  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;
+  padding: var(--pad) var(--pad) 12px;
+  background: linear-gradient(#132641 82%, #13264100);
 }
 .top h2 {
   font-size: 29px;
 }
 .top .circle {
-  width: 35px;
-  height: 35px;
+  width: 40px;
+  height: 40px;
   background: #ffffff10;
 }
 dialog p {
@@ -336,6 +398,16 @@ dialog button.action,
   font-weight: 650;
   font-size: 14px;
 }
+dialog button.action {
+  min-height: 42px;
+}
+dialog .place:focus-visible {
+  outline-offset: -3px;
+  box-shadow: none;
+}
+.place.active:focus-visible {
+  outline-color: #fff;
+}
 dialog .action.active,
 .place.active {
   color: #162840;
@@ -350,7 +422,13 @@ dialog .action:hover,
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
-  margin: 12px 0 22px;
+  margin: 8px 0 20px;
+}
+/* Headings above a row of choices. */
+#contents > [class='']:has(+ .options) {
+  font-size: 13px;
+  font-weight: 700;
+  color: #c3d2e5;
 }
 .setting {
   display: flex;
@@ -364,8 +442,8 @@ dialog .action:hover,
   accent-color: var(--gold);
 }
 .setting input[type='checkbox'] {
-  width: 19px;
-  height: 19px;
+  width: 22px;
+  height: 22px;
 }
 dialog.wide {
   width: min(940px, 94vw);
@@ -376,14 +454,16 @@ dialog.wide {
   gap: 17px;
 }
 #big {
-  width: 100%;
-  max-height: 64dvh;
+  display: block;
+  width: min(100%, 64dvh);
+  margin: 0 auto;
   aspect-ratio: 1;
-  object-fit: contain;
-  align-self: center;
+  border-radius: 14px;
   cursor: crosshair;
 }
 #places {
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff4d transparent;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -408,6 +488,7 @@ dialog.wide {
 #findPlace:focus {
   border-color: var(--gold);
   outline: none;
+  box-shadow: 0 0 0 2px #0b1d33;
 }
 #noPlace {
   padding: 8px;
@@ -521,7 +602,7 @@ dialog.wide {
     grid-template-columns: 1fr;
   }
   #big {
-    max-height: 45dvh;
+    width: min(100%, 45dvh);
   }
   #places {
     max-height: 26dvh;
@@ -531,10 +612,10 @@ dialog.wide {
   }
   .circle,
   .pill {
-    height: 38px;
+    height: 42px;
   }
   .circle {
-    width: 38px;
+    width: 42px;
   }
   .pill {
     padding: 0 11px;
@@ -546,10 +627,10 @@ dialog.wide {
 @media (max-width: 580px) {
   #time {
     position: absolute;
-    top: 51px;
+    top: 50px;
     right: 0;
     font-size: 12px;
-    height: 33px;
+    height: 38px;
     gap: 6px;
     white-space: nowrap;
   }
@@ -569,7 +650,11 @@ dialog.wide {
     padding: 6px 10px;
   }
   dialog {
-    padding: 15px;
+    --pad: 16px;
+  }
+  /* All five kinds of weather fit in one row. */
+  .options .action {
+    padding: 10px 11px;
   }
 }
 @media (max-width: 355px) {
@@ -588,15 +673,20 @@ dialog.wide {
     width: 76px;
     height: 76px;
   }
-  #big,
+  #big {
+    width: min(100%, 54dvh);
+  }
   #places {
     max-height: 54dvh;
   }
   .mapview {
     grid-template-columns: 1fr 200px;
   }
-  .top {
-    margin-bottom: 5px;
+  dialog {
+    --pad: 16px;
+  }
+  .top h2 {
+    font-size: 24px;
   }
 }
 :is(#bike, #fly) svg {
@@ -659,9 +749,9 @@ dialog.wide {
 @media (max-width: 580px) {
   :is(#bike, #fly) {
     position: absolute;
-    top: 51px;
+    top: 50px;
     right: 107px;
-    height: 33px;
+    height: 38px;
     font-size: 12px;
   }
   :is(#bike, #fly) svg {
@@ -699,6 +789,7 @@ dialog.wide {
 .campuses .action {
   flex: 1;
   min-width: 0;
+  text-align: center;
   background: transparent;
   border: 0;
   padding: 9px 2px;
@@ -879,6 +970,18 @@ dialog.wide {
     position: static;
   }
 }
+/* On a phone held sideways the character stays put while the choices scroll. */
+@media (max-height: 480px) and (min-width: 661px) {
+  .turntable {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 95dvh;
+  }
+  .turntable canvas {
+    height: 68dvh;
+  }
+}
 
 #hud.airborne #jump {
   display: none;
@@ -911,4 +1014,11 @@ dialog.wide {
   justify-content: flex-end;
   gap: 4px;
   margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::backdrop {
+    transition-duration: 0.01ms !important;
+  }
 }
