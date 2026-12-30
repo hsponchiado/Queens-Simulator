@@ -1,4 +1,3 @@
-import { welcome } from './build-welcome.js'
 import { build } from 'esbuild'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -30,7 +29,7 @@ async function bundle() {
     .replace('/*SCRIPT*/', () => result.outputFiles[0].text.replaceAll('</script', '<\\/script'))
   if (!admin)
     file = file
-      .replace('<div id="loading">', () => welcome() + '<div id="loading">')
+      .replace('<div id="loading">', () => readFileSync('welcome/menu.html', 'utf8') + '<div id="loading">')
       .replace(/<button id="fly".*?<\/button>/, '')
       .replace(/<div id="climb"[\s\S]*?<\/div>/, '')
   file = file.replace(

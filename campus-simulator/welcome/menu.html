@@ -5,14 +5,30 @@
     z-index: 10;
     isolation: isolate;
     overflow: hidden;
-    background: #102749;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     justify-content: flex-end;
     padding: 5vw;
     color: #fff;
-    text-shadow: 0 2px 10px #06163055;
+    text-shadow: 0 1px 12px #06163099;
+    transition: background-color 0.7s;
+  }
+  /* The live campus shows through, except while it loads and between views. */
+  #arrival.dim {
+    background: #102749;
+  }
+  #arrival.leaving {
+    background: #102749;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.45s ease-out;
+  }
+  #hud {
+    transition: opacity 0.7s;
+  }
+  #hud[inert] {
+    opacity: 0;
   }
   #arrival:before {
     content: '';
@@ -20,31 +36,12 @@
     inset: 0;
     z-index: -1;
     background:
-      linear-gradient(0deg, #03112af5, transparent 77%), linear-gradient(90deg, #05163099, transparent 68%);
+      linear-gradient(0deg, #03112aeb, #03112a66 34%, transparent 72%),
+      linear-gradient(90deg, #051630b3, #05163066 38%, transparent 66%);
   }
-  #arrival img {
-    position: absolute;
-    inset: 0;
-    z-index: -2;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    opacity: 0;
-    transition: opacity 1.4s;
-  }
-  #arrival img.current {
-    opacity: 1;
-  }
-  #arrival img.current,
-  #arrival img.leaving {
-    animation: drift 8.5s linear forwards;
-  }
-  @keyframes drift {
-    from {
-      transform: translateX(4%) scale(1.09);
-    }
-    to {
-      transform: translateX(-4%) scale(1.09);
+  @media (max-aspect-ratio: 1) {
+    #arrival:before {
+      background: linear-gradient(0deg, #03112aeb, #03112a99 45%, transparent 75%);
     }
   }
   #arrival small {
@@ -114,9 +111,6 @@
     #arrival .views b {
       margin-left: 7px;
     }
-    #arrival img {
-      object-position: 60% center;
-    }
     #arrival .views span {
       display: none;
     }
@@ -145,10 +139,9 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    #arrival img.current,
-    #arrival img.leaving {
-      animation: none;
-      transition: none;
+    #arrival,
+    #hud {
+      transition-duration: 0.01s;
     }
   }
   #arrival #edit-look {
@@ -176,8 +169,7 @@
     color: white;
   }
 </style>
-<section id="arrival" aria-label="Welcome to Queen’s">
-  <!--VIEWS-->
+<section id="arrival" class="dim" aria-label="Welcome to Queen’s">
   <button id="welcome-sound" class="pill" aria-label="Mute sound"><svg aria-hidden="true"><use href="#volume"/></svg><span>Mute</span></button>
   <small>Kingston, Ontario</small>
   <h2>Queen’s Simulator</h2>
@@ -195,29 +187,17 @@
   {
     const menu = document.querySelector('#arrival'),
       enter = menu.querySelector('#enter')
-    const photos = [...menu.querySelectorAll('img')]
     const hud = document.querySelector('#hud')
     hud.inert = true
-    let index = 0
-    function show(i) {
-      index = i % photos.length
-      photos.forEach((img, j) => {
-        // Keep the outgoing view moving until its fade finishes.
-        img.classList.toggle('leaving', img.classList.contains('current'))
-        img.classList.toggle('current', j === index)
-      })
-      menu.querySelector('.views span').textContent = '0' + (index + 1) + ' / 04'
-      menu.querySelector('.views b').textContent = photos[index].alt
-    }
-    show(0)
-    const timer = setInterval(() => show(index + 1), 7000)
     window.campusReady = () => {
       enter.disabled = false
       enter.innerHTML = 'Play as guest <span>→</span>'
       return new Promise((resolve) => {
         enter.onclick = () => {
-          clearInterval(timer)
-          menu.remove()
+          enter.onclick = null
+          menu.inert = true
+          menu.classList.add('leaving')
+          setTimeout(() => menu.remove(), 500)
           hud.inert = false
           resolve()
         }

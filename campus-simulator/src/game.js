@@ -18,6 +18,7 @@ import { sound, paved } from './sound.js'
 import { post } from './post.js'
 import { haze } from './haze.js'
 import { follower } from './camera.js'
+import { titleView } from './title.js'
 import { buildWest, westMap } from './west.js'
 import { westStops, westExtra, westEnd, westFree } from './westPlan.js'
 import { mainFree, onWest, setWest } from './map.js'
@@ -1136,7 +1137,13 @@ function init(crest) {
     last = now
     if (automatic) syncClock()
     syncAir()
-    if (!panel.open) {
+    if (intro) {
+      if (!$('#closet').open) {
+        elapsed += dt
+        around(dt, ...intro(dt))
+        picture.render()
+      }
+    } else if (!panel.open) {
       elapsed += dt
       step(dt)
       picture.render()
@@ -1146,7 +1153,10 @@ function init(crest) {
   step(0)
   picture.render()
   loading.hidden = true
+  let intro
   function start() {
+    intro = null
+    lastX = Infinity
     if (LOCAL_ROOM) {
       fight = snowFight(
         main,
@@ -1183,10 +1193,13 @@ function init(crest) {
         fight,
       )
     }
-    requestAnimationFrame(frame)
   }
-  if (window.campusReady) window.campusReady().then(start)
-  else start()
+  if (window.campusReady) {
+    intro = titleView(camera, calm)
+    player.root.visible = false
+    window.campusReady().then(start)
+  } else start()
+  requestAnimationFrame(frame)
 }
 // One player survives the transition from the welcome screen to the campus.
 const ambientSound = sound()
