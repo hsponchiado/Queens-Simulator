@@ -54,12 +54,17 @@ float street,walkway,yard,snowEdge;
     float ragged=(texture2D(grit,groundXZ*.045).r+texture2D(grit,groundXZ*.017).r-1.)*.16;
     float paved=smoothstep(-soft.y,soft.y,walkway+ragged*.35*(1.-smoothstep(1.,3.,soft.y*30.)));
     vec3 c=vec3(0.);
+    float worn=.8+.2*(texture2D(grit,groundXZ*.011).r+texture2D(grit,groundXZ.yx*.0043).r);
     if(paved<1.){
       vec2 q=spot-gw*max(0.,push+rims.x+walkway);
       c=textureGrad(map,vMapUv+(q-gy*max(0.,push+yard)-groundXZ)*toMap,ux,uy).rgb;
       if(yard>-soft.z) c=mix(c,textureGrad(map,vMapUv+(q+gy*max(0.,push-yard)-groundXZ)*toMap,ux,uy).rgb,smoothstep(-soft.z,soft.z,yard));
-      // Between two walks there may be no clean lawn to sample, so fall back on its plain colour.
-      if(walkway>-push-rims.x&&yard<0.) c=mix(c,turf,smoothstep(-rims.x-.25,-rims.x*.5,surveyAt(q).y));
+      if(yard>0.) c*=worn;
+      // Between two walks, or a walk and a street, there may be no clean lawn to sample, so fall back on its plain colour.
+      if(walkway>-push-rims.x&&yard<0.){
+        vec2 lost=smoothstep(-rims.yx-.25,-rims.yx*.5,surveyAt(q).xy);
+        c=mix(c,turf,max(lost.x,lost.y));
+      }
       c*=1.-.2*smoothstep(-.3,.0,walkway);
     }
     if(paved>0.){
@@ -87,8 +92,7 @@ float street,walkway,yard,snowEdge;
     // Kerb stones and the gutter, then clean asphalt. Its lines are laid on top as sharp decals.
     c=mix(c,vec3(.63,.57,.48),smoothstep(-${KERB}-soft.x,-${KERB}+soft.x,street));
     vec3 road=tar*(1.-.2*(1.-smoothstep(.05,.45,street)));
-    float worn=texture2D(grit,groundXZ*.011).r+texture2D(grit,groundXZ.yx*.0043).r;
-    road*=.8+.2*worn;
+    road*=worn;
     // Low quality has no decals, so it keeps the lines of the painted map.
     if(paving<.5) road=mix(road,plain.rgb,smoothstep(0.,push,street));
     c=mix(c,road,smoothstep(-soft.x,soft.x,street));
@@ -426,7 +430,7 @@ export function streetworks(roads, { size, main, height, clear, zebras = [], cro
       run += l
     })
   }
-  for (const s of stripes) lay(...s, PAINT, 0xf0dfa9)
+  for (const [x, z, dx, dz, l, w, colour = 0xf0dfa9] of stripes) lay(x, z, dx, dz, l, w, PAINT, colour)
 
   // Kerbs stand along both sides of a street and dip wherever a walk, a crossing, a yard or
   // another street meets it. They are scenery: the walking height and collisions stay as they were.
@@ -437,21 +441,45 @@ export function streetworks(roads, { size, main, height, clear, zebras = [], cro
       for (const side of [-1, 1]) {
         let run = 0
         straight(p, (a, b, dx, dz, l) => {
-          const n = Math.max(1, Math.round(l / 2))
-          let last = null
-          for (let i = 0; i <= n; i++) {
-            const s = (l * i) / n,
-              point = (o) => [a + dx * s - dz * side * (w / 2 + o), b + dz * s + dx * side * (w / 2 + o)],
+          const turn = Math.atan2(dz, dx)
+          const stone = (s) => {
+            const point = (o) => [a + dx * s - dz * side * (w / 2 + o), b + dz * s + dx * side * (w / 2 + o)],
               [x, z] = point(KERB / 2)
-            let up = Math.abs(x) < half && Math.abs(z) < half && field.at(x, z, STREET) < -0.08
-            if (up && field.at(x, z, YARD) > -0.3) up = false
-            if (up && field.at(x, z, WALK) > -0.35)
-              up = Math.abs(Math.sin(field.heading(x, z) - Math.atan2(dz, dx))) < 0.4
-            up &&= !near(x, z, 2) && clear(x, z)
-            const now = { up, point, s: run + s, y: up || last?.up ? height(x, z) : 0, x, z }
-            if (last && (up || last.up)) {
-              const { pos, nor, uv, col, idx } = works.at(x, z)
-              if (!last.up) last.y = height(last.x, last.z)
+            const up =
+              Math.max(Math.abs(x), Math.abs(z)) < half &&
+              field.at(x, z, STREET) < -0.08 &&
+              field.at(x, z, YARD) < -0.3 &&
+              (field.at(x, z, WALK) < -0.35 || Math.abs(Math.sin(field.heading(x, z) - turn)) < 0.4) &&
+              !near(x, z, 2) &&
+              clear(x, z)
+            return { up, point, s, x, z }
+          }
+          const n = Math.max(1, Math.round(l / 2)),
+            row = [stone(0)]
+          for (let i = 1; i <= n; i++) {
+            const from = row.at(-1),
+              to = stone((l * i) / n)
+            if (from.up !== to.up) {
+              // Close in on the spot where the kerb ends and drop it over a short ramp.
+              let high = from.up ? from : to,
+                low = from.up ? to : from
+              for (let k = 0; k < 4; k++) {
+                const mid = stone((high.s + low.s) / 2)
+                if (mid.up) high = mid
+                else low = mid
+              }
+              const end = { ...high, up: false },
+                ramp = stone(high.s + Math.sign(from.up ? -1 : 1) * 0.4)
+              const room = ramp.s > from.s && ramp.s < to.s ? [ramp] : []
+              row.push(...(from.up ? [...room, end] : [end, ...room]))
+            }
+            row.push(to)
+          }
+          row.forEach((now, i) => {
+            const last = row[i - 1]
+            if (last && (now.up || last.up)) {
+              const { pos, nor, uv, col, idx } = works.at(now.x, now.z)
+              for (const e of [last, now]) e.y ??= height(e.x, e.z)
               const o = pos.length / 3
               for (const e of [last, now]) {
                 const h = e.y + (e.up ? 0.1 : -0.03)
@@ -469,7 +497,7 @@ export function streetworks(roads, { size, main, height, clear, zebras = [], cro
                   const [u, v] = e.point(out)
                   pos.push(u, y, v)
                   nor.push(-dz * side * across, rise, dx * side * across)
-                  uv.push(e.s, 0)
+                  uv.push(run + e.s, 0)
                   col.push(shade.r, shade.g, shade.b)
                 }
               }
@@ -479,8 +507,7 @@ export function streetworks(roads, { size, main, height, clear, zebras = [], cro
                 idx.push(q[0], q[1], q[2], q[0], q[2], q[3])
               }
             }
-            last = now
-          }
+          })
           run += l
         })
       }
@@ -518,6 +545,17 @@ export function streetworks(roads, { size, main, height, clear, zebras = [], cro
         }),
         main,
       )
+      // Car parks are patched and cracked too.
+      for (let i = 0; i < 9000; i++) {
+        const x = (r() * 2 - 1) * half,
+          z = (r() * 2 - 1) * half,
+          angle = r() * 6.283
+        if (field.at(x, z, YARD) < 1.7 || field.at(x, z, STREET) > -1 || field.at(x, z, WALK) > -1) continue
+        const cell = r() < 0.35 ? PATCH + Math.floor(r() * 3) : CRACK + Math.floor(r() * 4)
+        lay(x, z, Math.cos(angle), Math.sin(angle), 2 + r() * 2, 2.4, cell, 0xffffff)
+      }
+      // Paint goes over the repairs.
+      paintwork.sort((a, b) => Number(a[6] === PAINT) - Number(b[6] === PAINT))
       const works = patchwork(),
         colour = new T.Color()
       for (const [x, z, dx, dz, l, w, cell, k] of paintwork) {

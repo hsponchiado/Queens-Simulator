@@ -144,7 +144,7 @@ export function buildWest(scene) {
   })
   const { field: areas } = works
   for (const p of [...concrete, court]) areas.ring(WALK, p)
-  for (const [w, p] of westRoads) if (w >= 6) areas.line(WALK, w + 3, p)
+  for (const [w, p] of westRoads) if (w >= 6) areas.line(WALK, w + 3, p, false)
   for (const p of [...yards, lane]) areas.ring(YARD, p)
   const texture = paint(4096, (c) => {
     c.scale(4096 / 704, 4096 / 704)

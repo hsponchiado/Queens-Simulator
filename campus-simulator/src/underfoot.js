@@ -55,7 +55,7 @@ export function litter(scene, trees, field, height, main) {
       // Green trees drop yellow leaves.
       if (colour.g > colour.r * 0.8) colour.set(0xe0b030)
       colour.multiplyScalar(0.72 + r() * 0.36)
-      cell.tint.push(colour.r * 255, colour.g * 255, colour.b * 255, 110 + r() * 145)
+      cell.tint.push(...colour.toArray().map((v) => Math.min(255, v * 255)), 110 + r() * 145)
     }
   }
   const material = new T.MeshLambertMaterial({ side: T.DoubleSide })

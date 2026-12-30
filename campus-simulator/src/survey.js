@@ -42,7 +42,7 @@ export function survey(size, n = 2048) {
       }
   }
   // The rounded stroke that canvas paints for the same width and points.
-  function line(channel, width, points) {
+  function line(channel, width, points, wide = width > 5) {
     const r = width / 2,
       m = r + RIM
     for (let i = 1; i < points.length; i++) {
@@ -51,17 +51,10 @@ export function survey(size, n = 2048) {
         dz = points[i][1] - b,
         l = dx * dx + dz * dz || 1
       const box = [Math.min(a, a + dx) - m, Math.min(b, b + dz) - m, Math.max(a, a + dx) + m]
-      stamp(
-        ...box,
-        Math.max(b, b + dz) + m,
-        channel,
-        turnByte(Math.atan2(dz, dx), width > 5),
-        false,
-        (x, z) => {
-          const t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / l))
-          return r - Math.hypot(x - a - t * dx, z - b - t * dz)
-        },
-      )
+      stamp(...box, Math.max(b, b + dz) + m, channel, turnByte(Math.atan2(dz, dx), wide), false, (x, z) => {
+        const t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / l))
+        return r - Math.hypot(x - a - t * dx, z - b - t * dz)
+      })
     }
   }
   function ring(channel, p, angle = 0, carve = false) {

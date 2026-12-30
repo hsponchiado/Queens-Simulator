@@ -49,6 +49,17 @@ for (let j = 0; j < 10; j++)
     6.1,
     0.13,
   ])
+// The pale strips between the rows.
+for (const x of [-2.21, -18.37, 16.3])
+  for (let j = 0; j < 6; j++)
+    divisionStripes.push([
+      ...lot(x, -14.54 + j * 5.81),
+      -Math.sin(angle),
+      Math.cos(angle),
+      5.81,
+      0.42,
+      0xe2d8c5,
+    ])
 export function divisionPaving(c) {
   c.save()
   c.fillStyle = '#e0d4c2'
@@ -73,10 +84,6 @@ export function divisionPaving(c) {
       c.fillRect(x - 2.14 - i * 0.13, z - 0.87 - i * 0.12, 4.28 + i * 0.26, 1.74 + i * 0.24)
     }
   }
-  c.fillStyle = '#e2d8c5'
-  c.fillRect(-2.4, -17.45, 0.38, 34.88)
-  c.fillRect(-18.63, -17.45, 0.51, 34.88)
-  c.fillRect(16.09, -17.45, 0.42, 34.88)
   c.restore()
 }
 
