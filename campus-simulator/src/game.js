@@ -37,8 +37,10 @@ import { pavingDetail } from './paving.js'
 import { footprints, rustle } from './underfoot.js'
 import { dress, smallLife } from './smallLife.js'
 import { stops as mainStops, extra, ground, blocked, free, clamp, canvas, drawMap, mapPin } from './map.js'
-import { reflectSky, soak } from './shine.js'
+import { reflectSky, soak, wetness } from './shine.js'
 import { walker } from './walker.js'
+import { daily } from './daily.js'
+import { award } from './rewards.js'
 const $ = (s) => document.querySelector(s)
 const use = (s, id) => $(s + ' use').setAttribute('href', '#' + id)
 const loading = $('#loading'),
@@ -269,7 +271,7 @@ function init(crest) {
     if (!flight.active && !panel.open) setBike(!riding)
   }
   function toggleFlight() {
-    if (panel.open) return
+    if (panel.open || hunt.playing) return
     if (flight.active) {
       const [lx, lz] = landing(x, z)
       if (Math.hypot(lx - x, lz - z) > 1) toast('Landed on nearby open ground')
@@ -333,6 +335,18 @@ function init(crest) {
   })
   let westAtlas,
     atlas = mainAtlas
+  // West Campus stays unbuilt until someone asks for it.
+  function raiseWest() {
+    if (campus) return
+    west.visible = false
+    campus = buildWest(west)
+    campus.light(period)
+    westAtlas = canvas(2304, (c) => {
+      c.scale(1.92, 1.92)
+      c.translate(600, 600)
+      westMap(c)
+    })
+  }
   function switchCampus(next) {
     if (next === onWest) return
     setWest(next)
@@ -382,7 +396,7 @@ function init(crest) {
     g.addColorStop(1, '#28509e00')
     radar.fillStyle = g
     radar.fill()
-    for (let s of stops) {
+    for (let s of hunt.playing ? [] : stops) {
       let a = (s.tx - x) * scale,
         b = (s.tz - z) * scale,
         t = Math.hypot(a, b)
@@ -405,17 +419,31 @@ function init(crest) {
     drag = null,
     joy = null,
     toastTimer
-  function toast(t) {
+  function toast(t, clothes = false) {
     $('#toast').textContent = t
+    if (clothes) button($('#toast'), 'Try it on', wardrobe, true)
     $('#toast').classList.add('on')
     clearTimeout(toastTimer)
-    toastTimer = setTimeout(() => $('#toast').classList.remove('on'), 2600)
+    toastTimer = setTimeout(
+      () => $('#toast').classList.remove('on'),
+      Math.max(2600, t.length * 70, clothes * 9000),
+    )
+  }
+  function wardrobe() {
+    reset()
+    customize()
+  }
+  // Hand out newly earned clothes and say which.
+  function reward() {
+    const won = award(cfg).map((item) => item.name)
+    if (won.length) save()
+    return won.length ? 'New to wear: ' + won.join(', ') : ''
   }
   const mark = $('#marker'),
     project = new T.Vector3()
   function marker() {
     const s = goal
-    if (!s || !cfg.markers) {
+    if (!s || !cfg.markers || hunt.playing) {
       mark.hidden = true
       return
     }
@@ -439,6 +467,7 @@ function init(crest) {
   }
   updateHud()
   function checkTour() {
+    if (hunt.playing) return
     for (let s of stops) {
       if (Math.hypot(s.tx - x, s.tz - z) > 12 || visited().includes(s.id)) continue
       visited().push(s.id)
@@ -447,10 +476,12 @@ function init(crest) {
       chime()
       if (goal === s || !goal || visited().length === stops.length)
         goal = stops.find((t) => !visited().includes(t.id))
+      const news = reward()
       toast(
-        goal
+        (goal
           ? s.name + ' visited · ' + visited().length + ' of ' + stops.length
-          : 'Tour complete! All landmarks visited.',
+          : 'Tour complete! All landmarks visited.') + (news && ' ' + news),
+        !!news,
       )
     }
   }
@@ -545,7 +576,7 @@ function init(crest) {
     }
     if (panel.open || e.metaKey || e.ctrlKey || e.altKey) return
     if (fight && e.code === 'KeyF') {
-      if (!e.repeat) fight.enter()
+      if (!e.repeat && !hunt.playing) fight.enter()
       return
     }
     if (fight?.active && e.key === 'Escape') {
@@ -719,7 +750,7 @@ function init(crest) {
     marker()
   }
   // Bring the world to life around a point. The shadows centre a little ahead of it.
-  function around(dt, x, z, ahead, aside) {
+  function around(dt, x, z, ahead, aside, empty = false) {
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
     scene.fog.density = flight.active ? 0.0034 : HAZE
@@ -740,9 +771,88 @@ function init(crest) {
       for (let { m, u, v, r } of culled)
         m.visible = (u - x) ** 2 + (v - z) ** 2 < (r + (flight.active ? 120 : 0)) ** 2
     }
+    // People and traffic only appear near the player, so an empty campus puts the player far away.
+    if (empty) x += 1e6
     if (onWest) campus.animate(elapsed, x, z, busy)
     else animate(elapsed, x, z)
   }
+  // A picture of a place on an empty, sunny afternoon. The view is put back and drawn again before
+  // the browser shows either frame.
+  function photograph({ west: there = false, eye, to, fov }) {
+    const home = onWest,
+      tracked = goal,
+      shown = period,
+      cover = snowCover.value,
+      wet = wetness.value,
+      air = { ...atmosphere.now }
+    if (there) raiseWest()
+    if (there !== home) switchCampus(there)
+    light(1)
+    atmosphere.set('Clear')
+    // Long enough for any weather to pass.
+    atmosphere.update(60, false)
+    bare.value = snowCover.value = Number(isWinter(Date.now()))
+    wetness.value = 0
+    // The same shape for everyone, whatever the size of the window.
+    renderer.setPixelRatio(1)
+    renderer.setSize(960, 640, false)
+    picture.resize(cfg.quality)
+    camera.aspect = 1.5
+    camera.fov = fov
+    camera.position.set(eye[0], ground(eye[0], eye[2]) + eye[1], eye[2])
+    camera.lookAt(to[0], ground(to[0], to[2]) + to[1], to[2])
+    lastX = Infinity
+    const dx = to[0] - eye[0],
+      dz = to[2] - eye[2],
+      ahead = Math.min(1, 35 / Math.hypot(dx, dz))
+    around(0, eye[0], eye[2], dx * ahead, dz * ahead, true)
+    // Leave out the player, everyone else, animals and footprints.
+    const kept = [main, west, dome, clouds, sun, sun.target, ambient]
+    const hidden = scene.children.filter((o) => o.visible && !kept.includes(o))
+    for (const o of hidden) o.visible = false
+    picture.render()
+    const image = canvas(960, (c) => c.drawImage(view, 0, 0), 640)
+    for (const o of hidden) o.visible = true
+    if (there !== home) switchCampus(home)
+    goal = tracked
+    light(shown)
+    if (automatic) showTime(kingstonTime(Date.now()).label)
+    Object.assign(atmosphere.now, air)
+    snowCover.value = cover
+    wetness.value = wet
+    resize()
+    lastX = Infinity
+    step(0)
+    picture.render()
+    return image
+  }
+  function arrive(there) {
+    if (there) raiseWest()
+    switchCampus(there)
+    travelTo(stops[0])
+  }
+  let aside
+  const hunt = daily(cfg, {
+    open,
+    section,
+    button,
+    toast,
+    save,
+    reward,
+    wardrobe,
+    photograph,
+    arrive,
+    close: () => panel.close(),
+    where: () => [x, z],
+    // Keep the tour marker for later.
+    begin() {
+      aside = [goal, onWest]
+      arrive(false)
+    },
+    release() {
+      goal = aside[1] === onWest ? aside[0] : stops.find((s) => !visited().includes(s.id))
+    },
+  })
   function open(title, wide = false) {
     fight?.leave()
     reset()
@@ -910,7 +1020,7 @@ function init(crest) {
       '',
       '<p>On touchscreens, use the joystick to move and drag to look around. Map travel returns you to walking.</p>',
     )
-    button(contents, 'Return to University Avenue', () => travel(stops[0]))
+    if (!hunt.playing) button(contents, 'Return to University Avenue', () => travel(stops[0]))
     section(
       '',
       '<p class="credits">Queen’s Simulator · Unofficial project · Map © OpenStreetMap contributors, ODbL. Elevation from Mapzen terrain tiles. Buildings and paths are approximate.</p>',
@@ -977,6 +1087,7 @@ function init(crest) {
       })
   }
   function openMap(selected = onWest) {
+    if (hunt.playing) return toast('The campus map is closed until you finish this level.')
     const preview = typeof selected === 'boolean' ? selected : onWest
     open('Campus map', true)
     const tabs = section('campuses')
@@ -996,17 +1107,7 @@ function init(crest) {
     }
     section('', '<p>Choose a pin or open ground to travel. North is up.</p>')
     // Register trees and vehicles before validating a custom map click.
-    if (preview && !campus) {
-      west.visible = false
-      campus = buildWest(west)
-      campus.light(period)
-    }
-    if (preview && !westAtlas)
-      westAtlas = canvas(2304, (c) => {
-        c.scale(1.92, 1.92)
-        c.translate(600, 600)
-        westMap(c)
-      })
+    if (preview) raiseWest()
     const zoomMap = preview ? 1.82 : 1.18,
       cx = preview ? 600 : 653,
       cz = preview ? 600 : 593
@@ -1140,7 +1241,8 @@ function init(crest) {
   }
   let last = performance.now()
   function frame(now) {
-    let dt = clamp((now - last) / 1000, 0, 0.07)
+    const passed = (now - last) / 1000
+    let dt = clamp(passed, 0, 0.07)
     last = now
     if (automatic) syncClock()
     syncAir()
@@ -1152,6 +1254,7 @@ function init(crest) {
       }
     } else if (!panel.open) {
       elapsed += dt
+      hunt.tick(Math.min(passed, 1))
       step(dt)
       picture.render()
     } else ambientSound.still()
@@ -1200,6 +1303,9 @@ function init(crest) {
         fight,
       )
     }
+    const news = reward()
+    if (news) toast(news, true)
+    hunt.resume()
   }
   if (window.campusReady) {
     intro = titleView(camera, calm)

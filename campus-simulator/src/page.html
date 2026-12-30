@@ -20,6 +20,7 @@
 <symbol id="mute" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM16 9l6 6m-6 0 6-6"/></symbol>
 <symbol id="volume" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM15 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
 <symbol id="flag" viewBox="0 0 24 24"><path d="M4 22V3c6-5 10 5 16 0v12c-6 5-10-5-16 0"/></symbol>
+<symbol id="camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></symbol>
 <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
 <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
 <symbol id="map" viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6 3V5"/></symbol>
@@ -41,6 +42,14 @@
 <button id="down" aria-label="Fly lower" title="Fly lower (Q)"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
 </div>
 <div id="marker" hidden><div><svg><use href="#pin"/></svg><b></b><span></span></div><i></i></div>
+<button id="daily" class="pill"><svg><use href="#camera"/></svg><b>Daily</b><span></span></button>
+<section id="hunt" aria-label="Queen’s Daily">
+<button id="photo" aria-expanded="false" aria-controls="hunt-more"></button>
+<div id="hunt-line"><b id="level"></b><span id="tries" role="img"><i></i><i></i><i></i></span><span id="spent"></span></div>
+<p id="clue"></p>
+<div id="hunt-more"><p id="hint"></p><button id="swap"></button><button id="give-up">Give up</button></div>
+</section>
+<button id="here" class="pill"><svg><use href="#pin"/></svg><b>I’m here</b></button>
 <div id="toast" role="status"></div>
 <span class="where" id="map-location" hidden>Kingston, Ontario</span>
 <button id="mini" aria-describedby="map-location" aria-label="Open campus map" title="Campus map (M)"><canvas id="radar" width="440" height="440"></canvas><span>N</span><kbd>M</kbd><svg><use href="#map"/></svg></button>
