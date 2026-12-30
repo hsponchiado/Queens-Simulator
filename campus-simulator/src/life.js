@@ -7,7 +7,7 @@ import { westBenches, westStops, westExtra } from './westPlan.js'
 import { crowd, stride, stance, RANGE } from './people.js'
 
 // Busy pavements around Grant Hall which the mapped footpaths leave out.
-const pavements = [
+export const pavements = [
   [-28.48, -9, -28.82, 51],
   [-30.25, 55, -30.11, -25],
   [-43.5, -18, -44.1, 62],
@@ -28,7 +28,7 @@ const lamp = (x, z) =>
   z < 175 &&
   Math.abs(((z + 202) % 24) - 12) < 0.5
 // Positions match the wooden benches in landscape(). Their backs face east.
-const benches = [
+export const benches = [
   [-25, 5],
   [-25, 18],
   [-25, -9],

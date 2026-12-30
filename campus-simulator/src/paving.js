@@ -133,6 +133,8 @@ export const pavedMap = (field, tar, turf) => (shader) => {
 const patches = []
 // The surveys of the main and the west campus.
 export const surveys = []
+// Their manhole covers, which steam in the cold.
+export const manholes = [[], []]
 // Runs a material's lights and lamplight, and lets thin things on the ground win the depth test:
 // each point slides a little toward the eye along its own line of sight, so it never moves on screen.
 function groundMaterial(options, main, extra) {
@@ -418,8 +420,10 @@ export function streetworks(roads, { size, main, height, clear, zebras = [], cro
           tx = dx * Math.cos(turn) - dz * Math.sin(turn),
           tz = dz * Math.cos(turn) + dx * Math.sin(turn)
         if (near(x, z, 2.5)) continue
-        if (kind < 0.07) lay(x, z, dx, dz, 0.84, 0.84, MANHOLE, 0xffffff)
-        else if (kind < 0.26) lay(x, z, dx, dz, 2.4 + r() * 2, 2.4, PATCH + Math.floor(r() * 3), 0xffffff)
+        if (kind < 0.07) {
+          lay(x, z, dx, dz, 0.84, 0.84, MANHOLE, 0xffffff)
+          manholes[main ? 0 : 1].push([x, z])
+        } else if (kind < 0.26) lay(x, z, dx, dz, 2.4 + r() * 2, 2.4, PATCH + Math.floor(r() * 3), 0xffffff)
         else lay(x, z, tx, tz, 2 + r() * 2.2, 2.4, CRACK + Math.floor(r() * 4), 0xffffff)
       }
       for (let s = 21 - (run % 42); s < l; s += 42)
