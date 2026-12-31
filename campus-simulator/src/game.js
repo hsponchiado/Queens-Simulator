@@ -41,6 +41,7 @@ import { reflectSky, soak, wetness } from './shine.js'
 import { walker } from './walker.js'
 import { daily } from './daily.js'
 import { award } from './rewards.js'
+import { countVisit } from './visits.js'
 const $ = (s) => document.querySelector(s)
 const use = (s, id) => $(s + ' use').setAttribute('href', '#' + id)
 const loading = $('#loading'),
@@ -70,6 +71,7 @@ function save() {
     localStorage.setItem('queensWalkV1', JSON.stringify(cfg))
   } catch {}
 }
+countVisit(cfg, save)
 function init(crest) {
   const renderer = new T.WebGLRenderer({
     canvas: view,
@@ -1023,7 +1025,9 @@ function init(crest) {
     if (!hunt.playing) button(contents, 'Return to University Avenue', () => travel(stops[0]))
     section(
       '',
-      '<p class="credits">Queen’s Simulator · Unofficial project · Map © OpenStreetMap contributors, ODbL. Elevation from Mapzen terrain tiles. Buildings and paths are approximate.</p>',
+      '<p class="credits">Queen’s Simulator · Unofficial project · Map © OpenStreetMap contributors, ODbL. Elevation from Mapzen terrain tiles. Buildings and paths are approximate.' +
+        (HOSTED ? ' Visits are counted anonymously with Vercel Web Analytics.' : '') +
+        '</p>',
     )
   }
   function tour(selected = goal || stops[0]) {

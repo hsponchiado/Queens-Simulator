@@ -15,6 +15,7 @@ import {
   streakNow,
 } from './daily/rules.js'
 import { onWest } from './map.js'
+import { count } from './visits.js'
 
 const lists = { easy, medium, hard }
 const $ = (s) => document.querySelector(s)
@@ -147,6 +148,8 @@ export function daily(cfg, game) {
 
   function end(found) {
     finish(cfg.daily, key, found)
+    // Once a day, however many levels follow.
+    if (Object.values(cfg.daily.levels).filter((l) => l.state !== 'playing').length === 1) count('/daily')
     const past = level,
       shot = photo.firstChild
     level = null

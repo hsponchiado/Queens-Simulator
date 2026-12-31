@@ -28,6 +28,19 @@ Press **Daily** for three pictures of campus, Easy, Medium and Hard, the same fo
 
 The places are in `src/daily/` and come back in new combinations after 60 days. The launch date is `LAUNCH` in `src/daily/rules.js`. After changing places run `node tools/test-places.js`, and look at the new pictures.
 
+## Visit counts
+
+The hosted site counts visits with [Vercel Web Analytics](https://vercel.com/docs/analytics), without names, accounts or cookies of its own. Offline copies and local builds count nothing, and browsers that ask not to be tracked are left out. Turn it on once under **Analytics** in the Vercel project, then deploy. The **Pages** list there shows:
+
+| Page | Counts |
+| --- | --- |
+| `/` | Every time the site opens |
+| `/new` | First visit on a device |
+| `/back/next-day`, `/back/same-week`, `/back/later` | First visit of a day, by time since the last one |
+| `/daily` | Devices that finished a daily level that day |
+
+After `node tools/build.js --hosted`, run `node tools/test-visits.js`.
+
 ## West Campus
 
 Open the map with **M** or tap the minimap. Select **West Campus** to browse ten destinations, then choose a pin, a search result or open ground to travel. Use **Main Campus** to return to the original 86 destinations. The two tours save progress separately.
