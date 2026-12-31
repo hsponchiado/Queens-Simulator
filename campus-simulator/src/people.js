@@ -357,7 +357,9 @@ export function crowd(paths, open, rnd, { extras, zebras, benches, places, spots
       p.tight = 1.5
     }
     const moved = Math.hypot(p.x - x, p.z - z)
-    p.stuck = speed > 0.3 && moved < speed * dt * 0.2 ? p.stuck + dt : Math.max(0, p.stuck - 2 * dt)
+    // Shuffling sideways in front of somebody is not progress.
+    const gained = (p.x - x) * aimX + (p.z - z) * aimZ
+    p.stuck = speed > 0.3 && gained < speed * dt * 0.2 ? p.stuck + dt : Math.max(0, p.stuck - 2 * dt)
     animate(p, moved + 0.16 * Math.abs(turn), dt)
   }
   function animate(p, travel, dt) {
