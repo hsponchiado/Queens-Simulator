@@ -35,6 +35,7 @@ export function walker(scene, appearance) {
     coat = 'coat',
     skin = 'skin'
   const dye = [],
+    parts = [],
     variants = []
   function style(parent, key, name) {
     const group = new T.Group()
@@ -71,6 +72,7 @@ export function walker(scene, appearance) {
         ...(glossy && { specular: 0x8a7a9c, shininess: 28 }),
       }),
     )
+    parts.push(m.material)
     if (typeof k === 'string') dye.push({ material: m.material, key: k, shade })
     p.add(m)
     m.position.set(x, y, z)
@@ -187,9 +189,21 @@ export function walker(scene, appearance) {
   // Parent the snowball to the throwing arm so it follows the hand in every pose.
   let heldBall,
     ready = 0,
-    throwTime = 1
+    throwTime = 1,
+    waving = 0
   function throwBall() {
     throwTime = 0
+  }
+  // Warm light on the whole figure, for the title at night. White shoes need less of it.
+  function glow(amount) {
+    for (const { color, emissive } of parts)
+      emissive
+        .setRGB(1, 0.82, 0.6)
+        .multiply(color)
+        .multiplyScalar(amount * (1 - 0.8 * color.g))
+  }
+  function wave() {
+    waving = 3.2
   }
   for (let sign of [-1, 1]) {
     box(head, sign * 0.222, 0.064, 0, 0.081, 0.13, 0.095, skin)
@@ -290,6 +304,9 @@ export function walker(scene, appearance) {
     throwTime = Math.min(1, throwTime + Math.max(0, time - previousTime) / 0.4)
     ready += (Number(armed && !riding && throwTime > 0.45) - ready) * blend
     heldBall.visible = armed && !riding && throwTime > 0.6 && ready > 0.45
+    waving = Math.max(0, waving - Math.max(0, time - previousTime))
+    // After a short wait, the arm goes up and comes down again.
+    const raised = T.MathUtils.smoothstep(Math.min(waving, 2.4 - waving), 0, 0.4)
     previousTime = time
     const low = riding ? 0 : crouch
     sprint += (Number(run) * (1 - low) - sprint) * blend
@@ -335,6 +352,7 @@ export function walker(scene, appearance) {
       if (sign === 1) {
         arm.rotation.x = T.MathUtils.lerp(arm.rotation.x, lean + 1.46 + bob, ready)
         arm.rotation.z = T.MathUtils.lerp(arm.rotation.z, 0.59, ready)
+        arm.rotation.z = T.MathUtils.lerp(arm.rotation.z, 2.55 + 0.3 * Math.sin(waving * 10), raised)
       }
       leg.rotation.x = lean + thigh + stride * (1 - low) + tuck * (0.52 + sign * 0.14)
       shin.rotation.x =
@@ -343,5 +361,5 @@ export function walker(scene, appearance) {
     }
   }
   dress(appearance)
-  return { move, root, dress, throwBall }
+  return { move, root, dress, throwBall, wave, glow }
 }

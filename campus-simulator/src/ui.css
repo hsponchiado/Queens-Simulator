@@ -303,6 +303,7 @@ kbd {
   display: none;
 }
 #loading {
+  z-index: 9;
   display: grid;
   align-content: center;
   text-align: center;

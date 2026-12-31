@@ -8,7 +8,7 @@ Run `npm run build` and open `dist/index.html`. Guests can customize skin, hair,
 
 ## 3. Public sessions and account chat • local preview
 
-Use Node 24.12 and run `npm ci` then `npm run multiplayer`. Open http://127.0.0.1:4188/ and choose Play as guest. The server automatically fills sessions of up to 15 across both campuses. Each campus has separate movement and chat within a session. Traffic and NPCs are local.
+Use Node 24.12 and run `npm ci` then `npm run multiplayer`. Open http://127.0.0.1:4188/ and choose Play. The server automatically fills sessions of up to 15 across both campuses. Each campus has separate movement and chat within a session. Traffic and NPCs are local.
 
 Select Chat to read new messages, register, sign in or sign out. Use a unique test password. Only authenticated accounts can send. Accounts live in .cache/players.sqlite with salted scrypt password hashes. Sessions expire after a day or a server restart. Clearing the cache removes test accounts. Outfits remain device-local. The server does not save chat history.
 

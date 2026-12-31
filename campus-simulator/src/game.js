@@ -18,7 +18,7 @@ import { sound, paved } from './sound.js'
 import { post } from './post.js'
 import { haze } from './haze.js'
 import { follower } from './camera.js'
-import { titleView } from './title.js'
+import { titleScreen } from './title.js'
 import { buildWest, westMap } from './west.js'
 import { westStops, westExtra, westEnd, westFree } from './westPlan.js'
 import { mainFree, onWest, setWest } from './map.js'
@@ -72,6 +72,8 @@ function save() {
   } catch {}
 }
 countVisit(cfg, save)
+// Until the camera is behind the player. The --local-flight build has no title.
+let title = window.campusReady && titleScreen(cfg, calm)
 function init(crest) {
   const renderer = new T.WebGLRenderer({
     canvas: view,
@@ -123,7 +125,8 @@ function init(crest) {
     animateSmallLife = smallLife(scene)
   const player = walker(scene, cfg.appearance),
     customize = closet(cfg, player, save),
-    animatePeople = life(main),
+    // Passers-by walk around the title's camera.
+    animatePeople = life(main, undefined, (u, v) => free(u, v) && !title?.blocks(u, v)),
     animatePit = vicPit(main),
     animateTraffic = traffic(main),
     animate = (time, x, z) => {
@@ -236,7 +239,7 @@ function init(crest) {
     goal = stops.find((s) => !visited().includes(s.id)),
     elapsed = 0
   const flight = LOCAL_FLIGHT ? flightControls(toggleFlight) : { active: false, reset() {} }
-  let network, fight, savedPitch, localId
+  let network, fight, savedPitch, localId, spread
   let riding = false
   let airTime = 0,
     crouch = 0,
@@ -296,6 +299,7 @@ function init(crest) {
     if (riding) setBike(false)
     if (flight.active) flight.set(false)
     fight?.leave()
+    spread = null
     crouch = momentum = landingWindow = jumpBuffer = 0
     pace = 3.55
     x = s.x
@@ -445,7 +449,7 @@ function init(crest) {
     project = new T.Vector3()
   function marker() {
     const s = goal
-    if (!s || !cfg.markers || hunt.playing) {
+    if (!s || !cfg.markers || hunt.playing || title) {
       mark.hidden = true
       return
     }
@@ -650,8 +654,18 @@ function init(crest) {
     const speed =
       ((flight.active ? (run ? 72 : 32) : riding ? (run ? 25 : 12) : pace) * dt) /
       Math.max(1, Math.hypot(f, r))
-    const dx = (Math.sin(yaw) * f - Math.cos(yaw) * r) * speed,
+    let dx = (Math.sin(yaw) * f - Math.cos(yaw) * r) * speed,
       dz = (Math.cos(yaw) * f + Math.sin(yaw) * r) * speed
+    // Jog over to a place of one's own among the others who arrived here.
+    if (moving) spread = null
+    if (spread) {
+      const a = spread[0] - x,
+        b = spread[1] - z,
+        part = calm.matches ? 1 : Math.min(1, (5 * dt) / Math.hypot(a, b))
+      dx = a * part
+      dz = b * part
+      if (part === 1) spread = null
+    }
     const ox = x,
       oz = z
     if (flight.active) {
@@ -676,10 +690,20 @@ function init(crest) {
       if (canMove(x, z + dz)) z += dz
     }
     let dist = Math.hypot(x - ox, z - oz)
+    if (dt && !dist) spread = null
     if (!flight.active && dist > 0.0001) {
       let turn = Math.atan2(dx, dz) - face
       face += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 13)
       checkTour()
+    }
+    // Look out of the title, then turn round to the campus on the spot.
+    let shuffle = 0
+    if (title?.waiting) face = title.face
+    else if (title && !dist) {
+      const turn =
+        Math.atan2(Math.sin(yaw - face), Math.cos(yaw - face)) * (calm.matches ? 1 : Math.min(1, dt * 5))
+      face += turn
+      shuffle = Math.abs(turn) * 0.3
     }
     tread(elapsed, x, z, face, flight.active || airTime ? 0 : dist, riding, 0.34 + pace * 0.06)
     let lift = 0
@@ -690,38 +714,40 @@ function init(crest) {
       if (!airTime) land()
     }
     if (fight?.active) face = yaw
-    if (!flight.active) player.move(x, z, face, dist, elapsed, run || sliding, riding, lift, crouch)
+    if (!flight.active) player.move(x, z, face, dist + shuffle, elapsed, run || sliding, riding, lift, crouch)
     snowCover.value = T.MathUtils.damp(snowCover.value, snowDepth(), 0.9, dt)
     if (Math.abs(snowCover.value - snowDepth()) < 0.004) snowCover.value = snowDepth()
     const { rain, snow } = atmosphere.now
-    ambientSound.update(
-      dt,
-      {
+    if (!title?.waiting)
+      ambientSound.update(
         dt,
-        dist: flight.active ? 0 : dist,
-        run: run || sliding,
-        crouch,
-        riding,
-        airborne: airTime > 0 || flight.active,
-        sliding,
-        wet: rain,
-        surface: () =>
-          snow > 0.5 || (LOCAL_ROOM && !onWest && insideArena(x, z))
-            ? 'snow'
-            : paved(x, z)
-              ? 'pavement'
-              : snowCover.value > 0.5
-                ? 'snow'
-                : 'grass',
-      },
-      { rain, snow, busy, birds: period !== 3 && rain + snow < 0.2 },
-    )
+        {
+          dt,
+          dist: flight.active ? 0 : dist,
+          run: run || sliding,
+          crouch,
+          riding,
+          airborne: airTime > 0 || flight.active,
+          sliding,
+          wet: rain,
+          surface: () =>
+            snow > 0.5 || (LOCAL_ROOM && !onWest && insideArena(x, z))
+              ? 'snow'
+              : paved(x, z)
+                ? 'pavement'
+                : snowCover.value > 0.5
+                  ? 'snow'
+                  : 'grass',
+        },
+        { rain, snow, busy, birds: period !== 3 && rain + snow < 0.2 },
+      )
     network?.(dt, elapsed, x, z, face, run || sliding, riding, lift, cfg.appearance, crouch)
     const ux = Math.sin(yaw),
       uz = Math.cos(yaw),
       y = ground(x, z)
     // Frame the turf on arrival. Ease back to the player's camera on the first input.
-    if (dist || lift || drag !== null || down('ArrowLeft') || down('ArrowRight')) descending = true
+    const steering = moving || lift || drag !== null || down('ArrowLeft') || down('ArrowRight')
+    if (steering || dist) descending = true
     if (descending) overlook = calm.matches ? 0 : Math.max(0, overlook - dt * 0.84)
     const blend = overlook * overlook * (3 - 2 * overlook)
     const first = flight.active || fight?.active
@@ -746,6 +772,14 @@ function init(crest) {
     camera.position.set(pose.x, first ? pose.y : Math.max(ground(pose.x, pose.z) + 0.47, pose.y), pose.z)
     camera.rotation.set(pose.pitch, Math.PI + pose.yaw, 0, 'YXZ')
     camera.fov = (innerHeight > innerWidth ? 74 : 58) + (calm.matches ? 0 : clamp((pace - 3.55) * 0.86, 0, 7))
+    if (title) {
+      const share = title.frame(dt, camera, x, z, steering)
+      player.glow([0, 0, 0.16, 0.6][period] * share)
+      if (!share) {
+        title = null
+        hunt.resume()
+      }
+    }
     fight?.update(dt, elapsed, x, z, crouch)
     around(dt, x, z, ux * 22, uz * 22)
     mini()
@@ -848,8 +882,12 @@ function init(crest) {
     where: () => [x, z],
     // Keep the tour marker for later.
     begin() {
+      if (title) player.glow(0)
+      title = null
+      camera.clearViewOffset()
       aside = [goal, onWest]
-      arrive(false)
+      // Already at the start, or a few steps from it among other players.
+      if (onWest || Math.hypot(x - stops[0].x, z - stops[0].z) > 13) arrive(false)
     },
     release() {
       goal = aside[1] === onWest ? aside[0] : stops.find((s) => !visited().includes(s.id))
@@ -1250,12 +1288,8 @@ function init(crest) {
     last = now
     if (automatic) syncClock()
     syncAir()
-    if (intro) {
-      if (!$('#closet').open) {
-        elapsed += dt
-        around(dt, ...intro(dt))
-        picture.render()
-      }
+    if (title && $('#closet').open) {
+      // The title waits behind the wardrobe.
     } else if (!panel.open) {
       elapsed += dt
       hunt.tick(Math.min(passed, 1))
@@ -1267,16 +1301,14 @@ function init(crest) {
   step(0)
   picture.render()
   loading.hidden = true
-  let intro
   function start() {
-    intro = null
-    lastX = Infinity
     if (LOCAL_ROOM) {
       fight = snowFight(
         main,
         scene,
         camera,
         () => {
+          spread = null
           reset()
           land()
           setBike(false)
@@ -1298,8 +1330,7 @@ function init(crest) {
             const dx = Math.floor((id - 1) / 5) * 2,
               dz = ((id - 1) % 5) * 3
             if (free(x + dx, z + dz)) {
-              x += dx
-              z += dz
+              spread = [x + dx, z + dz]
             }
           }
         },
@@ -1309,12 +1340,12 @@ function init(crest) {
     }
     const news = reward()
     if (news) toast(news, true)
-    hunt.resume()
+    if (title) title.leave()
+    else hunt.resume()
   }
-  if (window.campusReady) {
-    intro = titleView(camera, calm)
-    player.root.visible = false
+  if (title) {
     window.campusReady().then(start)
+    if (!calm.matches) player.wave()
   } else start()
   requestAnimationFrame(frame)
 }
@@ -1356,7 +1387,7 @@ for (const button of soundButtons) {
     updateSound()
   }
 }
-// Start on arrival, or on the first permitted interaction, including Play as guest.
+// Start on arrival, or on the first permitted interaction, including Play.
 const gestures = ['pointerdown', 'click', 'keydown']
 for (const type of gestures) document.addEventListener(type, retryMusic, true)
 music.onplaying = () => {

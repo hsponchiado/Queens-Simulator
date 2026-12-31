@@ -1,208 +1,551 @@
 <style>
+  /* A cloth banner on an iron rod, in front of the live campus. Its parts are sized in em, so the
+     whole banner scales with the font size of #banner. */
   #arrival {
+    --navy: #17386f;
+    --ink: #0f2349;
+    --cream: #fff3d6;
+    --felt: #c01a32;
+    --yellow: #ffc233;
     position: fixed;
     inset: 0;
     z-index: 10;
-    isolation: isolate;
     overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-end;
-    padding: 5vw;
-    color: #fff;
-    text-shadow: 0 1px 12px #06163099;
-    transition: background-color 0.7s;
+    color: var(--cream);
   }
-  /* The live campus shows through, except while it loads and between views. */
-  #arrival.dim {
-    background: #102749;
+  #arrival .stitched {
+    fill: none;
+    stroke: #e9c26a;
+    stroke-width: 2;
+    stroke-dasharray: 8 6;
+    vector-effect: non-scaling-stroke;
   }
-  #arrival.leaving {
-    background: #102749;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.45s ease-out;
+  #arrival .spoken {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
   }
-  #hud {
-    transition: opacity 0.7s;
+
+  /* Widths of cloth hide the campus while it loads, then run up out of sight. */
+  .curtain i {
+    position: absolute;
+    top: -5%;
+    height: 110%;
+    left: var(--at);
+    width: var(--wide);
+    background: var(--dye);
+    transform: skewX(-14deg);
   }
-  #hud[inert] {
-    opacity: 0;
+  .ready .curtain i {
+    transform: skewX(-14deg) translateY(-105%);
+    visibility: hidden;
   }
-  #arrival:before {
+
+  #banner {
+    position: absolute;
+    left: 4.2vw;
+    top: 1.3em;
+    width: 25em;
+    padding: 2.7em 2em 0.4em;
+    font-size: clamp(14px, min(1.11vw, 1.85vh), 28px);
+    line-height: 1.4;
+    filter: drop-shadow(0 0.5em 0.6em #0a183359);
+  }
+  #banner > * {
+    position: relative;
+  }
+  #banner .rod {
+    position: absolute;
+    z-index: -1;
+    top: 0.5em;
+    left: -60vw;
+    right: -1.7em;
+    height: 0.8em;
+    background: linear-gradient(#46567a 35%, #26324f 35% 70%, #161f36 70%);
+  }
+  #banner .rod:after {
+    content: '';
+    position: absolute;
+    right: -0.9em;
+    top: -0.4em;
+    width: 1.6em;
+    height: 1.6em;
+    background: linear-gradient(#ffd769 35%, #f0ae22 35% 70%, #c58312 70%);
+    clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+  }
+  #banner .cloth,
+  #banner .foot {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    stroke: none;
+  }
+  #banner .cloth {
+    top: 0;
+    height: 100%;
+  }
+  #banner .foot {
+    top: calc(100% - 1px);
+    height: 7.6em;
+  }
+
+  #arrival h1 {
+    margin: 0 -0.55em;
+    font-size: 1em;
+  }
+  #arrival h1 svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+  }
+  #arrival .lettering path:not([stroke]) {
+    stroke: none;
+  }
+  #arrival p,
+  #arrival ul {
+    margin: 0;
+  }
+  #about {
+    margin-top: 0.7em !important;
+    font-size: 1.12em;
+    text-wrap: balance;
+  }
+
+  /* Play is a patch of gold felt, thick enough to press. */
+  #enter {
+    isolation: isolate;
+    display: block;
+    width: 100%;
+    height: 5em;
+    margin-top: 1.3em;
+    color: var(--ink);
+  }
+  #enter:before,
+  #enter:after {
+    --cut: 0.85em;
     content: '';
     position: absolute;
     inset: 0;
     z-index: -1;
-    background:
-      linear-gradient(0deg, #03112aeb, #03112a66 34%, transparent 72%),
-      linear-gradient(90deg, #051630b3, #05163066 38%, transparent 66%);
+    background: #b87410;
+    clip-path: polygon(
+      var(--cut) 0,
+      calc(100% - var(--cut)) 0,
+      100% var(--cut),
+      100% calc(100% - var(--cut)),
+      calc(100% - var(--cut)) 100%,
+      var(--cut) 100%,
+      0 calc(100% - var(--cut)),
+      0 var(--cut)
+    );
   }
-  @media (max-aspect-ratio: 1) {
-    #arrival:before {
-      background: linear-gradient(0deg, #03112aeb, #03112a99 45%, transparent 75%);
-    }
+  #enter:after {
+    bottom: 0.45em;
+    background: var(--yellow);
   }
-  #arrival small {
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 2.6px;
-    text-transform: uppercase;
-    color: #ffcf66;
+  #enter svg {
+    display: block;
+    width: auto;
+    height: 2.1em;
+    margin: -0.45em auto 0;
+    stroke-width: 24;
+    stroke-linecap: square;
+    stroke-linejoin: miter;
   }
-  #arrival h2 {
-    font:
-      700 clamp(min(9vw, 46px), 7.5vw, 120px) / 1 Georgia,
-      serif;
-    letter-spacing: -0.055em;
-    margin: 12px 0 28px;
+  #enter:active {
+    scale: none;
+    translate: 0 0.15em;
   }
-  #arrival #enter {
-    background: #ffcb58;
-    color: #102446;
-    font-size: 19px;
-    font-weight: 850;
-    padding: 17px 27px;
-    border-radius: 14px;
-    min-width: 245px;
-    display: flex;
-    justify-content: space-between;
-    gap: 30px;
-    align-items: center;
+  #enter:active:after {
+    bottom: 0.3em;
   }
-  #arrival #enter:disabled {
+  #enter:disabled {
+    cursor: wait;
+    filter: none;
+    color: var(--cream);
+    font-weight: 700;
+    font-size: 1em;
+  }
+  #enter:disabled:before {
+    background: var(--ink);
+  }
+  #enter:disabled:after {
+    content: none;
+  }
+  #enter b {
+    font-size: 1.15em;
+  }
+  /* A scarf runs past until the campus is built. Moving it costs the busy page nothing. */
+  #enter u {
+    position: absolute;
+    left: 0.85em;
+    right: 0.85em;
+    bottom: 0;
+    height: 0.6em;
+    overflow: hidden;
+  }
+  #enter u:before {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 -9em;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--yellow) 0 3em,
+      var(--felt) 3em 6em,
+      var(--cream) 6em 9em
+    );
+  }
+
+  #edit-look {
+    display: block;
+    width: 100%;
+    margin-top: 0.8em;
+    padding: 0.65em 1em;
+    border: 2px dashed #e9c26a;
+    border-radius: 0.5em;
+    font-weight: 700;
+  }
+  #edit-look:hover {
+    background: #ffffff1f;
+    filter: none;
+  }
+  #edit-look:disabled {
+    opacity: 0.55;
     cursor: wait;
   }
-  #arrival .views {
-    align-self: stretch;
+
+  #today {
+    margin-top: 1.5em;
+  }
+  #today h2 {
+    font:
+      800 1.12em/1.3 DM,
+      sans-serif;
+    letter-spacing: 0;
+  }
+  #today ul {
+    display: flex;
+    gap: 1.1em;
+    margin: 0.5em 0 0.35em;
+    padding: 0;
+    list-style: none;
+    font-weight: 650;
+  }
+  #today li {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    margin-top: 7vh;
-    border-top: 1px solid #ffffff42;
-    padding-top: 20px;
+    gap: 0.45em;
   }
-  #arrival .views b {
-    font-size: clamp(16px, 2vw, 24px);
-    margin-left: 14px;
+  #today li svg {
+    width: 1.5em;
+    height: 1.5em;
+    padding: 0.2em;
+    color: transparent;
+    border: 2px dashed #e9c26a;
+    border-radius: 0.3em;
+    stroke-width: 4;
   }
-  #arrival .views span {
-    color: #ffcf66;
-    font-size: 13px;
-    font-weight: 800;
-    letter-spacing: 1px;
+  #today .done svg {
+    color: var(--ink);
+    background: var(--yellow);
+    border: 0;
   }
-  #arrival p {
-    font-size: 13px;
-    color: #dae2ef;
-    margin: 14px 0 0;
+  #arrival .small {
+    margin-top: 1.5em;
+    font-size: max(12px, 0.8em);
+    color: #d5dff2;
+    text-wrap: balance;
   }
-  #arrival a {
-    font-size: 11px;
-    color: #dae2ef;
-    text-decoration: none;
-    margin-top: 16px;
+  #arrival .small a {
+    color: inherit;
+    text-underline-offset: 0.2em;
   }
-  @media (max-width: 600px) {
-    #arrival {
-      padding: 7vw;
+  #arrival :is(button, a):focus-visible {
+    outline: 3px solid var(--cream);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 8px var(--ink);
+  }
+
+  #welcome-sound {
+    position: absolute;
+    top: max(var(--gap), env(safe-area-inset-top));
+    right: max(var(--gap), env(safe-area-inset-right));
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    background: var(--ink);
+    border-radius: 12px;
+  }
+
+  /* A tall screen has the banner across its lower half. */
+  @media (max-aspect-ratio: 1) {
+    #banner {
+      text-align: center;
+      left: 0;
+      right: 0;
+      top: auto;
+      bottom: 0;
+      width: auto;
+      padding: 2em max(1.5em, 50vw - 12em) max(1em, env(safe-area-inset-bottom));
+      font-size: clamp(14px, min(4.1vw, 1.9vh), 24px);
     }
-    #arrival .views b {
-      margin-left: 7px;
-    }
-    #arrival .views span {
+    #banner .rod,
+    #banner .foot {
       display: none;
     }
-    #arrival .views b {
-      margin: 0;
+    #arrival h1 {
+      width: 16.5em;
+      margin: 0 auto;
+    }
+    #arrival .small {
+      margin-top: 0.8em;
+    }
+    #enter {
+      height: 4.2em;
+      margin-top: 0.9em;
+    }
+    #edit-look {
+      margin-top: 0.6em;
+    }
+    #today ul {
+      justify-content: center;
+    }
+    #today {
+      margin-top: 0.9em;
+    }
+    #about {
+      margin-top: 0.4em !important;
     }
   }
-  @media (max-height: 510px) {
-    #arrival .views {
-      margin-top: 14px;
-      padding-top: 9px;
+  /* A small phone. */
+  @media (max-aspect-ratio: 1) and (max-height: 700px) {
+    #banner {
+      padding-top: 1.7em;
     }
-    #arrival h2 {
-      font-size: min(9vw, 44px);
-      margin: 6px 0 12px;
+    #arrival h1 {
+      width: 11.5em;
     }
-    #arrival #enter {
-      padding: 10px 16px;
+    #enter {
+      height: 3.6em;
+      margin-top: 0.6em;
     }
-    #arrival {
-      padding: 3vw;
+    #enter svg {
+      height: 1.7em;
     }
-    #arrival p,
-    #arrival a {
-      margin-top: 5px;
+    #edit-look {
+      margin-top: 0.4em;
+      padding: 0.4em;
     }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    #arrival,
-    #hud {
-      transition-duration: 0.01s;
+    #today,
+    #arrival .small {
+      margin-top: 0.5em;
     }
-  }
-  #arrival #edit-look {
-    margin-top: 10px;
-    background: #fffffff0;
-    color: #122746;
-    padding: 14px 20px;
-    font-weight: 800;
-    border-radius: 14px;
-    min-width: 245px;
-    font-size: 16px;
-  }
-  @media (max-height: 510px) {
-    #arrival #edit-look {
-      padding: 9px 14px;
-    }
-    #arrival .views {
-      margin-top: 8px;
+    #today ul {
+      margin: 0.2em 0;
     }
   }
-  #arrival #welcome-sound {
-    position: absolute;
-    top: var(--gap);
-    right: var(--gap);
-    color: white;
+  /* A phone held sideways. */
+  @media (max-height: 510px) and (min-aspect-ratio: 1) {
+    #banner {
+      left: max(20px, env(safe-area-inset-left));
+      top: 5px;
+      width: 22em;
+      height: 100%;
+      padding: 1.9em 1.6em 0;
+      font-size: clamp(12.5px, 3.6vh, 15px);
+    }
+    #banner .foot {
+      display: none;
+    }
+    #arrival h1 {
+      width: 14em;
+      margin: 0 0 0 -0.4em;
+    }
+    #enter {
+      height: 3.8em;
+      margin-top: 0.7em;
+    }
+    #enter svg {
+      height: 1.6em;
+    }
+    #edit-look {
+      margin-top: 0.5em;
+      padding: 0.4em;
+    }
+    #about {
+      margin-top: 0.3em !important;
+      font-size: 1em;
+    }
+    #today,
+    #arrival .small {
+      margin-top: 0.6em;
+    }
+    #today ul {
+      margin: 0.2em 0;
+    }
+  }
+
+  #hud {
+    transition: opacity 0.5s 0.4s;
+  }
+  #hud[inert] {
+    opacity: 0;
+  }
+  /* On Play the banner is hoisted away. */
+  #arrival.leaving {
+    pointer-events: none;
+  }
+  .leaving #banner {
+    transform: translateY(-130%);
+  }
+  .leaving #welcome-sound {
+    opacity: 0;
+  }
+  @media (max-aspect-ratio: 1) {
+    .leaving #banner {
+      transform: translateY(110%);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .curtain i {
+      transition:
+        transform 0.75s cubic-bezier(0.6, 0, 0.75, 0.3) var(--wait),
+        visibility 0s 1.1s;
+    }
+    #banner {
+      transition: transform 0.55s cubic-bezier(0.6, -0.15, 0.7, 0.3);
+    }
+    #welcome-sound {
+      transition: opacity 0.3s;
+    }
+    #enter u:before {
+      animation: scarf 1.1s linear infinite;
+      will-change: transform;
+    }
+    #banner .foot {
+      transform-origin: top;
+      animation: sway 5s ease-in-out infinite alternate;
+    }
+  }
+  @keyframes scarf {
+    to {
+      transform: translateX(9em);
+    }
+  }
+  @keyframes sway {
+    from {
+      transform: skewX(-1.1deg);
+    }
+    to {
+      transform: skewX(1.1deg);
+    }
   }
 </style>
-<section id="arrival" class="dim" aria-label="Welcome to Queen’s">
-  <button id="welcome-sound" class="pill" aria-label="Mute sound"><svg aria-hidden="true"><use href="#volume"/></svg><span>Mute</span></button>
-  <small>Kingston, Ontario</small>
-  <h2>Queen’s Simulator</h2>
-  <button id="enter" disabled>Loading campus…</button>
-  <button id="edit-look" disabled>Customize character</button>
-  <p><b>New every day:</b> three places on campus to find from a picture</p>
-  <p>Independent fan project · No account required</p>
-  <div class="views">
-    <div><span></span><b></b></div>
+<section id="arrival" aria-label="Welcome">
+  <div class="curtain" aria-hidden="true">
+    <i style="--at: -20%; --wide: 66%; --dye: #0f2349; --wait: 0s"></i>
+    <i style="--at: 45%; --wide: 19%; --dye: #ffc233; --wait: 0.08s"></i>
+    <i style="--at: 63%; --wide: 19%; --dye: #c01a32; --wait: 0.16s"></i>
+    <i style="--at: 81%; --wide: 45%; --dye: #0f2349; --wait: 0.24s"></i>
   </div>
-  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
-    >© OpenStreetMap contributors</a
-  >
+  <div id="banner">
+    <span class="rod"></span>
+    <svg class="cloth" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path fill="#17386f" d="M0 0H100L99.3 34 100 68V100H0L.7 60 0 30Z" />
+      <path fill="#1c4180" d="M13 0H31L26 100H9ZM58 0H71L76 100H60Z" />
+      <path fill="#143263" d="M31 0H40L37 100H26ZM88 0H100L99.3 34 100 68V100H91Z" />
+      <path fill="#c01a32" d="M0 0H100V2H0Z" class="hem" />
+      <path class="stitched" d="M2.6 3V100M97.4 3V100" />
+    </svg>
+    <svg class="foot" viewBox="0 0 400 122" preserveAspectRatio="none" aria-hidden="true">
+      <path fill="#17386f" d="M0 0H400V20L200 74 0 20Z" />
+      <path fill="#1c4180" d="M36 0H104L100 48 34 30ZM240 0H304L306 46 242 63Z" />
+      <path fill="#143263" d="M104 0H148L146 60 100 48ZM364 0H400V20L366 30Z" />
+      <path fill="#ffc233" d="M0 19 200 73 400 19V43L200 98 0 43Z" />
+      <path fill="#c01a32" d="M0 42 200 97 400 42V62L200 122 0 62Z" />
+      <path fill="#0b1a33" opacity=".18" d="M200 73 400 19V62L200 122Z" />
+    </svg>
+    <h1>
+      <span class="spoken">Queen’s Simulator</span>
+      <svg class="lettering" viewBox="-28 -66 702 332" aria-hidden="true">
+        <path
+          stroke="#c01a32"
+          stroke-width="52"
+          d="M17.6 13.9L45.6 11.4L69.5 31.5L74.5 87.5L54.4 111.4L26.4 113.9L2.5 93.8L-2.5 37.8ZM46.8 81.8L85 115.8M112.3 6.5L116.5 84.5L139.7 105.3L163.7 104L184.5 80.8L180.3 2.8M280.9 0.1L224.9 1.3L227.1 101.3L283.1 100.1M226 51.3L272 50.3M381.5 0.4L325.5 -0.1L324.5 99.9L380.5 100.4M325 49.9L371 50.3M421.9 101.4L426.1 1.4M491.9 104.3L496.1 4.3M432.5 14.7L485.5 91M540.3 7L538.8 29M648.7 35.8L630.4 14.1L604.4 11.7L582.7 30L581.7 41L599 61.7L627 64.1L644.3 84.8L643.3 95.8L621.6 114.1L595.6 111.7L577.3 90"
+        />
+        <path
+          stroke="#c01a32"
+          stroke-width="45"
+          transform="translate(-10)"
+          d="M49.2 175.8L34.3 160.9L14.9 160.9L0 175.8L0 184L14.2 198.2L35 198.2L49.2 212.3L49.2 220.5L34.3 235.4L14.9 235.4L0 220.5M80.5 160.9L80.5 235.4M111.8 235.4L111.8 160.9M177.3 235.4L177.3 160.9M117 170.6L144.5 207.1L172.1 170.6M208.6 160.9L208.6 219L225 235.4L242.9 235.4L259.3 219L259.3 160.9M290.6 160.9L290.6 235.4L329.3 235.4M360.6 235.4L360.6 180.3L379.9 160.9L394.9 160.9L414.2 180.3L414.2 235.4M360.6 208.6L414.2 208.6M445.5 160.9L499.1 160.9M472.3 160.9L472.3 235.4M546.8 160.9L567.7 160.9L584.1 177.3L584.1 219L567.7 235.4L546.8 235.4L530.4 219L530.4 177.3ZM615.4 235.4L615.4 160.9L649.6 160.9L664.5 174.3L664.5 188.5L649.6 202.6L615.4 202.6M642.2 202.6L666 235.4"
+        />
+        <path
+          stroke="#fff3d6"
+          stroke-width="25"
+          d="M17.6 13.9L45.6 11.4L69.5 31.5L74.5 87.5L54.4 111.4L26.4 113.9L2.5 93.8L-2.5 37.8ZM46.8 81.8L85 115.8M112.3 6.5L116.5 84.5L139.7 105.3L163.7 104L184.5 80.8L180.3 2.8M280.9 0.1L224.9 1.3L227.1 101.3L283.1 100.1M226 51.3L272 50.3M381.5 0.4L325.5 -0.1L324.5 99.9L380.5 100.4M325 49.9L371 50.3M421.9 101.4L426.1 1.4M491.9 104.3L496.1 4.3M432.5 14.7L485.5 91M540.3 7L538.8 29M648.7 35.8L630.4 14.1L604.4 11.7L582.7 30L581.7 41L599 61.7L627 64.1L644.3 84.8L643.3 95.8L621.6 114.1L595.6 111.7L577.3 90"
+        />
+        <path
+          stroke="#ffc233"
+          stroke-width="20"
+          transform="translate(-10)"
+          d="M49.2 175.8L34.3 160.9L14.9 160.9L0 175.8L0 184L14.2 198.2L35 198.2L49.2 212.3L49.2 220.5L34.3 235.4L14.9 235.4L0 220.5M80.5 160.9L80.5 235.4M111.8 235.4L111.8 160.9M177.3 235.4L177.3 160.9M117 170.6L144.5 207.1L172.1 170.6M208.6 160.9L208.6 219L225 235.4L242.9 235.4L259.3 219L259.3 160.9M290.6 160.9L290.6 235.4L329.3 235.4M360.6 235.4L360.6 180.3L379.9 160.9L394.9 160.9L414.2 180.3L414.2 235.4M360.6 208.6L414.2 208.6M445.5 160.9L499.1 160.9M472.3 160.9L472.3 235.4M546.8 160.9L567.7 160.9L584.1 177.3L584.1 219L567.7 235.4L546.8 235.4L530.4 219L530.4 177.3ZM615.4 235.4L615.4 160.9L649.6 160.9L664.5 174.3L664.5 188.5L649.6 202.6L615.4 202.6M642.2 202.6L666 235.4"
+        />
+        <g transform="translate(22 0) rotate(-13)">
+          <path fill="#fff3d6" d="M-13-61 0-68 14-62 19-49 12-37-10-36-18-47Z" />
+          <path fill="#d8273c" d="M-39 2-34-24-18-41H20L36-24 40 2Z" />
+          <path fill="#b0182c" d="M20-41 36-24 40 2H14L16-22Z" />
+          <path fill="#e8354a" d="M-49-7H49L52 14-52 14Z" />
+          <path fill="#ffc233" d="M-50-2H50L51 6-51 6Z" />
+        </g>
+      </svg>
+    </h1>
+    <p id="about">Explore the Queen’s campus in Kingston, on foot or by bike.</p>
+    <button id="enter" disabled><b>Loading campus…</b><u></u></button>
+    <button id="edit-look" disabled>Customize character</button>
+    <div id="today">
+      <h2>Today’s challenge</h2>
+      <ul hidden></ul>
+      <p>Find three places from their pictures.</p>
+    </div>
+    <p class="small">
+      Independent fan project. No account required. Map ©
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+        >OpenStreetMap contributors</a
+      >
+    </p>
+  </div>
+  <button id="welcome-sound" aria-label="Mute sound">
+    <svg aria-hidden="true"><use href="#volume" /></svg><span class="spoken">Mute</span>
+  </button>
 </section>
 <script>
-  {
+  // Called once the campus is drawn. Resolves when the player presses Play.
+  window.campusReady = () => {
     const menu = document.querySelector('#arrival'),
       enter = menu.querySelector('#enter')
-    const hud = document.querySelector('#hud')
-    hud.inert = true
-    window.campusReady = () => {
-      enter.disabled = false
-      enter.innerHTML = 'Play as guest <span>→</span>'
-      return new Promise((resolve) => {
-        enter.onclick = () => {
-          enter.onclick = null
-          menu.inert = true
-          menu.classList.add('leaving')
-          setTimeout(() => menu.remove(), 500)
-          hud.inert = false
-          resolve()
-        }
+    enter.disabled = false
+    enter.innerHTML =
+      '<span class="spoken">Play</span><svg viewBox="-13 -13 420 126" aria-hidden="true"><path d="M0 100L0 0L46 0L66 18L66 40L46 58L0 58M110 0L110 100L162 100M206 100L206 26L232 0L252 0L278 26L278 100M206 64L278 64M322 0L322 16L358 54L394 16L394 0M358 54L358 100"/></svg>'
+    menu.classList.add('ready')
+    return new Promise((resolve) => {
+      enter.onclick = () => {
+        enter.onclick = null
+        menu.inert = true
+        menu.classList.add('leaving')
+        setTimeout(() => menu.remove(), 600)
+        document.querySelector('#hud').inert = false
+        resolve()
+      }
+      // Enter plays from anywhere but another control.
+      addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.repeat && !e.target.closest('button, a, dialog')) enter.onclick?.()
       })
-    }
+    })
   }
 </script>

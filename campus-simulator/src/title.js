@@ -1,47 +1,127 @@
-// The live campus behind the title: slow drifts past a few landmarks, in the current season and hour.
+// The title: the player's own figure in front of Grant Hall, and the glide from there to the game's camera.
 import { ground } from './map.js'
+import { dayNumber, levels, load, streakNow } from './daily/rules.js'
 
-// Place, camera at the start and the end of the drift, and the point it watches. Heights are above ground.
-const views = [
-  ['Grant Hall', [-34, 2.6, -46], [-32, 3.6, -40], [-14, 12, 24]],
-  ['Nixon Field', [2, 5, 150], [12, 7, 146], [22, 8, 60]],
-  ['Stauffer Library', [-24, 2.6, -203], [-30, 3.6, -207], [-62, 7, -240]],
-  ['Summerhill', [224, 2.4, 62], [217, 3.4, 58], [213, 7, 17]],
-]
-const HOLD = 9,
-  FADE = 0.7
+// The top of the clock tower, and how far the camera stands from the player.
+const tower = { x: -9.35, z: 27.4, top: 41 },
+  AWAY = 4.7,
+  HEIGHT = 1.05,
+  // The camera stands to one side, so the avenue shows behind the player and the tower beside them.
+  SIDE = -0.2,
+  SECONDS = 1.7
 
-export function titleView(camera, calm) {
-  const menu = document.querySelector('#arrival'),
-    label = menu.querySelector('.views b'),
-    count = menu.querySelector('.views span')
-  let time = 0
-  return (dt) => {
-    time += dt
-    const n = Math.floor(time / HOLD) % views.length,
-      t = (time % HOLD) / HOLD,
-      [name, a, b, to] = views[n],
-      along = calm.matches ? 0.5 : t
-    // Dip to navy around each change of place.
-    menu.classList.toggle('dim', t * HOLD > HOLD - FADE)
-    if (label.textContent !== name) {
-      label.textContent = name
-      count.textContent = '0' + (n + 1) + ' / 0' + views.length
+// Today's challenge on the banner. Reads the save and never changes it.
+function today(cfg) {
+  const daily = load(cfg.daily, dayNumber(Date.now())),
+    streak = streakNow(daily),
+    $ = (s) => document.querySelector('#arrival ' + s)
+  const played = daily.finished > 0,
+    done = Object.values(daily.levels).filter((l) => l.state !== 'playing').length
+  $('#about').hidden = played || cfg.visited?.length > 0 || cfg.westVisited?.length > 0 || !!cfg.appearance
+  if (!played) return
+  const list = $('ul')
+  list.hidden = false
+  list.innerHTML = Object.entries(levels)
+    .map(([key, name]) => {
+      const past = ['found', 'missed'].includes(daily.levels[key]?.state)
+      return `<li class="${past ? 'done' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 13 5 6L20 6"/></svg>${name}<span class="spoken">${past ? ', done' : ', to do'}</span></li>`
+    })
+    .join('')
+  $('#today p').textContent = [
+    done === 3 ? 'All three done.' : done ? done + ' of 3 done.' : !streak && 'Three new places to find.',
+    streak && streak + '-day streak.',
+    streak && !done && 'Play today to keep it.',
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
+export function titleScreen(cfg, calm) {
+  const banner = document.querySelector('#banner'),
+    shot = {}
+  let minute,
+    time = 0,
+    left = 0,
+    waiting = true
+  document.querySelector('#hud').inert = true
+  function refresh() {
+    const now = Math.floor(Date.now() / 6e4)
+    if (now !== minute) today(cfg)
+    minute = now
+  }
+  refresh()
+
+  // Fit the player's feet and the top of the tower into the part of the screen beside or above the banner.
+  function compose(x, z, aspect) {
+    const beside = aspect > 1,
+      from = beside ? (2 * (banner.offsetLeft + banner.offsetWidth)) / innerWidth - 1 : -1,
+      // The share of the height that is left, and the lens shift that centres the picture in it.
+      tall = beside ? 1 : banner.offsetTop / innerHeight
+    shot.shift = (1 - tall) / 2
+    const towards = Math.atan2(tower.x - x, tower.z - z),
+      turn = towards + SIDE + (calm.matches ? 0 : 0.02 * Math.sin(time * 0.3))
+    shot.turn = turn
+    shot.x = x - Math.sin(turn) * AWAY
+    shot.z = z - Math.cos(turn) * AWAY
+    shot.y = ground(x, z) + HEIGHT
+    const far = Math.hypot(tower.x - shot.x, tower.z - shot.z),
+      up = Math.atan2(ground(tower.x, tower.z) + tower.top - shot.y, far),
+      down = Math.atan2(-HEIGHT, AWAY)
+    // The tangent of half the field of view that just spans both, with a little room to spare.
+    let k = 0.2,
+      most = 2
+    while (most - k > 0.001) {
+      const half = (k + most) / 2
+      if (Math.atan(0.94 * half) + Math.atan(0.8 * half) < up - down) k = half
+      else most = half
     }
-    const [x, y, z] = a.map((from, i) => from + (b[i] - from) * along)
-    camera.position.set(x, ground(x, z) + y, z)
-    const dx = to[0] - x,
-      dz = to[2] - z,
-      far = Math.hypot(dx, dz),
-      // Leave room for the title on the left of a wide screen.
-      yaw = Math.atan2(dx, dz) + Math.min(0.32, Math.max(0, camera.aspect - 1) * 0.4)
-    camera.rotation.set(
-      Math.atan2(ground(to[0], to[2]) + to[1] - camera.position.y, far),
-      Math.PI + yaw,
-      0,
-      'YXZ',
-    )
-    camera.fov = camera.aspect < 1 ? 66 : 50
-    return [x, z, (dx / far) * 30, (dz / far) * 30]
+    shot.pitch = up - Math.atan(0.94 * k)
+    k /= tall
+    shot.fov = (Math.atan(k) * 360) / Math.PI
+    const middle = (turn + Math.atan2(tower.x - shot.x, tower.z - shot.z)) / 2
+    shot.yaw = middle + Math.atan(((from + 1) / 2) * k * aspect)
+    shot.face = turn + Math.PI - 0.32
+  }
+
+  return {
+    get waiting() {
+      return waiting
+    },
+    // Which way the player stands while the title is up.
+    get face() {
+      return shot.face
+    },
+    // The strip of ground from the camera to the player.
+    blocks(x, z) {
+      const dx = x - shot.x,
+        dz = z - shot.z,
+        along = dx * Math.sin(shot.turn) + dz * Math.cos(shot.turn),
+        side = dx * Math.cos(shot.turn) - dz * Math.sin(shot.turn)
+      return waiting && Math.abs(side) < 2.2 && along > -1.5 && along < AWAY
+    },
+    leave() {
+      waiting = false
+      if (calm.matches) left = 1
+    },
+    // Move the camera from the game's view to the title's, or part of the way back. Returns the
+    // share of the title that is left, which is 0 once the game has the camera.
+    frame(dt, camera, x, z, hurry) {
+      time += dt
+      if (waiting) {
+        refresh()
+        compose(x, z, camera.aspect)
+      } else left = Math.min(1, left + (dt / SECONDS) * (hurry ? 5 : 1))
+      const t = 1 - left * left * left * (left * (left * 6 - 15) + 10),
+        mix = (a, b) => a + (b - a) * t,
+        { rotation: r, position: p } = camera
+      p.set(mix(p.x, shot.x), mix(p.y, shot.y), mix(p.z, shot.z))
+      const turn = shot.yaw + Math.PI - r.y
+      r.x = mix(r.x, shot.pitch)
+      r.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * t
+      camera.fov = mix(camera.fov, shot.fov)
+      camera.setViewOffset(innerWidth, innerHeight, 0, shot.shift * t * innerHeight, innerWidth, innerHeight)
+      if (left === 1) camera.clearViewOffset()
+      return t
+    },
   }
 }
