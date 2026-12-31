@@ -9,9 +9,10 @@ import { architecture } from './src/architecture.js'
 import { landscape } from './src/outdoors.js'
 import { parking, traffic } from './src/traffic.js'
 import { life } from './src/life.js'
-import { free, setWest, roads } from './src/map.js'
+import { free, setWest, roads, stops } from './src/map.js'
 import { westFree, westRoads } from './src/westPlan.js'
 import { streetLife } from './src/people.js'
+import { stage } from './src/title.js'
 const DT = 1 / 20
 function simulate(name, people, cars, open, key, x, z, seconds) {
   const walkers = people.people, street = streetLife(key)
@@ -89,6 +90,26 @@ function simulate(name, people, cars, open, key, x, z, seconds) {
   const quiet = walkers.filter((p) => p.on).length
   return { name, fail, worst, crossings, met, hit, carHit, closest, tried, passed, full, quiet, cost }
 }
+// While the title is up nobody comes near the player or the camera. After Play the way is open again.
+function title() {
+  const [{ x, z }] = stops, people = life(new T.Scene(), roads, free, stage)
+  const count = (from, seconds) => {
+    let close = 0, about = 0
+    for (let t = 0; t < seconds; t += DT) {
+      people(from + t, x, z)
+      for (const p of people.people) if (p.on && p.kind === 'walk') {
+        const d = Math.hypot(p.x - x, p.z - z)
+        if (d < 3.5) close++
+        if (d < 40) about++
+      }
+    }
+    return { close, about: about / (seconds / DT) }
+  }
+  const before = count(50, 120)
+  people.reopen()
+  return { before, after: count(170, 180) }
+}
+window.title = title
 const scene = new T.Scene()
 architecture(scene, document.createElement('canvas'))
 parking(scene)
@@ -140,6 +161,11 @@ try {
     assert(r.passed >= r.tried - 1, 'The player blocked the path for good')
     assert(r.quiet < r.full * 0.8, 'Quiet hours should thin the crowd')
   }
+  const { before, after } = await page.evaluate(() => window.title())
+  console.log(JSON.stringify({ before, after }))
+  assert.equal(before.close, 0, 'Someone walked up to the player on the title screen')
+  assert(before.about > 5, 'The title screen is deserted')
+  assert(after.close > 0, 'The way past the start stayed closed')
   console.log('Pedestrians, crossings and yielding passed')
 } finally {
   await browser.close()

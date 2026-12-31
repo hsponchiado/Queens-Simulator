@@ -18,7 +18,7 @@ import { sound, paved } from './sound.js'
 import { post } from './post.js'
 import { haze } from './haze.js'
 import { follower } from './camera.js'
-import { titleScreen } from './title.js'
+import { stage, titleScreen } from './title.js'
 import { buildWest, westMap } from './west.js'
 import { westStops, westExtra, westEnd, westFree } from './westPlan.js'
 import { mainFree, onWest, setWest } from './map.js'
@@ -125,8 +125,8 @@ function init(crest) {
     animateSmallLife = smallLife(scene)
   const player = walker(scene, cfg.appearance),
     customize = closet(cfg, player, save),
-    // Passers-by walk around the title's camera.
-    animatePeople = life(main, undefined, (u, v) => free(u, v) && !title?.blocks(u, v)),
+    // Nobody's way leads past the title's camera until the game starts.
+    animatePeople = life(main, undefined, undefined, title && stage),
     animatePit = vicPit(main),
     animateTraffic = traffic(main),
     animate = (time, x, z) => {
@@ -1340,8 +1340,10 @@ function init(crest) {
     }
     const news = reward()
     if (news) toast(news, true)
-    if (title) title.leave()
-    else hunt.resume()
+    if (title) {
+      title.leave()
+      animatePeople.reopen()
+    } else hunt.resume()
   }
   if (title) {
     window.campusReady().then(start)

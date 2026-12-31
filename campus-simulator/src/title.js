@@ -1,5 +1,5 @@
 // The title: the player's own figure in front of Grant Hall, and the glide from there to the game's camera.
-import { ground } from './map.js'
+import { ground, stops } from './map.js'
 import { dayNumber, levels, load, streakNow } from './daily/rules.js'
 
 // The top of the clock tower, and how far the camera stands from the player.
@@ -9,6 +9,18 @@ const tower = { x: -9.35, z: 27.4, top: 41 },
   // The camera stands to one side, so the avenue shows behind the player and the tower beside them.
   SIDE = -0.2,
   SECONDS = 1.7
+
+const direction = (x, z) => Math.atan2(tower.x - x, tower.z - z) + SIDE
+// The ground around the player and the camera, which passers-by leave free.
+export function stage(x, z) {
+  const [{ x: px, z: pz }] = stops,
+    turn = direction(px, pz),
+    dx = x - px,
+    dz = z - pz,
+    along = dx * Math.sin(turn) + dz * Math.cos(turn),
+    side = dx * Math.cos(turn) - dz * Math.sin(turn)
+  return Math.abs(side) < 4 && along > -AWAY - 3 && along < 3
+}
 
 // Today's challenge on the banner. Reads the save and never changes it.
 function today(cfg) {
@@ -58,9 +70,7 @@ export function titleScreen(cfg, calm) {
       // The share of the height that is left, and the lens shift that centres the picture in it.
       tall = beside ? 1 : banner.offsetTop / innerHeight
     shot.shift = (1 - tall) / 2
-    const towards = Math.atan2(tower.x - x, tower.z - z),
-      turn = towards + SIDE + (calm.matches ? 0 : 0.02 * Math.sin(time * 0.3))
-    shot.turn = turn
+    const turn = direction(x, z) + (calm.matches ? 0 : 0.02 * Math.sin(time * 0.3))
     shot.x = x - Math.sin(turn) * AWAY
     shot.z = z - Math.cos(turn) * AWAY
     shot.y = ground(x, z) + HEIGHT
@@ -90,14 +100,6 @@ export function titleScreen(cfg, calm) {
     // Which way the player stands while the title is up.
     get face() {
       return shot.face
-    },
-    // The strip of ground from the camera to the player.
-    blocks(x, z) {
-      const dx = x - shot.x,
-        dz = z - shot.z,
-        along = dx * Math.sin(shot.turn) + dz * Math.cos(shot.turn),
-        side = dx * Math.cos(shot.turn) - dz * Math.sin(shot.turn)
-      return waiting && Math.abs(side) < 2.2 && along > -1.5 && along < AWAY
     },
     leave() {
       waiting = false

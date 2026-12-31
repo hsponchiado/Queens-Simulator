@@ -14,8 +14,9 @@ const CROWD = 300,
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const wrap = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI))
 
-// plan: { extras, zebras, benches: [x, z, heading], places, spots: how many standing groups }
-export function crowd(paths, open, rnd, { extras, zebras, benches, places, spots }) {
+// plan: { extras, zebras, benches: [x, z, heading], places, spots: how many standing groups,
+// closed: (x, z) => whether routes avoid this ground until reopen() }
+export function crowd(paths, open, rnd, { extras, zebras, benches, places, spots, closed }) {
   const { nodes, edges, roadAt } = walkways(paths, extras, zebras, open)
   const street = streetLife(paths)
   const usable = nodes.flatMap((n, i) => (n.group >= 0 ? [i] : []))
@@ -23,6 +24,19 @@ export function crowd(paths, open, rnd, { extras, zebras, benches, places, spots
   const pick = (list) => list[Math.floor(rnd() * list.length)]
   const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
   const across = (e, n) => (edges[e][0] === n ? edges[e][1] : edges[e][0])
+
+  let shut = edges.map(([a, b, length]) => {
+    if (!closed) return false
+    for (let i = 0, n = Math.ceil(length); i <= n; i++)
+      if (
+        closed(
+          nodes[a].x + ((nodes[b].x - nodes[a].x) * i) / n,
+          nodes[a].z + ((nodes[b].z - nodes[a].z) * i) / n,
+        )
+      )
+        return true
+    return false
+  })
 
   // Each destination owns a table with the next edge to take from every node around it.
   const goals = []
@@ -52,6 +66,7 @@ export function crowd(paths, open, rnd, { extras, zebras, benches, places, spots
       for (const n of queue[d] || []) {
         if (Math.floor(cost[n]) !== d) continue
         for (const e of nodes[n].out) {
+          if (shut[e]) continue
           const m = across(e, n),
             c = cost[n] + edges[e][2] * [1, 0.7, 3][edges[e][4]]
           if (c >= cost[m] || c > 420) continue
@@ -193,6 +208,12 @@ export function crowd(paths, open, rnd, { extras, zebras, benches, places, spots
     out = 0,
     turn = false
 
+  // Later walks may use the closed ground. Whoever is on the way keeps the old table.
+  function reopen() {
+    shut = []
+    const fresh = new Map(goals.map((g) => [g, { node: g.node, table: null }]))
+    for (const list of [goals, popular]) list.forEach((g, i) => (list[i] = fresh.get(g)))
+  }
   function pickGoal(g) {
     const n = nodes[g.next]
     for (let i = 0; i < 24; i++) {
@@ -585,7 +606,7 @@ export function crowd(paths, open, rnd, { extras, zebras, benches, places, spots
     for (const g of groups)
       if (g.on && g.members[0].road) for (const p of g.members) street.walkers[street.count++] = p
   }
-  return { people, groups, update }
+  return { people, groups, update, reopen }
 }
 // Metres covered by two steps. The renderer plants each foot using the same figure.
 export function stride(p) {

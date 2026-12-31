@@ -49,7 +49,7 @@ const [ivory, gold, red, navy, dark, white] = tint([
 ])
 
 // Students in toy proportions borrowed from the player, drawn as instanced blocks.
-export function life(scene, paths = roads, canWalk = free) {
+export function life(scene, paths = roads, canWalk = free, closed) {
   const rnd = randGen(186),
     main = paths === roads
   const plan = main
@@ -69,7 +69,7 @@ export function life(scene, paths = roads, canWalk = free) {
       }
   // Lamp posts have no collision of their own.
   const open = (x, z) => canWalk(x, z) && !atPost(!main, x, z) && !(LOCAL_ROOM && main && insideArena(x, z))
-  const { people, groups, update } = crowd(paths, open, rnd, plan)
+  const { people, groups, update, reopen } = crowd(paths, open, rnd, { ...plan, closed })
   const pick = (list) => list[Math.floor(rnd() * list.length)]
   for (const p of people) {
     const coat = pick(coats),
@@ -360,5 +360,6 @@ export function life(scene, paths = roads, canWalk = free) {
   }
   animate.people = people
   animate.groups = groups
+  animate.reopen = reopen
   return animate
 }
