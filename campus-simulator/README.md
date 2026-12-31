@@ -2,7 +2,7 @@
 
 Open [dist/index.html](dist/index.html) in a browser with WebGL 2. Everything the simulator needs is in this single file. It works offline.
 
-Choose **Customize character** to save an outfit on this device, or select **Play as guest** to start. You can change outfits in Settings.
+Choose **Customize character** to save an outfit on this device, or select **Play** to start. You can change outfits in Settings.
 
 The walk starts on University Avenue in Kingston, Ontario. Head toward the clock tower to visit Grant Hall. The gold dot on the minimap points to the current tour stop. You can visit the nine stops in any order and check your progress under **Campus tour**.
 
@@ -143,6 +143,7 @@ Use Node.js 22 or newer with npm. The baked map is included.
 - `npm run test:touch` checks touch movement and fast travel in mobile emulation.
 - `npm run test:flight` checks landing positions, keyboard and touch flight, altitude, travel and tour state.
 - `npm run test:tour` walks to all nine markers from the nearby arrival points, checks tour reset and samples rendering cadence.
+- `node tools/test-title.js` checks the title screen’s outfit, daily lines, layouts and the glide into the game.
 
 To refresh the map, run `python3 tools/bake.py` with Pillow and NumPy installed and rebuild. Source downloads are cached under `.cache`. If you update the geometry, check the handcrafted landmarks and rerun the tests. The controls and rendering loop are in `src/game.js`.
 
