@@ -2,7 +2,7 @@ import { serviceSpec, serviceWall } from './services.js'
 import { academicSpec, academicWall } from './academic.js'
 import { residenceSpec, residenceWall } from './residences.js'
 import * as T from 'three'
-import { ground, randGen, staufferBody } from './map.js'
+import { ground, randGen } from './map.js'
 import { trim, sill, grey, cream, red, dark, tile, bronze } from './facade.js'
 
 // Material, window, bay spacing, visible width, height as a fraction of the storey.
@@ -35,7 +35,6 @@ function profile(n, x, z, h, rnd) {
   if (n.includes('Deutsch')) return z > -261 ? ['college', 14.9] : ['civic', 17]
   if (n.includes('Recreation Centre'))
     return z < -365 ? ['gym', 19] : x > 55 ? ['grey', 11.8] : ['iron', x < 40 ? 10.7 : 12.6]
-  if (n === 'Stauffer Library') return ['grey', 17.1]
   if (n === 'Douglas Library') return ['college', 17.8]
   if (n === 'Summerhill') return ['ashlar', 9.85]
   if (n === 'Victoria Hall') return ['residence', 25.1]
@@ -72,6 +71,8 @@ export function buildDistricts(chunks, kit, flush) {
   const rnd = randGen(32)
   for (const group of chunks.values()) {
     for (let [n, height, ring, x, z] of group) {
+      // Built whole in stauffer.js.
+      if (n === 'Stauffer Library') continue
       const y = ground(x, z),
         res = residenceSpec(n, x, z, height),
         service = serviceSpec(n),
@@ -103,13 +104,12 @@ export function buildDistricts(chunks, kit, flush) {
       const f = h / levels
       const poly = ring.map(([a, b]) => new T.Vector2(a, b))
       const p = T.ShapeUtils.area(poly) < 0 ? [...ring].reverse() : ring
-      const roofRing = n === 'Stauffer Library' ? staufferBody(p, 8.8) : p
       const tris = T.ShapeUtils.triangulateShape(
-        roofRing.map(([a, b]) => new T.Vector2(a, b)),
+        p.map(([a, b]) => new T.Vector2(a, b)),
         [],
       )
       solid.face(
-        roofRing.map(([a, b]) => [a, top, b]),
+        p.map(([a, b]) => [a, top, b]),
         type === 'modern' ? 0x79848c : tile,
         null,
         tris.flat().reverse(),
@@ -150,8 +150,6 @@ export function buildDistricts(chunks, kit, flush) {
           residenceWall(res, F, kit, w, bottom, i)
           continue
         }
-        // The Union frontage and round corner are built separately with open bays.
-        if (n === 'Stauffer Library' && ((Z > -242 && X > -119) || (X > -67 && Z > -251))) continue
         plane(surface, 0, bottom, w, h - bottom, 0, color)
         if (w > longest) {
           axis = [dx, dz]
@@ -224,7 +222,6 @@ export function buildDistricts(chunks, kit, flush) {
           (n === 'Kingston Hall' && Z > 50) ||
           (n === 'Goodes Hall' && Z > -231 && X < -177) ||
           (n === 'Summerhill' && Z > 2.9) ||
-          (n === 'Stauffer Library' && Z < -249 && X > -62 && Z > -334) ||
           (n === 'Mitchell Hall' && Z > -228) ||
           (n.includes('Deutsch') && (Z > -234 || (X < -11 && Z > -271))) ||
           n === 'Jeffery Hall' ||

@@ -149,6 +149,11 @@ export function ground(x, z) {
       return beamish.landing + ((step + 1) * beamish.rise) / 3
     }
   }
+  // Three broad steps circle the library entrance and run out into the higher ground on Union Street.
+  if (x > -58.2 && x < -45 && z > -253 && z < -228) {
+    const r = Math.hypot(x - rotunda.x, z - rotunda.z)
+    if (r < 11.5) return Math.max(h, rotunda.floor - 0.13 * Math.max(0, Math.ceil((r - 10.7) / 0.4)))
+  }
   if (x > -180 && x < -171 && z > -229 && z < -204) {
     const u = (x - smith.x) * cos + (z - smith.z) * sin
     const d = (z - smith.z) * cos - (x - smith.x) * sin
@@ -220,23 +225,99 @@ export function addBlock(p, low = false) {
       blocks.get(k).push(p)
     }
 }
-export const staufferFront = { x: -92.4, z: -232.4, dx: Math.cos(0.25), dz: -Math.sin(0.25) }
-export function staufferBody(ring, setback) {
-  const { x, z, dx, dz } = staufferFront
-  const depth = ([a, b]) => (b - z) * dx - (a - x) * dz + setback
-  const trimmed = []
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i],
-      b = ring[(i + 1) % ring.length]
-    const da = depth(a),
-      db = depth(b)
-    if (da <= 0) trimmed.push(a)
-    if (da <= 0 !== db <= 0) {
-      const t = da / (da - db)
-      trimmed.push([mix(a[0], b[0], t), mix(a[1], b[1], t)])
-    }
-  }
-  return trimmed
+// Stauffer Library follows its mapped outline. The model and the collisions share these measures.
+// The stone arcade on Union Street: u runs east along the front of its piers and d toward the street.
+const front = { x: -92.73, z: -231.97, angle: 0.2348 }
+export const arcade = {
+  ...front,
+  dx: Math.cos(front.angle),
+  dz: -Math.sin(front.angle),
+  end: 26.5,
+  bay: 3.963,
+}
+const alongArcade = (u, d) => [
+  arcade.x + arcade.dx * u - arcade.dz * d,
+  arcade.z + arcade.dz * u + arcade.dx * d,
+]
+// Three stone blocks and two glass bays ring the entrance: heading, width and depth of each.
+export const rotunda = {
+  x: -57.75,
+  z: -240.74,
+  floor: 2.36,
+  face: 8.6,
+  parts: [
+    [Math.PI / 4, 6.2, 4.6, true],
+    [(3 * Math.PI) / 4, 6.2, 4.6, true],
+    [-Math.PI / 4, 6.2, 4.6, true],
+    [Math.PI / 2, 3.5, 3.6, false],
+    [0, 3.5, 3.6, false],
+  ],
+}
+// The street trees along Union Street and University Avenue, then the middles of the stone bays on
+// the avenue and of the paired stair towers.
+export const libraryTrees = trees.filter(([x, z]) => x > -116 && x < -48 && z < -220 && z > -306)
+export const libraryBays = Array.from({ length: 7 }, (_, i) => -256.6 - 8.43 * i)
+export const libraryTowers = [-243.7, -249.5, -277.8, -283.65, -311.85, -317.95]
+// Columns under the pavilion at the north end, along the avenue and along the lane.
+export const libraryColumns = [
+  ...[-313.15, -318.15, -320.8, -323.5, -326.2, -331].map((z) => [-50.4, z]),
+  ...[-54.8, -57.8, -62.2, -65.2, -69].map((x) => [x, -331]),
+]
+function libraryBlocks() {
+  const pier = (u0, u1, d0, d1) =>
+    addBlock([alongArcade(u0, d0), alongArcade(u1, d0), alongArcade(u1, d1), alongArcade(u0, d1)])
+  const between = (x0, x1, z0, z1, low) => addBlock(box((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0), low)
+  const { end, bay } = arcade
+  for (let i = 0; i < 14; i++) pier(i * bay - end + 0.06, i * bay - end + 1.42, -1.72, -0.02)
+  for (let i = 1; i < 4; i++) pier(0.02 - end, 1.72 - end, -1.42 - i * 4.1, -0.06 - i * 4.1)
+  addBlock([
+    alongArcade(-23.2, -3.2),
+    alongArcade(26.2, -3.2),
+    [-66, -246],
+    [-108, -246],
+    alongArcade(-23.2, -15.6),
+  ])
+  addBlock([
+    [-120.5, -242],
+    [-107, -242],
+    [-107, -258.8],
+    [-122.3, -255.1],
+  ])
+  between(-107.6, -62, -318.8, -242)
+  between(-107.6, -82.4, -319.6, -318)
+  // Fins between the tall windows on Alfred Street.
+  for (let j = 1; j < 6; j++) between(-108.35, -107, -276.43 + j * 4.157, -275.81 + j * 4.157)
+  for (const z of libraryTowers) between(-111.8, -107, z - 1.68, z + 1.68)
+  between(-111.6, -107, -310.3, -285.3, true)
+  for (const z of libraryBays)
+    for (const s of [-1, 1]) between(-61.6, -60, z + s * 1.62 - 0.38, z + s * 1.62 + 0.38)
+  // The mapped walk continues beneath the pavilion.
+  between(-69.4, -54.5, -325.6, -312.6)
+  between(-79.4, -69, -326, -319)
+  for (const x of [-79, -72]) between(x - 0.35, x + 0.35, -329.1, -328.7)
+  for (const [x, z] of libraryColumns) between(x - 0.55, x + 0.55, z - 0.55, z + 0.55)
+  between(-69, -50.4, -331.3, -331.1)
+  const { x, z, face } = rotunda
+  for (const [a, w, deep] of rotunda.parts)
+    addBlock(
+      [
+        [face, -1],
+        [face, 1],
+        [face - deep, 1],
+        [face - deep, -1],
+      ].map(([r, s]) => [
+        x + r * Math.cos(a) - ((s * w) / 2) * Math.sin(a),
+        z + r * Math.sin(a) + ((s * w) / 2) * Math.cos(a),
+      ]),
+    )
+  addBlock(
+    Array.from({ length: 16 }, (_, i) => [
+      x + 6.6 * Math.cos((i * Math.PI) / 8),
+      z + 6.6 * Math.sin((i * Math.PI) / 8),
+    ]),
+  )
+  between(-68.6, -62, -246, -238.4)
+  between(-66, -61, -252, -243)
 }
 // Recess the ARC lobby between the two wings to open the pedestrian forecourt.
 for (const [name, , p] of buildings) {
@@ -256,13 +337,7 @@ for (const [name, , p] of buildings) {
       p.splice(corner, 1, beamishPoint(25.6, -9.5), beamishPoint(17, -9.5), beamishPoint(17, -2))
   }
   if (name === 'Stauffer Library') {
-    addBlock(staufferBody(p, 2.72))
-    addBlock(
-      Array.from({ length: 20 }, (_, i) => {
-        const angle = (i * Math.PI) / 10
-        return [-57.75 + 9.5 * Math.cos(angle), -240.74 + 9.5 * Math.sin(angle)]
-      }),
-    )
+    libraryBlocks()
   } else if (p === marketLot) {
     addBlock([p[0], marketEntry[1], marketEntry[0], ...p.slice(4)])
     addBlock(box(318.61, -402.47, 0.16, 0.16))
@@ -313,7 +388,7 @@ export const stops = [
     -211,
     -54,
     -238,
-    'Look for the rounded corner across Union Street from Dunning Hall.',
+    'Look for three stone pillars above a glass canopy, across Union Street from Dunning Hall.',
   ],
   [
     'Goodes Hall',

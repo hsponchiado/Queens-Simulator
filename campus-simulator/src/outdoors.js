@@ -10,7 +10,8 @@ import { lawn, lawnMask, leafy, night, wind } from './foliage.js'
 import {
   ground,
   beamish,
-  staufferFront,
+  arcade,
+  libraryTrees,
   heights,
   terrain,
   canvas,
@@ -140,6 +141,31 @@ const turnedBox = (x, z, angle, u, v, w, d) =>
     x + a * Math.cos(angle) - b * Math.sin(angle),
     z + a * Math.sin(angle) + b * Math.cos(angle),
   ])
+// Both street fronts of Stauffer Library are paved, leaving a square bed round each tree.
+function libraryPaving() {
+  const { x, z, dx, dz, angle } = arcade,
+    turned = (u, v, w, d) => [turnedBox(x, z, -angle, u, v, w, d), -angle],
+    along = (a, b) => (a - x) * dx + (b - z) * dz,
+    union = libraryTrees.filter(([, b]) => b > -232).map(([a, b]) => along(a, b)),
+    avenue = libraryTrees.filter(([, b]) => b < -232).map(([, b]) => b)
+  const strips = [
+    turned(-27, -4, 54, 8),
+    turned(-27, 8, 54, 3.6),
+    turned(-27, -15.5, 4.5, 14),
+    [box(-57, -281, 9, 66)],
+    [box(-43.9, -281, 7.8, 66)],
+    [box(-54, -322.5, 28, 19)],
+    [box(-52, -235, 20, 28)],
+  ]
+  // The gaps between neighbouring beds, and the ends of each row.
+  const gaps = (at, from, to) => {
+    const beds = at.sort((a, b) => a - b).flatMap((t) => [t - 1.65, t + 1.65])
+    return [from, ...beds, to].flatMap((a, i, all) => (i % 2 ? [] : [[a, all[i + 1] - a]]))
+  }
+  for (const [u, w] of gaps(union, -27, 27)) strips.push(turned(u, -4, w, 15.6))
+  for (const [v, d] of gaps(avenue, -314, -248)) strips.push([box(-50.5, v + d / 2, 21, d)])
+  return strips
+}
 // Plazas painted as plain shapes, with the direction of their paving.
 const plazas = [
   [box(51, -388.5, 22, 51)],
@@ -147,13 +173,11 @@ const plazas = [
   [box(46, -332.5, 12, 15)],
   [box(-12, -318, 40, 14)],
   [box(-25, -297, 12, 28)],
-  [box(-50.5, -281, 21, 66)],
-  [box(-45.5, -323, 11, 20)],
   [box(132, -371, 8, 54)],
   [box(146, -371, 24, 4)],
   [turnedBox(-14.68, -231.02, 0.079, -18, -1, 78, 25), 0.079],
   [turnedBox(-14.68, -231.02, 0.079, -19, -49, 20, 50), 0.079],
-  [turnedBox(staufferFront.x, staufferFront.z, -0.25, -29, -5, 57, 10.2), -0.25],
+  ...libraryPaving(),
   [divisionPlaza, 0.063],
 ]
 // The middle of an outline and how far it reaches.
@@ -275,15 +299,9 @@ export function landscape(scene) {
     c.fillRect(-18, -1, 78, 25)
     c.fillRect(-19, -49, 20, 50)
     c.restore()
-    // Union Street's stone forecourt and the Division Street service walk.
-    c.save()
-    c.translate(staufferFront.x, staufferFront.z)
-    c.rotate(-0.25)
+    // The fronts of Stauffer Library and the Division Street service walk.
+    for (const [p] of libraryPaving()) path(c, p, '#d5cbb5')
     c.fillStyle = '#d5cbb5'
-    c.fillRect(-29, -5, 57, 10.2)
-    c.restore()
-    c.fillRect(-61, -314, 21, 66)
-    c.fillRect(-51, -333, 11, 20)
     c.fillRect(128, -398, 8, 54)
     c.fillRect(134, -373, 24, 4)
     divisionPaving(c)
@@ -489,16 +507,11 @@ export function landscape(scene) {
     [-51, -48, 11, 0xffb116],
   ])
     plant(...p, true)
-  for (let [x, z] of trees) plant(x, z)
+  for (const t of trees) if (!libraryTrees.includes(t)) plant(...t)
   for (let i = 0; i < 3800; i++) plant(rnd() * 1110 - 585, rnd() * 960 - 540)
-  for (const [u, h, color] of [
-    [-24, 3.8, 0x9eb04c],
-    [-1, 5.3, 0xba7c45],
-    [12, 4.1, 0xa8ab52],
-  ]) {
-    const { x, z, dx, dz } = staufferFront
-    plant(x + u * dx - 3.4 * dz, z + u * dz + 3.4 * dx, h, color, true)
-  }
+  // The young maples that line both fronts of Stauffer Library.
+  for (const [x, z] of libraryTrees)
+    plant(x, z, 4.6 + (Math.abs(x + z) % 1.3), z > -231 ? 0xc3a23c : 0xd9702a, true)
   // Frame the Smith lawn without obscuring the new entrance or the sign.
   plant(-155, -212, 8.3, 0xb6b543, true)
   plant(-150, -220, 6.1, 0xd48629, true)

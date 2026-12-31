@@ -121,7 +121,7 @@ export default [
     name: 'The glass canopy at Stauffer Library',
     west: false,
     eye: [-38, 2.4, -214],
-    to: [-52, 5.4, -233],
+    to: [-52, 6.7, -233],
     fov: 26,
     near: 26,
     fact: 'Stauffer Library won a Governor General’s Award for Architecture in 1997. Its six kilometres of shelves have room for about 1.5 million books.',
