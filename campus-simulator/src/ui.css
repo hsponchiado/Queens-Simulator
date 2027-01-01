@@ -1231,10 +1231,14 @@ dialog.wide {
 .daily .place {
   min-height: 48px;
 }
-.daily .place i {
-  border: 0;
-  font-size: 17px;
-  line-height: 1;
+.daily .icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.daily p .icon {
+  margin-right: 8px;
+  vertical-align: -8px;
 }
 .daily .place span {
   font-weight: 500;

@@ -4,16 +4,7 @@ import { chromium } from 'playwright-core'
 import easy from '../src/daily/easy.js'
 import medium from '../src/daily/medium.js'
 import hard from '../src/daily/hard.js'
-import {
-  dayNumber,
-  finish,
-  judge,
-  load,
-  minutesLeft,
-  placeOn,
-  square,
-  streakNow,
-} from '../src/daily/rules.js'
+import { dayNumber, finish, badge, judge, load, minutesLeft, placeOn, streakNow } from '../src/daily/rules.js'
 import { stops } from '../src/map.js'
 
 // Days follow the calendar in Kingston, over both clock changes and a new year.
@@ -102,10 +93,13 @@ for (const bad of [
   assert.equal(daily.streak, 1)
 }
 assert.deepEqual(
-  [1, 2, 3].map((guesses) => square({ state: 'found', guesses })),
-  ['🟩', '🟨', '🟧'],
+  [1, 2, 3].map((guesses) => badge({ state: 'found', guesses })),
+  ['first', 'second', 'third'],
 )
-assert.deepEqual([square({ state: 'missed' }), square({ state: 'playing' }), square()], ['🟥', '⬜', '⬜'])
+assert.deepEqual(
+  [badge({ state: 'missed' }), badge({ state: 'playing' }), badge()],
+  ['missed', 'unplayed', 'unplayed'],
+)
 
 const spot = { west: false, eye: [0, 2, 0], to: [0, 2, 100], near: 25 }
 assert.equal(judge(spot, 20, 0, false), null)
@@ -238,6 +232,7 @@ try {
   await shot(page, 'found')
   assert.equal(await page.locator('.top h2').textContent(), 'You found it!')
   assert.equal(await page.locator('.daily h3').textContent(), place.name)
+  assert(await page.locator('.daily .icon').count(), 'The icons are missing')
   const { daily } = await saved(page)
   assert.deepEqual([daily.lastDay, daily.streak, daily.finished], [day, 1, 1])
   await page.click('#dismiss')

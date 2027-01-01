@@ -107,7 +107,8 @@ export function finish(daily, key, found) {
   daily.best = Math.max(daily.best, daily.streak)
 }
 
-export function square(level) {
-  if (level?.state === 'found') return ['🟩', '🟨', '🟧'][level.guesses - 1]
-  return level?.state === 'missed' ? '🟥' : '⬜'
+// The symbol in page.html that shows how a level went.
+export function badge(level) {
+  if (level?.state === 'found') return ['first', 'second', 'third'][level.guesses - 1]
+  return level?.state === 'missed' ? 'missed' : 'unplayed'
 }

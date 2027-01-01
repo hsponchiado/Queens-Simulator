@@ -6,12 +6,12 @@ import {
   GUESSES,
   dayNumber,
   finish,
+  badge,
   judge,
   levels,
   load,
   minutesLeft,
   placeOn,
-  square,
   streakNow,
 } from './daily/rules.js'
 import { onWest } from './map.js'
@@ -49,15 +49,19 @@ export function daily(cfg, game) {
     parent.append(el)
     return el
   }
+  function icon(parent, id) {
+    parent.insertAdjacentHTML('afterbegin', `<svg class="icon" aria-hidden="true"><use href="#${id}"/></svg>`)
+  }
   function streakLine(parent) {
     const { best, lastDay, day } = cfg.daily,
       streak = streakNow(cfg.daily)
-    let words = streak ? `🔥 ${streak}-day streak` : 'Finish any level to start a streak.'
+    let words = streak ? `${streak}-day streak` : 'Finish any level to start a streak.'
     if (streak && best > streak) words += ` · best ${best}`
     if (streak && lastDay < day)
       words +=
         day - lastDay > 1 ? ' · saved by a snow day, play today to keep it' : ' · play today to keep it'
-    text(parent, 'p', words, 'streak')
+    const line = text(parent, 'p', words, 'streak')
+    if (streak) icon(line, 'flame')
   }
 
   function overview() {
@@ -76,7 +80,7 @@ export function daily(cfg, game) {
       const past = played[k]?.state !== 'playing' && played[k]
       const row = past ? text(rows, 'div', '', 'place') : game.button(rows, '', () => play(k))
       row.className = 'place' + (past ? ' done' : '')
-      text(row, 'i', square(past)).setAttribute('aria-hidden', 'true')
+      icon(row, badge(past))
       text(row, 'b', levels[k])
       if (past) text(row, 'span', placeOn(day, k, lists[k]).name)
       text(row, 'small', past ? outcome(past) : 'Play')
@@ -163,7 +167,7 @@ export function daily(cfg, game) {
     box.append(shot)
     text(box, 'h3', place.name)
     text(box, 'p', place.fact)
-    text(box, 'p', `${square(past)} ${levels[key]} · ${outcome(past)} · ${clock(past.time)}`, 'result')
+    icon(text(box, 'p', `${levels[key]} · ${outcome(past)} · ${clock(past.time)}`, 'result'), badge(past))
     streakLine(box)
     if (news) {
       const won = text(box, 'div', '', 'won')
